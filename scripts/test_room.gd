@@ -22,6 +22,8 @@ func _physics_process(_delta: float) -> void:
 	elif player.position.y > FALL_LIMIT:
 		respawn(_last_safe_spot())
 	var core_name: String = ["ready", "windup", "launch", "freefall"][player.core]
+	if player.core != player.Core.READY and player.core_pushed_off:
+		core_name += " (push-off)"
 	readout.text = "%s    core %s    dodge %s    hits %d    dodged %d" % [
 		player.sprite.animation, core_name, "ready" if player.dodge_ready else "used", emitter.hits, emitter.dodges
 	]
@@ -38,7 +40,7 @@ func respawn(spot: Vector2) -> void:
 ## The start of the floor section to the left of the pit he fell into.
 func _last_safe_spot() -> Vector2:
 	var best := _spawn
-	for section: StringName in [&"Gap48", &"Gap72", &"GapCore", &"Runway"]:
+	for section: StringName in [&"Gap48", &"Gap60", &"GapCore", &"Runway"]:
 		var block: Node2D = $Blocks.get_node(NodePath(section))
 		if block.position.x < player.position.x:
 			best = block.position + Vector2(20, 0)
