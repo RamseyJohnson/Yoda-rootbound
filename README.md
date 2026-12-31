@@ -13,7 +13,7 @@
 | Move and aim | Left stick | WASD or arrow keys |
 | Jump (hold for higher) | A | Space |
 | Air dodge | A in the air | Space in the air |
-| Core jump | B in the air | Shift or J in the air |
+| Core push (aim where he pushes) | B in the air | Shift or J in the air |
 | Restart | View | R |
 
 Design notes are in [docs/DESIGN.md](docs/DESIGN.md).

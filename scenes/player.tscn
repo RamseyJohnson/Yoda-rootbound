@@ -9,6 +9,8 @@
 [ext_resource type="Texture2D" path="res://assets/hero/somersault.png" id="somersault"]
 [ext_resource type="Texture2D" path="res://assets/hero/fall.png" id="fall"]
 [ext_resource type="Texture2D" path="res://assets/hero/airtwist.png" id="airtwist"]
+[ext_resource type="Texture2D" path="res://assets/hero/corefly.png" id="corefly"]
+[ext_resource type="Texture2D" path="res://assets/hero/corepush.png" id="corepush"]
 [ext_resource type="Script" path="res://scripts/follow_camera.gd" id="cam"]
 
 [sub_resource type="AtlasTexture" id="idle_0"]
@@ -195,8 +197,144 @@ region = Rect2(192, 0, 48, 48)
 atlas = ExtResource("airtwist")
 region = Rect2(240, 0, 48, 48)
 
+[sub_resource type="AtlasTexture" id="corepush_0"]
+atlas = ExtResource("corepush")
+region = Rect2(0, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="corepush_1"]
+atlas = ExtResource("corepush")
+region = Rect2(48, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="corepush_2"]
+atlas = ExtResource("corepush")
+region = Rect2(96, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="corepush_3"]
+atlas = ExtResource("corepush")
+region = Rect2(144, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="corepush_4"]
+atlas = ExtResource("corepush")
+region = Rect2(192, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="corepush_5"]
+atlas = ExtResource("corepush")
+region = Rect2(240, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="corepush_6"]
+atlas = ExtResource("corepush")
+region = Rect2(288, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="corepush_7"]
+atlas = ExtResource("corepush")
+region = Rect2(336, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="corepush_8"]
+atlas = ExtResource("corepush")
+region = Rect2(384, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="corefly_0"]
+atlas = ExtResource("corefly")
+region = Rect2(0, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="corefly_1"]
+atlas = ExtResource("corefly")
+region = Rect2(48, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="corefly_2"]
+atlas = ExtResource("corefly")
+region = Rect2(96, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="corefly_3"]
+atlas = ExtResource("corefly")
+region = Rect2(144, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="corefly_4"]
+atlas = ExtResource("corefly")
+region = Rect2(192, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="corefly_5"]
+atlas = ExtResource("corefly")
+region = Rect2(240, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="corefly_6"]
+atlas = ExtResource("corefly")
+region = Rect2(288, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="corefly_7"]
+atlas = ExtResource("corefly")
+region = Rect2(336, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="corefly_8"]
+atlas = ExtResource("corefly")
+region = Rect2(384, 0, 48, 48)
+
 [sub_resource type="SpriteFrames" id="frames"]
 animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("corefly_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("corefly_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("corefly_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("corefly_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("corefly_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("corefly_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("corefly_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("corefly_7")
+}, {
+"duration": 1.0,
+"texture": SubResource("corefly_8")
+}],
+"loop": false,
+"name": &"corefly",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("corepush_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("corepush_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("corepush_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("corepush_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("corepush_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("corepush_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("corepush_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("corepush_7")
+}, {
+"duration": 1.0,
+"texture": SubResource("corepush_8")
+}],
+"loop": false,
+"name": &"corepush",
+"speed": 10.0
+}, {
 "frames": [{
 "duration": 1.0,
 "texture": SubResource("airtwist_0")

@@ -1,7 +1,7 @@
 class_name CoreBurst
 extends Node2D
-## The shockwave left behind by a core jump. Against a surface it is bigger,
-## spreads along it and kicks up chips.
+## The shockwave of a core push. In open air it travels out from his hands.
+## Against a surface it spreads along it and kicks up chips. `direction` is the way he is thrown.
 
 const COLOR := Color(1.0, 0.78, 0.36)
 
@@ -35,17 +35,19 @@ func _draw() -> void:
 			var lift := sin(t * PI) * (10.0 + 8.0 * absf(sin(i * 2.4)))
 			draw_rect(Rect2((Vector2(side * lerpf(6.0, 38.0, spread), -lift)).round(), Vector2(2, 2)), color)
 		return
-	_ring(lerpf(4.0, 24.0, spread), lerpf(2.0, 6.0, spread), color, 2.0 if t < 0.4 else 1.0)
-	# Sparks thrown the opposite way.
+	for i in 3:
+		var travel := spread - i * 0.16
+		if travel > 0.0:
+			_ring(lerpf(4.0, 26.0, travel), lerpf(2.0, 7.0, travel), Color(color, color.a * (1.0 - i * 0.25)), 2.0 if i == 0 else 1.0, travel * 52.0)
 	for i in 5:
 		var x := (i - 2) * 5.0
-		var start := Vector2(x * (1.0 + spread), 6.0 + spread * (20.0 - absf(x)))
-		draw_line(start, start + Vector2(x * 0.15, 5.0 * (1.0 - t) + 1.0), color, 1.0)
+		var start := Vector2(x * (1.0 + spread), 8.0 + spread * (50.0 - absf(x)))
+		draw_line(start, start + Vector2(x * 0.15, 6.0 * (1.0 - t) + 1.0), color, 1.0)
 
 
-func _ring(width: float, height: float, color: Color, thickness: float) -> void:
+func _ring(width: float, height: float, color: Color, thickness: float, drop := 0.0) -> void:
 	var points := PackedVector2Array()
 	for i in 33:
 		var angle := TAU * i / 32.0
-		points.append(Vector2(cos(angle) * width, sin(angle) * height))
+		points.append(Vector2(cos(angle) * width, sin(angle) * height + drop))
 	draw_polyline(points, color, thickness)

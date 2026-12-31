@@ -19,6 +19,8 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	if Input.is_action_just_pressed(&"restart"):
 		respawn(_spawn)
+		for thing in $Pushables.get_children():
+			thing.reset()
 	elif player.position.y > FALL_LIMIT:
 		respawn(_last_safe_spot())
 	var core_name: String = ["ready", "windup", "launch", "freefall"][player.core]

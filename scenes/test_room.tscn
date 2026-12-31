@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://scripts/block.gd" id="b"]
 [ext_resource type="Script" path="res://scripts/test_room.gd" id="r"]
 [ext_resource type="Script" path="res://scripts/shot_emitter.gd" id="e"]
+[ext_resource type="Script" path="res://scripts/crate.gd" id="c"]
+[ext_resource type="Script" path="res://scripts/practice_target.gd" id="t"]
 
 [node name="TestRoom" type="Node2D"]
 script = ExtResource("r")
@@ -158,7 +160,7 @@ offset_left = 1140.0
 offset_top = -22.0
 theme_override_font_sizes/font_size = 8
 theme_override_colors/font_color = Color(0.62, 0.74, 0.72, 1)
-text = "Core: straight up"
+text = "Core: push down"
 
 [node name="Label9" type="Label" parent="Labels"]
 offset_left = 1600.0
@@ -172,11 +174,29 @@ offset_left = 1300.0
 offset_top = -128.0
 theme_override_font_sizes/font_size = 8
 theme_override_colors/font_color = Color(0.62, 0.74, 0.72, 1)
-text = "160 high: core jump
+text = "160 high: push down
 just above the floor"
 
 [node name="Player" parent="." instance=ExtResource("p")]
 position = Vector2(80, 0)
+
+[node name="Pushables" type="Node2D" parent="."]
+
+[node name="Crate1" type="RigidBody2D" parent="Pushables"]
+position = Vector2(1720, -7)
+script = ExtResource("c")
+
+[node name="Crate2" type="RigidBody2D" parent="Pushables"]
+position = Vector2(1735, -7)
+script = ExtResource("c")
+
+[node name="Crate3" type="RigidBody2D" parent="Pushables"]
+position = Vector2(1727, -21)
+script = ExtResource("c")
+
+[node name="Target" type="CharacterBody2D" parent="Pushables"]
+position = Vector2(1830, -74)
+script = ExtResource("t")
 
 [node name="ShotEmitter" type="Node2D" parent="." node_paths=PackedStringArray("player")]
 position = Vector2(1976, -52)
@@ -190,9 +210,10 @@ player = NodePath("../Player")
 offset_left = 8.0
 offset_top = 6.0
 theme_override_font_sizes/font_size = 8
-text = "Move and aim: stick or WASD    A or Space: jump, dodge in the air    B or Shift: core jump in the air    R: restart"
+text = "Move and aim: stick or WASD    A or Space: jump, or dodge in the air    R: restart
+B or Shift in the air: core push, aimed where his hands push"
 
 [node name="Readout" type="Label" parent="HUD"]
 offset_left = 8.0
-offset_top = 20.0
+offset_top = 34.0
 theme_override_font_sizes/font_size = 8
