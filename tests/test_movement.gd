@@ -26,7 +26,7 @@ func steps(count: int) -> void:
 
 
 func place(x: float, y := 0.0) -> void:
-	for action in ["move_left", "move_right", "aim_up", "aim_down", "jump"]:
+	for action in ["move_left", "move_right", "aim_up", "aim_down", "jump", "core"]:
 		Input.action_release(action)
 	player.position = Vector2(x, y)
 	player.velocity = Vector2.ZERO
@@ -54,6 +54,19 @@ func jump(hold: int) -> Dictionary:
 
 ## Jumps, waits, then core jumps with the given directions held.
 func core_jump(aim: Array, wait := 12) -> void:
+	Input.action_press("jump")
+	await steps(wait)
+	Input.action_release("jump")
+	await steps(1)
+	for action in aim:
+		Input.action_press(action)
+	Input.action_press("core")
+	await steps(2)
+	Input.action_release("core")
+
+
+## Jumps, waits, then air dodges with the given directions held.
+func air_dodge(aim: Array, wait := 10) -> void:
 	Input.action_press("jump")
 	await steps(wait)
 	Input.action_release("jump")
@@ -140,10 +153,10 @@ func _run() -> void:
 	# One core jump until he lands.
 	Input.action_release("move_left")
 	check("is still in the air", not player.is_on_floor())
-	Input.action_press("jump")
+	Input.action_press("core")
 	await steps(3)
 	check("only one core jump per airtime", player.core == player.Core.FREEFALL)
-	Input.action_release("jump")
+	Input.action_release("core")
 	await land()
 	await steps(2)
 	check("landing restores it", player.core == player.Core.READY)
@@ -180,6 +193,59 @@ func _run() -> void:
 		await land()
 		await steps(3)
 		check("core jump reaches %d" % ledge[1], absf(player.position.y - ledge[1]) < 1.0, str(player.position))
+
+	# Air dodge.
+	for aim in [[["move_right"], 1], [["move_left"], -1], [["move_left", "aim_up"], -1], [["move_right", "aim_down"], 1], [["aim_up"], 1], [["aim_down"], 1], [[], 1]]:
+		await place(1420)
+		player.facing = 1
+		await air_dodge(aim[0], 14)
+		var begin := player.position
+		var dodge_frames := 2
+		var safe_frames := 2 if player.is_invulnerable() else 0
+		while player._dodge > 0.0 and dodge_frames < 60:
+			await physics_frame
+			dodge_frames += 1
+			if player.is_invulnerable():
+				safe_frames += 1
+		var travelled := player.position - begin
+		var straight: bool = travelled.x * aim[1] > 45.0 and absf(travelled.y) < 1.0
+		check("dodges %s" % [aim[0]], straight and safe_frames >= 12 and safe_frames <= dodge_frames, "moved %s, safe for %d of %d frames" % [travelled.round(), safe_frames, dodge_frames])
+		release(aim[0])
+		await land()
+
+	await place(1420)
+	await air_dodge([], 14)
+	check("plays the air twist", player.sprite.animation == &"airtwist" and not player.dodge_ready)
+	while player._dodge > 0.0:
+		await physics_frame
+	Input.action_press("jump")
+	await steps(2)
+	check("only one dodge per airtime", player._dodge == 0.0 and not player.is_on_floor())
+	Input.action_release("jump")
+	Input.action_press("core")
+	await steps(2)
+	check("can still core jump after a dodge", player.core != player.Core.READY)
+	Input.action_release("core")
+	await land()
+	await steps(2)
+	check("landing restores the dodge", player.dodge_ready)
+
+	# Hits only count when he is not dodging.
+	var emitter: Node2D = room.get_node("ShotEmitter")
+	for dodging in [false, true]:
+		await place(1600)
+		emitter.hits = 0
+		emitter.dodges = 0
+		emitter.interval = 999.0
+		emitter._timer = 999.0
+		emitter._shots.clear()
+		emitter._shots.append({x = 1600.0 - emitter.position.x + 40.0, passed = false, hit = false})
+		if dodging:
+			await air_dodge([], 12)
+		else:
+			await jump(20)
+		await steps(40)
+		check("dodge avoids a shot" if dodging else "shot hits without a dodge", emitter.hits == (0 if dodging else 1) and emitter.dodges == (1 if dodging else 0), "%d hits, %d dodges" % [emitter.hits, emitter.dodges])
 
 	# Camera.
 	var camera: Camera2D = player.get_node("Camera")

@@ -1,4 +1,4 @@
-"""Draws the grey placeholder hero into assets/hero. Run: python3 tools/hero_template.py (needs Pillow).
+"""Draws Shades, the grey placeholder hero, into assets/hero. Run: python3 tools/hero_template.py (needs Pillow).
 Frames are 48x48, facing right, with the feet on row 47."""
 from PIL import Image, ImageDraw
 import math
@@ -160,9 +160,30 @@ somersault=[flip(25,.25),flip(95,0),flip(165,0),flip(230,.3),flip(288,.65,18),fl
 # falling while travelling forward: front leg reaching for the landing, back leg trailing for balance, arms up
 fall=[pose((-.5,17),0,(-3.5,6.8,40),(9.5,9.6,-10),(-104,-14),(128,14),4),
  pose((-1,17),-5,(-4.5,4.6,32),(11.5,7.4,-16),(-122,-12),(142,10),8)]
+def twist(yaw,tilt=14):
+    """Air dodge: arms wrapped in, body spun about its long axis. yaw 0 faces right, -90 faces the camera."""
+    i=Image.new("RGBA",(W,H)); a=math.radians(yaw); t=math.radians(tilt)
+    def q(p):   # x forward, y down, z towards the camera
+        x=p[0]*math.cos(a)+p[2]*math.sin(a); z=-p[0]*math.sin(a)+p[2]*math.cos(a); y=p[1]
+        return (24+x*math.cos(t)-y*math.sin(t),34+x*math.sin(t)+y*math.cos(t),z)
+    parts=[]
+    def limb(p0,p1,r0,r1,c,bias=0): u,v=q(p0),q(p1); parts.append(((u[2]+v[2])/2+bias,u,v,r0,r1,C[c]))
+    limb((0,0,-1),(.6,-9,-1.6),2.6,2.6,'torso'); limb((0,0,1),(.6,-9,1.6),2.6,2.6,'torso'); limb((0,.2,-1.2),(0,.2,1.2),2.6,2.6,'pelvis')
+    for n,s,k,f in (('n',1,(3.4,4.2),(.6,8.8)),('f',-1,(1.2,5),(-2.8,9.2))):
+        kn=(k[0],k[1],s*1.7); an=(f[0],f[1],s*.7)
+        limb((0,.6,s*1.6),kn,2.2,1.8,n+'ul'); limb(kn,an,1.7,1.35,n+'ll'); limb(an,(an[0]+2.2,an[1]+1,an[2]),1.2,1.0,n+'ft')
+        el=(2.8,-4.6,s*4); limb((.6,-8.6,s*3.4),el,1.6,1.4,n+'ua'); limb(el,(4.4,-7,-s*.8),1.4,1.5,n+'fa',.6)
+    parts.append((.2,q((1.4,-14,0)),q((1.8,-13.8,0)),4.2,4.1,C['head']))
+    for _,u,v,r0,r1,c in sorted(parts,key=lambda p:p[0]): cap(i,u[:2],v[:2],r0,r1,c)
+    f=q((3.9,-13.2,0)); towards=q((1,0,0))[2]-q((0,0,0))[2]
+    if towards>-.3: cap(i,f[:2],(f[0],f[1]+.8),2.1+max(towards,0),2.0+max(towards,0),C['face'])
+    if towards>.6:
+        for s in (-1.5,1.5): e=q((4.6,-13.6,s)); i.putpixel((round(e[0]),round(e[1])),(138,)*3+(255,))
+    return i
+airtwist=[twist(y) for y in (-35,-95,-155,-215,-275,-335)]
 import os
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","assets","hero")
-for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=corejump,somersault=somersault,fall=fall).items():
+for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=corejump,somersault=somersault,fall=fall,airtwist=airtwist).items():
     strip=Image.new("RGBA",(W*len(frames),H))
     for n,f in enumerate(frames): strip.paste(f,(W*n,0))
     strip.save(os.path.join(OUT,name+".png"))

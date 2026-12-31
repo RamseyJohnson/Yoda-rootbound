@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" path="res://assets/hero/corejump.png" id="corejump"]
 [ext_resource type="Texture2D" path="res://assets/hero/somersault.png" id="somersault"]
 [ext_resource type="Texture2D" path="res://assets/hero/fall.png" id="fall"]
+[ext_resource type="Texture2D" path="res://assets/hero/airtwist.png" id="airtwist"]
 [ext_resource type="Script" path="res://scripts/follow_camera.gd" id="cam"]
 
 [sub_resource type="AtlasTexture" id="idle_0"]
@@ -170,8 +171,55 @@ region = Rect2(0, 0, 48, 48)
 atlas = ExtResource("fall")
 region = Rect2(48, 0, 48, 48)
 
+[sub_resource type="AtlasTexture" id="airtwist_0"]
+atlas = ExtResource("airtwist")
+region = Rect2(0, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="airtwist_1"]
+atlas = ExtResource("airtwist")
+region = Rect2(48, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="airtwist_2"]
+atlas = ExtResource("airtwist")
+region = Rect2(96, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="airtwist_3"]
+atlas = ExtResource("airtwist")
+region = Rect2(144, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="airtwist_4"]
+atlas = ExtResource("airtwist")
+region = Rect2(192, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="airtwist_5"]
+atlas = ExtResource("airtwist")
+region = Rect2(240, 0, 48, 48)
+
 [sub_resource type="SpriteFrames" id="frames"]
 animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("airtwist_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("airtwist_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("airtwist_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("airtwist_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("airtwist_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("airtwist_5")
+}],
+"loop": false,
+"name": &"airtwist",
+"speed": 20.0
+}, {
 "frames": [{
 "duration": 1.0,
 "texture": SubResource("fall_0")
