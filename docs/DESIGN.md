@@ -16,7 +16,7 @@ Private fan project for friends and family. Not for publication.
 - His power is called "core", not "the Force". It comes from the core of the planet.
 - The first jump is low and heavy, a little like Madeline's in Celeste.
 - Core jump: a second jump in the air, much higher than the first. He shoves down with both hands, knees high and apart. The stick sets the direction when jump is pressed, the direction is locked during the launch, then control returns in freefall as he somersaults. One per airtime.
-- Keep a sense of forward travel in the air. When he falls while moving, his legs reach ahead to meet the landing and his arms trail up.
+- Keep a sense of forward travel in the air. When he falls while moving, his front leg reaches ahead to meet the landing, his back leg trails for balance and his arms are up.
 - The camera stays level on small jumps and keeps up with big launches and falls.
 - The hero is a grey placeholder for now. His final look is undecided.
 

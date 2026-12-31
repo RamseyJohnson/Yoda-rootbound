@@ -138,8 +138,9 @@ corejump=[pose((0,15),24,(-2,8.5,30),(6,9.5,5),(60,95),(80,85),-12),
  pose((0,17),30,(-9.5,5,68),(-3.5,4.6,60),(-52,4),(-20,-6),-14),
  pose((0,17),10,(-4,8.5,45),(6,9.5,5),(-78,-12),(88,14),-6),
  pose((0,17),4,(-4,5.5,30),(5,7,-4),(-112,-14),(118,16),0)]
-def flip(angle,o):
-    """Somersault frame turned clockwise by `angle` degrees. o=0 is a tight tuck, o=1 is almost straight."""
+def flip(angle,o,split=0):
+    """Somersault frame turned clockwise by `angle` degrees. o=0 is a tight tuck, o=1 is almost straight.
+    `split` swings the near leg back, in degrees."""
     i=Image.new("RGBA",(W,H)); t=math.radians(angle); mix=lambda a,b:a+(b-a)*o
     hip,sh=(22.6,33.4),(mix(23.8,23.4),mix(26.6,24.6)); ox,oy=mix(26,24),mix(29.5,31)
     def q(p): x,y=p[0]-ox,p[1]-oy; return (24+x*math.cos(t)-y*math.sin(t),31+x*math.sin(t)+y*math.cos(t))
@@ -152,13 +153,13 @@ def flip(angle,o):
     arm_((sh[0]+.8,sh[1]+.6),mix(48,95),mix(-20,15),'f'); leg_((hip[0]+.7,hip[1]),mix(122,30),mix(138,28),'f')
     limb(hip,sh,2.8,3.0,'torso'); limb(hip,hip,2.7,2.7,'pelvis')
     hd=(mix(27.6,25),mix(24.2,19.6)); limb(hd,(hd[0]+.5,hd[1]+.3),4.1,4.0,'head'); limb((hd[0]+2.6,hd[1]+1),(hd[0]+2.4,hd[1]+1.8),2.2,2.1,'face')
-    leg_(hip,mix(116,6),mix(138,14),'n'); arm_((sh[0]-.2,sh[1]+.8),mix(38,-70),mix(-10,-12),'n')
+    leg_(hip,mix(116,6)-split,mix(138,14)+split*.5,'n'); arm_((sh[0]-.2,sh[1]+.8),mix(38,-70),mix(-10,-12),'n')
     return i
 # tuck quickly, turn over, then straighten the legs on the way out
-somersault=[flip(25,.25),flip(95,0),flip(165,0),flip(230,.3),flip(288,.65),flip(338,.95)]
-# falling while travelling forward: weight back, legs reaching ahead, arms up behind
-fall=[pose((-1,17),-4,(5,8.2,-8),(9.5,10.4,-14),(-104,-14),(128,14),4),
- pose((-1.5,17),-9,(8,6.2,-14),(12,8.4,-18),(-122,-12),(142,10),8)]
+somersault=[flip(25,.25),flip(95,0),flip(165,0),flip(230,.3),flip(288,.65,18),flip(338,.95,38)]
+# falling while travelling forward: front leg reaching for the landing, back leg trailing for balance, arms up
+fall=[pose((-.5,17),0,(-3.5,6.8,40),(9.5,9.6,-10),(-104,-14),(128,14),4),
+ pose((-1,17),-5,(-4.5,4.6,32),(11.5,7.4,-16),(-122,-12),(142,10),8)]
 import os
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","assets","hero")
 for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=corejump,somersault=somersault,fall=fall).items():
