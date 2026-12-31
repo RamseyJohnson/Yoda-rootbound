@@ -56,6 +56,8 @@ enum Core { READY, WINDUP, LAUNCH, FREEFALL }
 const AIM_DEADZONE := 0.35
 const PEAK_SPEED := 45.0
 const SOMERSAULT_FRAMES := 6
+## Sideways speed above which he falls and lands as if travelling.
+const TRAVEL_SPEED := 60.0
 const LAND_FRAME_TIME := 0.06
 
 var facing := 1
@@ -220,11 +222,15 @@ func _animate(direction: float) -> void:
 		_show(&"somersault", mini(int((1.0 - _somersault / somersault_time) * SOMERSAULT_FRAMES), SOMERSAULT_FRAMES - 1))
 		return
 	sprite.flip_h = facing < 0
+	var travelling := velocity.x * facing > TRAVEL_SPEED
 	if not is_on_floor():
-		_show(_air_animation, _air_frame())
-	elif _land_time > 0.0 and (_air_animation == &"runjump") == (direction != 0.0):
+		if travelling and velocity.y > PEAK_SPEED * 1.5:
+			_show(&"fall", 0 if velocity.y < max_fall_speed * 0.45 else 1)
+		else:
+			_show(_air_animation, _air_frame())
+	elif _land_time > 0.0 and travelling == (direction != 0.0):
 		# Frame 5 lands, frame 6 recovers. Skipped if his input no longer fits.
-		_show(&"jump" if _air_animation == &"corejump" else _air_animation, 5 if _land_time > LAND_FRAME_TIME else 6)
+		_show(&"runjump" if travelling else &"jump", 5 if _land_time > LAND_FRAME_TIME else 6)
 	elif absf(velocity.x) > 12.0 and not is_on_wall():
 		if sprite.animation != &"run" or not sprite.is_playing():
 			var from_leap := sprite.animation == &"runjump"

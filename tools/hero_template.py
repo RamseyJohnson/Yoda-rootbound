@@ -156,9 +156,12 @@ def flip(angle,o):
     return i
 # tuck quickly, turn over, then straighten the legs on the way out
 somersault=[flip(25,.25),flip(95,0),flip(165,0),flip(230,.3),flip(288,.65),flip(338,.95)]
+# falling while travelling forward: weight back, legs reaching ahead, arms up behind
+fall=[pose((-1,17),-4,(5,8.2,-8),(9.5,10.4,-14),(-104,-14),(128,14),4),
+ pose((-1.5,17),-9,(8,6.2,-14),(12,8.4,-18),(-122,-12),(142,10),8)]
 import os
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","assets","hero")
-for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=corejump,somersault=somersault).items():
+for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=corejump,somersault=somersault,fall=fall).items():
     strip=Image.new("RGBA",(W*len(frames),H))
     for n,f in enumerate(frames): strip.paste(f,(W*n,0))
     strip.save(os.path.join(OUT,name+".png"))

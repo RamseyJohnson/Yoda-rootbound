@@ -101,7 +101,7 @@ func _run() -> void:
 	await steps(40)
 	check("reaches full speed", is_equal_approx(player.velocity.x, player.run_speed), "%.0f" % player.velocity.x)
 	var leap := await jump(60)
-	check("uses the running jump", leap.seen == [&"runjump"], str(leap.seen))
+	check("uses the running jump", leap.seen == [&"runjump", &"fall"], str(leap.seen))
 	check("running jump clears 72", leap.distance > 78, "%.0f px far, %.1f px high" % [leap.distance, leap.height])
 	Input.action_release("move_right")
 	await steps(30)
@@ -180,6 +180,28 @@ func _run() -> void:
 		await land()
 		await steps(3)
 		check("core jump reaches %d" % ledge[1], absf(player.position.y - ledge[1]) < 1.0, str(player.position))
+
+	# Camera.
+	var camera: Camera2D = player.get_node("Camera")
+	await place(1500)
+	await steps(60)
+	var level := camera.global_position.y
+	var drift := 0.0
+	Input.action_press("jump")
+	for i in 60:
+		await physics_frame
+		drift = maxf(drift, absf(camera.global_position.y - level))
+	Input.action_release("jump")
+	check("camera stays level on a small jump", drift <= 1.0, "%.0f px" % drift)
+	await core_jump([], 14)
+	var above := 999.0
+	var below := 999.0
+	for i in 90:
+		await physics_frame
+		var on_screen := player.global_position.y - camera.get_screen_center_position().y + 135.0
+		above = minf(above, on_screen)
+		below = minf(below, 270.0 - on_screen)
+	check("camera keeps him in view on a core jump", above > 100.0 and below > 60.0, "%.0f px above his feet, %.0f px below" % [above, below])
 
 	await place(620)
 	await steps(90)

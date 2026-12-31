@@ -29,6 +29,7 @@ func respawn(spot: Vector2) -> void:
 	player.velocity = Vector2.ZERO
 	player.core = player.Core.READY
 	player.reset_physics_interpolation()
+	player.get_node("Camera").snap()
 
 
 ## The start of the floor section to the left of the pit he fell into.
