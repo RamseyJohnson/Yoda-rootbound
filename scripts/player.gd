@@ -41,7 +41,7 @@ extends CharacterBody2D
 ## How quickly speed above run_speed fades in freefall.
 @export var core_drag := 260.0
 ## Length of the somersault that ends the launch. It is only visual, so he can steer throughout.
-@export var somersault_time := 0.4
+@export var somersault_time := 0.3
 
 @export_group("Forgiveness")
 ## Time after leaving a ledge when he can still jump.
@@ -55,6 +55,7 @@ enum Core { READY, WINDUP, LAUNCH, FREEFALL }
 
 const AIM_DEADZONE := 0.35
 const PEAK_SPEED := 45.0
+const SOMERSAULT_FRAMES := 6
 const LAND_FRAME_TIME := 0.06
 
 var facing := 1
@@ -216,7 +217,7 @@ func _core_step(delta: float) -> void:
 func _animate(direction: float) -> void:
 	if not is_on_floor() and core == Core.FREEFALL and _somersault > 0.0:
 		# He keeps facing the way he launched until the spin ends.
-		_show(&"somersault", mini(int((1.0 - _somersault / somersault_time) * 8.0), 7))
+		_show(&"somersault", mini(int((1.0 - _somersault / somersault_time) * SOMERSAULT_FRAMES), SOMERSAULT_FRAMES - 1))
 		return
 	sprite.flip_h = facing < 0
 	if not is_on_floor():

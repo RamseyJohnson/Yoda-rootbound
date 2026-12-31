@@ -138,21 +138,24 @@ corejump=[pose((0,15),24,(-2,8.5,30),(6,9.5,5),(60,95),(80,85),-12),
  pose((0,17),30,(-9.5,5,68),(-3.5,4.6,60),(-52,4),(-20,-6),-14),
  pose((0,17),10,(-4,8.5,45),(6,9.5,5),(-78,-12),(88,14),-6),
  pose((0,17),4,(-4,5.5,30),(5,7,-4),(-112,-14),(118,16),0)]
-def tuck(angle,loose=0.0):
-    """Tucked ball, turned clockwise by `angle` degrees. `loose` opens it slightly for the first and last frames."""
-    i=Image.new("RGBA",(W,H)); t=math.radians(angle); o=loose
-    def q(x,y): x-=26; y-=29.5; return (24+x*math.cos(t)-y*math.sin(t),31+x*math.sin(t)+y*math.cos(t))
-    hip,sh=(22.4,34),(23.6,27)
-    def limb(a,b,r0,r1,c): cap(i,q(*a),q(*b),r0,r1,C[c])
-    kn=(29.6+o*1.5,30.2+o); an=(26.6+o*2.5,35+o*2)
-    limb((sh[0]+.8,sh[1]+.6),(27.4,31.4),1.6,1.4,'fua'); limb((27.4,31.4),(30.2+o,33),1.4,1.4,'ffa')
-    limb((hip[0]+.8,hip[1]),(kn[0]+1,kn[1]),2.2,1.8,'ful'); limb((kn[0]+1,kn[1]),(an[0]+1,an[1]),1.7,1.3,'fll')
-    limb(hip,sh,2.9,3.0,'torso'); limb(hip,hip,2.7,2.7,'pelvis')
-    limb((27.4,24.4),(28,24.8),4.1,4.0,'head'); limb((30.2,25.6),(30,26.4),2.2,2.1,'face')
-    limb(hip,kn,2.3,1.9,'nul'); limb(kn,an,1.8,1.4,'nll'); limb(an,(an[0]+2.2,an[1]+.8),1.2,1.0,'nft')
-    limb((sh[0]-.2,sh[1]+.8),(26.4,32),1.7,1.5,'nua'); limb((26.4,32),(29+o,33.4),1.45,1.5,'nfa')
+def flip(angle,o):
+    """Somersault frame turned clockwise by `angle` degrees. o=0 is a tight tuck, o=1 is almost straight."""
+    i=Image.new("RGBA",(W,H)); t=math.radians(angle); mix=lambda a,b:a+(b-a)*o
+    hip,sh=(22.6,33.4),(mix(23.8,23.4),mix(26.6,24.6)); ox,oy=mix(26,24),mix(29.5,31)
+    def q(p): x,y=p[0]-ox,p[1]-oy; return (24+x*math.cos(t)-y*math.sin(t),31+x*math.sin(t)+y*math.cos(t))
+    def limb(a,b,r0,r1,c): cap(i,q(a),q(b),r0,r1,C[c])
+    def leg_(h,th,kn,n):
+        k=pol(h,th,UL); f=pol(k,th-kn,LL); toe=pol(f,th-kn+mix(75,35),2.4)
+        limb(h,k,2.3,1.8,n+'ul'); limb(k,f,1.8,1.35,n+'ll'); limb(f,toe,1.2,1.0,n+'ft')
+    def arm_(s0,ua,el,n):
+        e=pol(s0,ua,UA); limb(s0,e,1.7,1.45,n+'ua'); limb(e,pol(e,ua+el,FA),1.45,1.5,n+'fa')
+    arm_((sh[0]+.8,sh[1]+.6),mix(48,95),mix(-20,15),'f'); leg_((hip[0]+.7,hip[1]),mix(122,30),mix(138,28),'f')
+    limb(hip,sh,2.8,3.0,'torso'); limb(hip,hip,2.7,2.7,'pelvis')
+    hd=(mix(27.6,25),mix(24.2,19.6)); limb(hd,(hd[0]+.5,hd[1]+.3),4.1,4.0,'head'); limb((hd[0]+2.6,hd[1]+1),(hd[0]+2.4,hd[1]+1.8),2.2,2.1,'face')
+    leg_(hip,mix(116,6),mix(138,14),'n'); arm_((sh[0]-.2,sh[1]+.8),mix(38,-70),mix(-10,-12),'n')
     return i
-somersault=[tuck(15,1),tuck(60,.3),tuck(105),tuck(150),tuck(195),tuck(240),tuck(285,.3),tuck(335,1)]
+# tuck quickly, turn over, then straighten the legs on the way out
+somersault=[flip(25,.25),flip(95,0),flip(165,0),flip(230,.3),flip(288,.65),flip(338,.95)]
 import os
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","assets","hero")
 for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=corejump,somersault=somersault).items():

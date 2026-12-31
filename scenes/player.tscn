@@ -160,14 +160,6 @@ region = Rect2(192, 0, 48, 48)
 atlas = ExtResource("somersault")
 region = Rect2(240, 0, 48, 48)
 
-[sub_resource type="AtlasTexture" id="somersault_6"]
-atlas = ExtResource("somersault")
-region = Rect2(288, 0, 48, 48)
-
-[sub_resource type="AtlasTexture" id="somersault_7"]
-atlas = ExtResource("somersault")
-region = Rect2(336, 0, 48, 48)
-
 [sub_resource type="SpriteFrames" id="frames"]
 animations = [{
 "frames": [{
@@ -188,12 +180,6 @@ animations = [{
 }, {
 "duration": 1.0,
 "texture": SubResource("somersault_5")
-}, {
-"duration": 1.0,
-"texture": SubResource("somersault_6")
-}, {
-"duration": 1.0,
-"texture": SubResource("somersault_7")
 }],
 "loop": false,
 "name": &"somersault",
