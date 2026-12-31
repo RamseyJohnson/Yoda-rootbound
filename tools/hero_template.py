@@ -115,9 +115,32 @@ runjump=[pose((-1.5,12),34,(-6,.6,22),(5,7.5,5),(20,70),(-85,40),-22),   # 1 pla
  pose((-1,17),14,(-6,8.5,45),(8.5,6.5,-6),(-70,-10),(95,20),-8),            # 5 fall, front leg reaching
  pose((-2,10.4),40,(-7,2.5,45),(5,0,0),(-65,30),(40,45),-26),               # 6 land on the front foot
  pose((-2.4,12.2),37,(-3,8,40),(-1.5,0,0),(-30,60),(-55,60),-24)]           # 7 step through into the run
+def push34():
+    """Airborne crouch in three-quarter view: knees high and wide, both hands shoving down between them."""
+    i=Image.new("RGBA",(W,H)); hy,sy=33.5,25.5
+    # far leg: knee up and out to the right, shin dropping from it
+    cap(i,(26,hy),(34,27.6),1.9,1.6,C['ful']); cap(i,(34,27.6),(36.4,33.2),1.5,1.2,C['fll']); cap(i,(36.4,33.6),(39,33.2),1.1,.9,C['fft'])
+    cap(i,(27.6,sy+.8),(27.8,sy+6),1.6,1.4,C['fua']); cap(i,(27.8,sy+6),(25.6,sy+13.5),1.35,1.6,C['ffa'])
+    cap(i,(21.6,sy+.6),(27.6,sy+.6),2.2,2.1,C['torso']); cap(i,(24.6,sy+2),(24,hy-1),3.6,2.8,C['torso']); cap(i,(22.4,hy),(25.6,hy),2.3,2.2,C['pelvis'])
+    # near leg: knee up and out to the left
+    cap(i,(22,hy+.2),(13.2,27.4),2.1,1.8,C['nul']); cap(i,(13.2,27.4),(10.6,33.6),1.6,1.3,C['nll']); cap(i,(10.2,34),(12.6,34.6),1.1,1.0,C['nft'])
+    cx,cy=26,round(sy-4.4)
+    for y,row in enumerate(HEAD34):
+        for x,c in enumerate(row):
+            if c!='.': i.putpixel((cx-5+x,cy-5+y),({'X':C['head'],'f':C['face'],'s':138}[c],)*3+(255,))
+    # near arm in front, hands meeting in the middle
+    cap(i,(20.4,sy+.8),(20,sy+6.4),1.7,1.5,C['nua']); cap(i,(20,sy+6.4),(22.4,sy+14),1.4,1.7,C['nfa'])
+    return i
+# core jump: gather, shove down with both hands, launch up, launch at an angle, float, fall
+corejump=[pose((0,15),24,(-2,8.5,30),(6,9.5,5),(60,95),(80,85),-12),
+ push34(),
+ pose((0,17.5),4,(-2.5,2,62),(1.5,3.2,58),(-26,6),(20,-8),4),
+ pose((0,17),30,(-9.5,5,68),(-3.5,4.6,60),(-52,4),(-20,-6),-14),
+ pose((0,17),10,(-4,8.5,45),(6,9.5,5),(-78,-12),(88,14),-6),
+ pose((0,17),4,(-4,5.5,30),(5,7,-4),(-112,-14),(118,16),0)]
 import os
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","assets","hero")
-for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump).items():
+for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=corejump).items():
     strip=Image.new("RGBA",(W*len(frames),H))
     for n,f in enumerate(frames): strip.paste(f,(W*n,0))
     strip.save(os.path.join(OUT,name+".png"))

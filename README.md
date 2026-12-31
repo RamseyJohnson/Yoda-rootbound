@@ -8,6 +8,6 @@
 2. Clone this repository and import `project.godot` in Godot.
 3. Press F5 to open the movement test room.
 
-Move with A/D or the arrow keys, jump with Space (hold for higher) and restart with R. A gamepad works too.
+Move with A/D or the arrow keys, jump with Space (hold for higher) and restart with R. Press jump again in the air for a core jump, aimed with WASD or the arrow keys. On an Xbox controller, use the left stick and A.
 
 Design notes are in [docs/DESIGN.md](docs/DESIGN.md).
