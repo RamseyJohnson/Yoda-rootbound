@@ -195,7 +195,7 @@ func _run() -> void:
 		check("core jump reaches %d" % ledge[1], absf(player.position.y - ledge[1]) < 1.0, str(player.position))
 
 	# Air dodge.
-	for aim in [[["move_right"], 1], [["move_left"], -1], [["move_left", "aim_up"], -1], [["move_right", "aim_down"], 1], [["aim_up"], 1], [["aim_down"], 1], [[], 1]]:
+	for aim in [[["move_right"], 53], [["move_left"], -53], [["move_left", "aim_up"], -53], [["move_right", "aim_down"], 53], [["aim_up"], 14], [["aim_down"], 14], [[], 14]]:
 		await place(1420)
 		player.facing = 1
 		await air_dodge(aim[0], 14)
@@ -208,7 +208,7 @@ func _run() -> void:
 			if player.is_invulnerable():
 				safe_frames += 1
 		var travelled := player.position - begin
-		var straight: bool = travelled.x * aim[1] > 45.0 and absf(travelled.y) < 1.0
+		var straight: bool = absf(travelled.x - aim[1]) < 4.0 and absf(travelled.y) < 1.0
 		check("dodges %s" % [aim[0]], straight and safe_frames >= 12 and safe_frames <= dodge_frames, "moved %s, safe for %d of %d frames" % [travelled.round(), safe_frames, dodge_frames])
 		release(aim[0])
 		await land()

@@ -46,9 +46,13 @@ extends CharacterBody2D
 
 @export_group("Air dodge")
 @export var dodge_distance := 54.0
+## Used instead when no sideways direction is held.
+@export var dodge_neutral_distance := 14.0
 @export var dodge_time := 0.3
 ## Nothing can hurt him for this long from the start of the dodge.
 @export var dodge_invulnerable_time := 0.24
+## Strength of the faint trail he leaves. 0 turns it off.
+@export_range(0.0, 1.0) var dodge_trail := 0.16
 
 @export_group("Forgiveness")
 ## Time after leaving a ledge when he can still jump.
@@ -63,7 +67,7 @@ enum Core { READY, WINDUP, LAUNCH, FREEFALL }
 const AIM_DEADZONE := 0.35
 const PEAK_SPEED := 45.0
 const TWIST_FRAMES := 6
-const GHOST_INTERVAL := 0.05
+const GHOST_INTERVAL := 0.09
 const SOMERSAULT_FRAMES := 6
 ## Sideways speed above which he falls and lands as if travelling.
 const TRAVEL_SPEED := 60.0
@@ -75,6 +79,7 @@ var core_direction := Vector2.UP
 var dodge_ready := true
 var dodge_direction := 1
 var _dodge := 0.0
+var _dodge_length := 0.0
 var _ghost_timer := 0.0
 var _hurt := 0.0
 var _core_timer := 0.0
@@ -213,10 +218,13 @@ func take_hit() -> bool:
 	return true
 
 
-## Always level, to the left or right. With no sideways input he goes the way he faces.
+## Always level, to the left or right. With no sideways input he drifts
+## slightly the way he faces.
 func _dodge_start() -> void:
 	var stick := _stick()
-	dodge_direction = int(signf(stick.x)) if absf(stick.x) > 0.1 else facing
+	var aimed := absf(stick.x) > 0.1
+	dodge_direction = int(signf(stick.x)) if aimed else facing
+	_dodge_length = dodge_distance if aimed else dodge_neutral_distance
 	facing = dodge_direction
 	dodge_ready = false
 	_dodge = dodge_time
@@ -236,9 +244,9 @@ func _dodge_step(delta: float) -> void:
 		_leave_ghost()
 
 
-## Fast at first, then easing off, covering dodge_distance in total.
+## Fast at first, then easing off, covering _dodge_length in total.
 func _dodge_velocity() -> void:
-	var speed := dodge_distance / dodge_time
+	var speed := _dodge_length / dodge_time
 	velocity = Vector2(dodge_direction * speed * lerpf(0.4, 1.6, _dodge / dodge_time), 0.0)
 
 
@@ -249,11 +257,11 @@ func _leave_ghost() -> void:
 	ghost.offset = sprite.offset
 	ghost.flip_h = sprite.flip_h
 	ghost.position = position
-	ghost.modulate = Color(0.55, 0.85, 1.0, 0.45)
+	ghost.modulate = Color(0.55, 0.85, 1.0, dodge_trail)
 	ghost.z_index = -1
 	add_sibling(ghost)
 	var fade := ghost.create_tween()
-	fade.tween_property(ghost, "modulate:a", 0.0, 0.2)
+	fade.tween_property(ghost, "modulate:a", 0.0, 0.15)
 	fade.tween_callback(ghost.queue_free)
 
 
