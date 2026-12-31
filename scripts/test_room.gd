@@ -4,6 +4,7 @@ extends Node2D
 const FALL_LIMIT := 260.0
 
 @onready var player: CharacterBody2D = $Player
+@onready var emitter: Node2D = $ShotEmitter
 @onready var readout: Label = $HUD/Readout
 @onready var _spawn := player.position
 
@@ -21,7 +22,9 @@ func _physics_process(_delta: float) -> void:
 	elif player.position.y > FALL_LIMIT:
 		respawn(_last_safe_spot())
 	var core_name: String = ["ready", "windup", "launch", "freefall"][player.core]
-	readout.text = "Speed %d    %s    core %s" % [absf(player.velocity.x), player.sprite.animation, core_name]
+	readout.text = "%s    core %s    dodge %s    hits %d    dodged %d" % [
+		player.sprite.animation, core_name, "ready" if player.dodge_ready else "used", emitter.hits, emitter.dodges
+	]
 
 
 func respawn(spot: Vector2) -> void:

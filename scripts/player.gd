@@ -1,5 +1,6 @@
 extends CharacterBody2D
-## Running, a standing jump, a running jump and the core jump.
+## Running, a standing jump, a running jump, the core jump and the air dodge.
+## In the air, `jump` dodges and `core` core jumps.
 ## Tune the values in the Inspector.
 
 @export_group("Run")
@@ -29,7 +30,7 @@ extends CharacterBody2D
 @export_range(0.0, 1.0) var running_jump_threshold := 0.6
 
 @export_group("Core jump")
-## Pause while he shoves down with both hands. His aim is read when jump is pressed.
+## Pause while he shoves down with both hands. His aim is read when core is pressed.
 @export var core_windup := 0.07
 @export var core_launch_speed := 430.0
 ## How long the direction is locked after the windup.
@@ -43,18 +44,26 @@ extends CharacterBody2D
 ## Length of the somersault that ends the launch. It is only visual, so he can steer throughout.
 @export var somersault_time := 0.3
 
+@export_group("Air dodge")
+@export var dodge_distance := 54.0
+@export var dodge_time := 0.3
+## Nothing can hurt him for this long from the start of the dodge.
+@export var dodge_invulnerable_time := 0.24
+
 @export_group("Forgiveness")
 ## Time after leaving a ledge when he can still jump.
 @export var coyote_time := 0.09
 ## Time before landing when a jump press still counts.
 @export var jump_buffer := 0.1
-## Just above the ground, a press waits for the landing instead of using the core jump.
+## Just above the ground, a press waits for the landing instead of dodging.
 @export var landing_grace := 0.05
 
 enum Core { READY, WINDUP, LAUNCH, FREEFALL }
 
 const AIM_DEADZONE := 0.35
 const PEAK_SPEED := 45.0
+const TWIST_FRAMES := 6
+const GHOST_INTERVAL := 0.05
 const SOMERSAULT_FRAMES := 6
 ## Sideways speed above which he falls and lands as if travelling.
 const TRAVEL_SPEED := 60.0
@@ -63,7 +72,13 @@ const LAND_FRAME_TIME := 0.06
 var facing := 1
 var core := Core.READY
 var core_direction := Vector2.UP
+var dodge_ready := true
+var dodge_direction := 1
+var _dodge := 0.0
+var _ghost_timer := 0.0
+var _hurt := 0.0
 var _core_timer := 0.0
+var _core_buffer := 0.0
 var _somersault := 0.0
 var _coyote := 0.0
 var _buffer := 0.0
@@ -82,7 +97,11 @@ func _physics_process(delta: float) -> void:
 	_coyote = coyote_time if was_on_floor else maxf(_coyote - delta, 0.0)
 	_buffer = jump_buffer if Input.is_action_just_pressed(&"jump") else maxf(_buffer - delta, 0.0)
 
-	if core == Core.WINDUP or core == Core.LAUNCH:
+	_core_buffer = jump_buffer if Input.is_action_just_pressed(&"core") else maxf(_core_buffer - delta, 0.0)
+
+	if _dodge > 0.0:
+		_dodge_step(delta)
+	elif core == Core.WINDUP or core == Core.LAUNCH:
 		_core_step(delta)
 	else:
 		_move(direction, was_on_floor, delta)
@@ -90,8 +109,10 @@ func _physics_process(delta: float) -> void:
 			_fall(delta)
 		if _buffer > 0.0 and _coyote > 0.0:
 			_jump(direction)
-		elif _buffer > 0.0 and core == Core.READY and not was_on_floor and not _about_to_land():
+		elif _core_buffer > 0.0 and core == Core.READY and not was_on_floor:
 			_core_start()
+		elif _buffer > 0.0 and dodge_ready and not was_on_floor and not _about_to_land():
+			_dodge_start()
 	if _rising_jump and velocity.y < 0.0 and not Input.is_action_pressed(&"jump"):
 		velocity.y *= release_cut
 		_rising_jump = false
@@ -104,6 +125,8 @@ func _physics_process(delta: float) -> void:
 			_rising_jump = false
 		if core != Core.WINDUP:
 			core = Core.READY
+		dodge_ready = true
+		_dodge = 0.0
 		_air_time = 0.0
 	else:
 		if was_on_floor and velocity.y >= 0.0:
@@ -112,6 +135,7 @@ func _physics_process(delta: float) -> void:
 		_air_time += delta
 	_land_time = maxf(_land_time - delta, 0.0)
 	_somersault = maxf(_somersault - delta, 0.0)
+	_hurt = maxf(_hurt - delta, 0.0)
 	_animate(direction)
 
 
@@ -169,13 +193,73 @@ func _about_to_land() -> bool:
 	return velocity.y > 0.0 and test_move(global_transform, Vector2(0.0, velocity.y * landing_grace))
 
 
-## The stick's direction, kept within core_max_tilt of straight up. No input means straight up.
-func _core_aim() -> Vector2:
+## The stick's direction, or zero when it is near the centre.
+func _stick() -> Vector2:
 	var stick := Vector2(
 		Input.get_axis(&"move_left", &"move_right"), Input.get_axis(&"aim_up", &"aim_down")
 	)
-	if stick.length() < AIM_DEADZONE:
-		return Vector2.UP
+	return Vector2.ZERO if stick.length() < AIM_DEADZONE else stick.normalized()
+
+
+func is_invulnerable() -> bool:
+	return _dodge > 0.0 and dodge_time - _dodge < dodge_invulnerable_time
+
+
+## Called by anything that hurts him. Returns false if he dodged it.
+func take_hit() -> bool:
+	if is_invulnerable():
+		return false
+	_hurt = 0.25
+	return true
+
+
+## Always level, to the left or right. With no sideways input he goes the way he faces.
+func _dodge_start() -> void:
+	var stick := _stick()
+	dodge_direction = int(signf(stick.x)) if absf(stick.x) > 0.1 else facing
+	facing = dodge_direction
+	dodge_ready = false
+	_dodge = dodge_time
+	_ghost_timer = 0.0
+	_buffer = 0.0
+	_somersault = 0.0
+	_rising_jump = false
+	_dodge_velocity()
+
+
+func _dodge_step(delta: float) -> void:
+	_dodge = maxf(_dodge - delta, 0.0)
+	_dodge_velocity()
+	_ghost_timer -= delta
+	if _ghost_timer <= 0.0:
+		_ghost_timer = GHOST_INTERVAL
+		_leave_ghost()
+
+
+## Fast at first, then easing off, covering dodge_distance in total.
+func _dodge_velocity() -> void:
+	var speed := dodge_distance / dodge_time
+	velocity = Vector2(dodge_direction * speed * lerpf(0.4, 1.6, _dodge / dodge_time), 0.0)
+
+
+func _leave_ghost() -> void:
+	var ghost := Sprite2D.new()
+	ghost.texture = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
+	ghost.centered = false
+	ghost.offset = sprite.offset
+	ghost.flip_h = sprite.flip_h
+	ghost.position = position
+	ghost.modulate = Color(0.55, 0.85, 1.0, 0.45)
+	ghost.z_index = -1
+	add_sibling(ghost)
+	var fade := ghost.create_tween()
+	fade.tween_property(ghost, "modulate:a", 0.0, 0.2)
+	fade.tween_callback(ghost.queue_free)
+
+
+## The stick's direction, kept within core_max_tilt of straight up. No input means straight up.
+func _core_aim() -> Vector2:
+	var stick := _stick()
 	if absf(stick.x) < 0.1:
 		return Vector2.UP
 	var tilt := clampf(rad_to_deg(Vector2.UP.angle_to(stick)), -core_max_tilt, core_max_tilt)
@@ -186,7 +270,7 @@ func _core_start() -> void:
 	core_direction = _core_aim()
 	core = Core.WINDUP
 	_core_timer = core_windup
-	_buffer = 0.0
+	_core_buffer = 0.0
 	_rising_jump = false
 	_air_animation = &"corejump"
 	velocity = Vector2.ZERO
@@ -217,6 +301,15 @@ func _core_step(delta: float) -> void:
 
 
 func _animate(direction: float) -> void:
+	sprite.modulate = Color.WHITE
+	if _hurt > 0.0:
+		sprite.modulate = Color(1.0, 0.4, 0.4)
+	elif is_invulnerable():
+		sprite.modulate = Color(0.72, 0.93, 1.0, 0.8)
+	if _dodge > 0.0:
+		sprite.flip_h = facing < 0
+		_show(&"airtwist", mini(int((1.0 - _dodge / dodge_time) * TWIST_FRAMES), TWIST_FRAMES - 1))
+		return
 	if not is_on_floor() and core == Core.FREEFALL and _somersault > 0.0:
 		# He keeps facing the way he launched until the spin ends.
 		_show(&"somersault", mini(int((1.0 - _somersault / somersault_time) * SOMERSAULT_FRAMES), SOMERSAULT_FRAMES - 1))

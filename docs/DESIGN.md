@@ -18,7 +18,9 @@ Private fan project for friends and family. Not for publication.
 - Core jump: a second jump in the air, much higher than the first. He shoves down with both hands, knees high and apart. The stick sets the direction when jump is pressed, the direction is locked during the launch, then control returns in freefall as he somersaults. One per airtime.
 - Keep a sense of forward travel in the air. When he falls while moving, his front leg reaches ahead to meet the landing, his back leg trails for balance and his arms are up.
 - The camera stays level on small jumps and keeps up with big launches and falls.
-- The hero is a grey placeholder for now. His final look is undecided.
+- Air dodge: pressing jump again in the air makes him twist and dart a short way, always level and straight left or right. With no sideways input he goes the way he is facing. He can't be hurt for most of it. One per airtime, separate from the core jump. Inspired by the air dodge in Super Smash Bros.
+- Controls: A jumps, and dodges in the air. B core jumps in the air. Keyboard: Space and Shift.
+- The hero is a grey placeholder called Shades for now. His final name and look are undecided.
 
 ## Proposed, not yet decided
 
