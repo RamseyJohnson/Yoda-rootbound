@@ -1,34 +1,51 @@
 class_name CoreBurst
 extends Node2D
-## The shockwave left behind by a core jump.
+## The shockwave left behind by a core jump. Against a surface it is bigger,
+## spreads along it and kicks up chips.
 
-const LIFETIME := 0.28
 const COLOR := Color(1.0, 0.78, 0.36)
 
 var direction := Vector2.UP
+var against_surface := false
 var _age := 0.0
 
 
 func _process(delta: float) -> void:
 	_age += delta
-	if _age >= LIFETIME:
+	if _age >= _lifetime():
 		queue_free()
 	queue_redraw()
 
 
+func _lifetime() -> float:
+	return 0.38 if against_surface else 0.28
+
+
 func _draw() -> void:
-	var t := _age / LIFETIME
+	var t := minf(_age / _lifetime(), 1.0)
 	var spread := 1.0 - (1.0 - t) * (1.0 - t)
 	var color := Color(COLOR, 1.0 - t)
-	# A flat ring, square to the launch.
-	var ring := PackedVector2Array()
-	for i in 25:
-		var angle := TAU * i / 24.0
-		ring.append(Vector2(cos(angle) * lerpf(4.0, 24.0, spread), sin(angle) * lerpf(2.0, 6.0, spread)))
 	draw_set_transform(Vector2.ZERO, Vector2.UP.angle_to(direction))
-	draw_polyline(ring, color, 2.0 if t < 0.4 else 1.0)
+	if against_surface:
+		_ring(lerpf(6.0, 46.0, spread), lerpf(3.0, 7.0, spread), color, 3.0 if t < 0.3 else 2.0)
+		_ring(lerpf(3.0, 26.0, spread), lerpf(2.0, 5.0, spread), Color(1.0, 0.95, 0.8, 1.0 - t), 1.0)
+		# Chips thrown up from the surface.
+		for i in 8:
+			var side := (i - 3.5) / 3.5
+			var lift := sin(t * PI) * (10.0 + 8.0 * absf(sin(i * 2.4)))
+			draw_rect(Rect2((Vector2(side * lerpf(6.0, 38.0, spread), -lift)).round(), Vector2(2, 2)), color)
+		return
+	_ring(lerpf(4.0, 24.0, spread), lerpf(2.0, 6.0, spread), color, 2.0 if t < 0.4 else 1.0)
 	# Sparks thrown the opposite way.
 	for i in 5:
 		var x := (i - 2) * 5.0
 		var start := Vector2(x * (1.0 + spread), 6.0 + spread * (20.0 - absf(x)))
 		draw_line(start, start + Vector2(x * 0.15, 5.0 * (1.0 - t) + 1.0), color, 1.0)
+
+
+func _ring(width: float, height: float, color: Color, thickness: float) -> void:
+	var points := PackedVector2Array()
+	for i in 33:
+		var angle := TAU * i / 32.0
+		points.append(Vector2(cos(angle) * width, sin(angle) * height))
+	draw_polyline(points, color, thickness)

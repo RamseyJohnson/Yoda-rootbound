@@ -20,15 +20,15 @@ position = Vector2(0, 0)
 script = ExtResource("b")
 size = Vector2(420, 120)
 
+[node name="Step16" type="StaticBody2D" parent="Blocks"]
+position = Vector2(210, -16)
+script = ExtResource("b")
+size = Vector2(40, 16)
+
 [node name="Step24" type="StaticBody2D" parent="Blocks"]
-position = Vector2(210, -24)
+position = Vector2(280, -24)
 script = ExtResource("b")
 size = Vector2(40, 24)
-
-[node name="Step32" type="StaticBody2D" parent="Blocks"]
-position = Vector2(280, -32)
-script = ExtResource("b")
-size = Vector2(40, 32)
 
 [node name="CoreStep" type="StaticBody2D" parent="Blocks"]
 position = Vector2(356, -100)
@@ -40,10 +40,10 @@ position = Vector2(468, 0)
 script = ExtResource("b")
 size = Vector2(120, 120)
 
-[node name="Gap72" type="StaticBody2D" parent="Blocks"]
-position = Vector2(660, 0)
+[node name="Gap60" type="StaticBody2D" parent="Blocks"]
+position = Vector2(648, 0)
 script = ExtResource("b")
-size = Vector2(140, 120)
+size = Vector2(152, 120)
 
 [node name="GapCore" type="StaticBody2D" parent="Blocks"]
 position = Vector2(970, 0)
@@ -51,25 +51,25 @@ script = ExtResource("b")
 size = Vector2(272, 120)
 
 [node name="Ledge1" type="StaticBody2D" parent="Blocks"]
-position = Vector2(990, -32)
+position = Vector2(990, -24)
 script = ExtResource("b")
 size = Vector2(46, 8)
 one_way = true
 
 [node name="Ledge2" type="StaticBody2D" parent="Blocks"]
-position = Vector2(1052, -64)
+position = Vector2(1052, -48)
 script = ExtResource("b")
 size = Vector2(46, 8)
 one_way = true
 
 [node name="Ledge3" type="StaticBody2D" parent="Blocks"]
-position = Vector2(990, -96)
+position = Vector2(990, -72)
 script = ExtResource("b")
 size = Vector2(46, 8)
 one_way = true
 
 [node name="Ledge4" type="StaticBody2D" parent="Blocks"]
-position = Vector2(1052, -128)
+position = Vector2(1052, -96)
 script = ExtResource("b")
 size = Vector2(46, 8)
 one_way = true
@@ -91,6 +91,12 @@ position = Vector2(1290, 0)
 script = ExtResource("b")
 size = Vector2(700, 120)
 
+[node name="PushLedge" type="StaticBody2D" parent="Blocks"]
+position = Vector2(1310, -160)
+script = ExtResource("b")
+size = Vector2(80, 8)
+one_way = true
+
 [node name="WallRight" type="StaticBody2D" parent="Blocks"]
 position = Vector2(1990, -500)
 script = ExtResource("b")
@@ -100,17 +106,17 @@ size = Vector2(40, 620)
 
 [node name="Label1" type="Label" parent="Labels"]
 offset_left = 212.0
+offset_top = -34.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.62, 0.74, 0.72, 1)
+text = "16 high"
+
+[node name="Label2" type="Label" parent="Labels"]
+offset_left = 282.0
 offset_top = -42.0
 theme_override_font_sizes/font_size = 8
 theme_override_colors/font_color = Color(0.62, 0.74, 0.72, 1)
 text = "24 high"
-
-[node name="Label2" type="Label" parent="Labels"]
-offset_left = 282.0
-offset_top = -50.0
-theme_override_font_sizes/font_size = 8
-theme_override_colors/font_color = Color(0.62, 0.74, 0.72, 1)
-text = "32 high"
 
 [node name="Label3" type="Label" parent="Labels"]
 offset_left = 356.0
@@ -131,7 +137,7 @@ offset_left = 606.0
 offset_top = -34.0
 theme_override_font_sizes/font_size = 8
 theme_override_colors/font_color = Color(0.62, 0.74, 0.72, 1)
-text = "Gap 72"
+text = "Gap 60"
 
 [node name="Label6" type="Label" parent="Labels"]
 offset_left = 850.0
@@ -161,12 +167,21 @@ theme_override_font_sizes/font_size = 8
 theme_override_colors/font_color = Color(0.62, 0.74, 0.72, 1)
 text = "Runway: jump and dodge the shots"
 
+[node name="Label10" type="Label" parent="Labels"]
+offset_left = 1300.0
+offset_top = -128.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.62, 0.74, 0.72, 1)
+text = "160 high: core jump
+just above the floor"
+
 [node name="Player" parent="." instance=ExtResource("p")]
 position = Vector2(80, 0)
 
 [node name="ShotEmitter" type="Node2D" parent="." node_paths=PackedStringArray("player")]
 position = Vector2(1976, -52)
 script = ExtResource("e")
+reach = 420.0
 player = NodePath("../Player")
 
 [node name="HUD" type="CanvasLayer" parent="."]

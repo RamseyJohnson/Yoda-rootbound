@@ -78,6 +78,31 @@ func air_dodge(aim: Array, wait := 10) -> void:
 	Input.action_release("jump")
 
 
+## Jumps, then core jumps once he has dropped close to the floor.
+func core_near_floor(aim: Array) -> void:
+	Input.action_press("jump")
+	await steps(4)
+	Input.action_release("jump")
+	while player.velocity.y <= 0.0 or player.position.y < -14.0:
+		await physics_frame
+	for action in aim:
+		Input.action_press(action)
+	Input.action_press("core")
+	await steps(2)
+	Input.action_release("core")
+
+
+## The highest point he reaches above `floor_y` before landing.
+func peak(floor_y: float) -> float:
+	var highest := 0.0
+	for i in 240:
+		await physics_frame
+		highest = maxf(highest, floor_y - player.position.y)
+		if player.is_on_floor():
+			break
+	return highest
+
+
 func release(aim: Array) -> void:
 	for action in aim:
 		Input.action_release(action)
@@ -103,7 +128,7 @@ func _run() -> void:
 	check("idles on the floor", player.is_on_floor() and player.sprite.animation == &"idle")
 
 	var full := await jump(60)
-	check("first jump is low", full.height > 34 and full.height < 46, "%.1f px" % full.height)
+	check("first jump is low", full.height > 25 and full.height < 34, "%.1f px" % full.height)
 	check("uses the standing jump", full.seen == [&"jump"], str(full.seen))
 	await place(80)
 	var tap := await jump(2)
@@ -115,7 +140,7 @@ func _run() -> void:
 	check("reaches full speed", is_equal_approx(player.velocity.x, player.run_speed), "%.0f" % player.velocity.x)
 	var leap := await jump(60)
 	check("uses the running jump", leap.seen == [&"runjump", &"fall"], str(leap.seen))
-	check("running jump clears 72", leap.distance > 78, "%.0f px far, %.1f px high" % [leap.distance, leap.height])
+	check("running jump clears 60", leap.distance > 63, "%.0f px far, %.1f px high" % [leap.distance, leap.height])
 	Input.action_release("move_right")
 	await steps(30)
 	check("stops and idles", player.velocity.x == 0.0 and player.sprite.animation == &"idle")
@@ -130,6 +155,37 @@ func _run() -> void:
 		top = minf(top, player.position.y)
 	check("core jump is far higher than the first", from - top > full.height * 2.0, "%.1f px on top of the first jump" % (from - top))
 	check("goes straight up with no aim", absf(player.position.x - 1500) < 0.1)
+
+	# Pushing off a surface.
+	await place(1500)
+	await core_jump([], 12)
+	check("no push-off at the top of a jump", not player.core_pushed_off)
+	var mid_air := await peak(0.0)
+	await place(1500)
+	await core_near_floor([])
+	check("pushes off the floor", player.core_pushed_off, "%.0f px up" % -player.position.y)
+	var pushed := await peak(0.0)
+	check("floor push-off beats a mid-air core jump", pushed > mid_air + 30.0, "%.0f px against %.0f px" % [pushed, mid_air])
+	await place(1350)
+	await core_near_floor([])
+	await land()
+	check("push-off reaches 160", absf(player.position.y + 160.0) < 1.0, str(player.position))
+	await place(1350)
+	await core_jump([], 12)
+	await land()
+	check("a mid-air core jump cannot", player.position.y > -1.0, str(player.position))
+	for near_wall in [["move_right", true], ["move_left", false]]:
+		await place(8, -200)
+		player.position = Vector2(8, -200)
+		player.velocity = Vector2.ZERO
+		Input.action_press(near_wall[0])
+		Input.action_press("core")
+		await steps(2)
+		check("%s beside the left wall: %s" % [near_wall[0], "pushes off" if near_wall[1] else "no push-off"], player.core != player.Core.READY and player.core_pushed_off == near_wall[1])
+		await place(80)
+		await land()
+		await steps(2)
+	check("nothing is left pressed", player.is_on_floor())
 
 	# Direction is locked during the launch.
 	await place(1500)

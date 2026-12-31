@@ -14,9 +14,9 @@ extends CharacterBody2D
 
 @export_group("Jump")
 ## Peak height of each jump in pixels.
-@export var standing_jump_height := 40.0
-@export var running_jump_height := 36.0
-@export var time_to_peak := 0.27
+@export var standing_jump_height := 28.0
+@export var running_jump_height := 26.0
+@export var time_to_peak := 0.2
 ## Above 1, he falls faster than he rises.
 @export var fall_multiplier := 1.5
 ## Below 1, he hangs briefly at the top of a held jump.
@@ -39,6 +39,12 @@ extends CharacterBody2D
 @export_range(0.0, 1.0) var core_exit_speed := 0.72
 ## Furthest the launch can tilt from straight up, in degrees.
 @export_range(0.0, 90.0) var core_max_tilt := 60.0
+## Launch speed is multiplied by this when he has a surface to push off.
+@export var push_off_boost := 1.45
+## How close that surface must be, measured from the edge of his body.
+@export var push_off_radius := 18.0
+## Extra reach when he is moving fast, as seconds of travel, so the timing stays fair.
+@export var push_off_lead := 0.03
 ## How quickly speed above run_speed fades in freefall.
 @export var core_drag := 260.0
 ## Length of the somersault that ends the launch. It is only visual, so he can steer throughout.
@@ -82,6 +88,10 @@ var _dodge := 0.0
 var _dodge_length := 0.0
 var _ghost_timer := 0.0
 var _hurt := 0.0
+var core_pushed_off := false
+var _core_speed := 0.0
+var _push_point := Vector2.ZERO
+var _push_normal := Vector2.UP
 var _core_timer := 0.0
 var _core_buffer := 0.0
 var _somersault := 0.0
@@ -274,8 +284,30 @@ func _core_aim() -> Vector2:
 	return Vector2.UP.rotated(deg_to_rad(tilt))
 
 
+## Looks for a surface behind the launch, such as the floor or a wall at his back.
+## Surfaces ahead of him or beside the launch give him nothing to push against.
+func find_push_off(launch: Vector2) -> bool:
+	var closest := INF
+	for side: Vector2 in [Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		if side.dot(launch) > -0.3:
+			continue
+		var reach := push_off_radius + maxf(velocity.dot(side), 0.0) * push_off_lead
+		var hit := move_and_collide(side * reach, true)
+		if hit and hit.get_normal().dot(launch) > 0.3 and hit.get_travel().length() < closest:
+			closest = hit.get_travel().length()
+			_push_normal = hit.get_normal()
+			_push_point = hit.get_position()
+			if side == Vector2.DOWN:
+				_push_point.x = global_position.x
+			else:
+				_push_point.y = global_position.y - 10.0
+	return closest < INF
+
+
 func _core_start() -> void:
 	core_direction = _core_aim()
+	core_pushed_off = find_push_off(core_direction)
+	_core_speed = core_launch_speed * (push_off_boost if core_pushed_off else 1.0)
 	core = Core.WINDUP
 	_core_timer = core_windup
 	_core_buffer = 0.0
@@ -295,17 +327,18 @@ func _core_step(delta: float) -> void:
 		core = Core.LAUNCH
 		_core_timer = core_launch_time
 		var burst := CoreBurst.new()
-		burst.direction = core_direction
-		burst.position = position + Vector2(0, -6)
+		burst.direction = _push_normal if core_pushed_off else core_direction
+		burst.position = _push_point if core_pushed_off else position + Vector2(0, -6)
+		burst.against_surface = core_pushed_off
 		add_sibling(burst)
 	elif _core_timer <= 0.0 or is_on_ceiling() or is_on_wall():
 		core = Core.FREEFALL
 		_somersault = somersault_time
-		velocity = core_direction * core_launch_speed * core_exit_speed
+		velocity = core_direction * _core_speed * core_exit_speed
 		if is_on_ceiling():
 			velocity.y = 0.0
 		return
-	velocity = core_direction * core_launch_speed
+	velocity = core_direction * _core_speed
 
 
 func _animate(direction: float) -> void:
