@@ -116,14 +116,14 @@ runjump=[pose((-1.5,12),34,(-6,.6,22),(5,7.5,5),(20,70),(-85,40),-22),   # 1 pla
  pose((-2,10.4),40,(-7,2.5,45),(5,0,0),(-65,30),(40,45),-26),               # 6 land on the front foot
  pose((-2.4,12.2),37,(-3,8,40),(-1.5,0,0),(-30,60),(-55,60),-24)]           # 7 step through into the run
 def push34():
-    """Airborne crouch in three-quarter view: knees high and wide, both hands shoving down between them."""
+    """Airborne crouch in three-quarter view: knees high and apart, both hands shoving down between them."""
     i=Image.new("RGBA",(W,H)); hy,sy=33.5,25.5
     # far leg: knee up and out to the right, shin dropping from it
-    cap(i,(26,hy),(34,27.6),1.9,1.6,C['ful']); cap(i,(34,27.6),(36.4,33.2),1.5,1.2,C['fll']); cap(i,(36.4,33.6),(39,33.2),1.1,.9,C['fft'])
+    cap(i,(26,hy),(32,28.4),1.9,1.6,C['ful']); cap(i,(32,28.4),(32.8,34.2),1.5,1.2,C['fll']); cap(i,(32.8,34.6),(35.2,34.6),1.1,.9,C['fft'])
     cap(i,(27.6,sy+.8),(27.8,sy+6),1.6,1.4,C['fua']); cap(i,(27.8,sy+6),(25.6,sy+13.5),1.35,1.6,C['ffa'])
     cap(i,(21.6,sy+.6),(27.6,sy+.6),2.2,2.1,C['torso']); cap(i,(24.6,sy+2),(24,hy-1),3.6,2.8,C['torso']); cap(i,(22.4,hy),(25.6,hy),2.3,2.2,C['pelvis'])
     # near leg: knee up and out to the left
-    cap(i,(22,hy+.2),(13.2,27.4),2.1,1.8,C['nul']); cap(i,(13.2,27.4),(10.6,33.6),1.6,1.3,C['nll']); cap(i,(10.2,34),(12.6,34.6),1.1,1.0,C['nft'])
+    cap(i,(22,hy+.2),(15.4,28),2.1,1.8,C['nul']); cap(i,(15.4,28),(14,34.4),1.6,1.3,C['nll']); cap(i,(13.8,34.9),(16.2,35.3),1.1,1.0,C['nft'])
     cx,cy=26,round(sy-4.4)
     for y,row in enumerate(HEAD34):
         for x,c in enumerate(row):
@@ -138,9 +138,24 @@ corejump=[pose((0,15),24,(-2,8.5,30),(6,9.5,5),(60,95),(80,85),-12),
  pose((0,17),30,(-9.5,5,68),(-3.5,4.6,60),(-52,4),(-20,-6),-14),
  pose((0,17),10,(-4,8.5,45),(6,9.5,5),(-78,-12),(88,14),-6),
  pose((0,17),4,(-4,5.5,30),(5,7,-4),(-112,-14),(118,16),0)]
+def tuck(angle,loose=0.0):
+    """Tucked ball, turned clockwise by `angle` degrees. `loose` opens it slightly for the first and last frames."""
+    i=Image.new("RGBA",(W,H)); t=math.radians(angle); o=loose
+    def q(x,y): x-=26; y-=29.5; return (24+x*math.cos(t)-y*math.sin(t),31+x*math.sin(t)+y*math.cos(t))
+    hip,sh=(22.4,34),(23.6,27)
+    def limb(a,b,r0,r1,c): cap(i,q(*a),q(*b),r0,r1,C[c])
+    kn=(29.6+o*1.5,30.2+o); an=(26.6+o*2.5,35+o*2)
+    limb((sh[0]+.8,sh[1]+.6),(27.4,31.4),1.6,1.4,'fua'); limb((27.4,31.4),(30.2+o,33),1.4,1.4,'ffa')
+    limb((hip[0]+.8,hip[1]),(kn[0]+1,kn[1]),2.2,1.8,'ful'); limb((kn[0]+1,kn[1]),(an[0]+1,an[1]),1.7,1.3,'fll')
+    limb(hip,sh,2.9,3.0,'torso'); limb(hip,hip,2.7,2.7,'pelvis')
+    limb((27.4,24.4),(28,24.8),4.1,4.0,'head'); limb((30.2,25.6),(30,26.4),2.2,2.1,'face')
+    limb(hip,kn,2.3,1.9,'nul'); limb(kn,an,1.8,1.4,'nll'); limb(an,(an[0]+2.2,an[1]+.8),1.2,1.0,'nft')
+    limb((sh[0]-.2,sh[1]+.8),(26.4,32),1.7,1.5,'nua'); limb((26.4,32),(29+o,33.4),1.45,1.5,'nfa')
+    return i
+somersault=[tuck(15,1),tuck(60,.3),tuck(105),tuck(150),tuck(195),tuck(240),tuck(285,.3),tuck(335,1)]
 import os
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","assets","hero")
-for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=corejump).items():
+for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=corejump,somersault=somersault).items():
     strip=Image.new("RGBA",(W*len(frames),H))
     for n,f in enumerate(frames): strip.paste(f,(W*n,0))
     strip.save(os.path.join(OUT,name+".png"))

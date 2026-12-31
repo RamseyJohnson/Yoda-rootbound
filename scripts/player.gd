@@ -40,6 +40,8 @@ extends CharacterBody2D
 @export_range(0.0, 90.0) var core_max_tilt := 60.0
 ## How quickly speed above run_speed fades in freefall.
 @export var core_drag := 260.0
+## Length of the somersault that ends the launch. It is only visual, so he can steer throughout.
+@export var somersault_time := 0.4
 
 @export_group("Forgiveness")
 ## Time after leaving a ledge when he can still jump.
@@ -59,6 +61,7 @@ var facing := 1
 var core := Core.READY
 var core_direction := Vector2.UP
 var _core_timer := 0.0
+var _somersault := 0.0
 var _coyote := 0.0
 var _buffer := 0.0
 var _rising_jump := false
@@ -105,6 +108,7 @@ func _physics_process(delta: float) -> void:
 			_air_animation = _jump_type(direction)
 		_air_time += delta
 	_land_time = maxf(_land_time - delta, 0.0)
+	_somersault = maxf(_somersault - delta, 0.0)
 	_animate(direction)
 
 
@@ -201,6 +205,7 @@ func _core_step(delta: float) -> void:
 		add_sibling(burst)
 	elif _core_timer <= 0.0 or is_on_ceiling() or is_on_wall():
 		core = Core.FREEFALL
+		_somersault = somersault_time
 		velocity = core_direction * core_launch_speed * core_exit_speed
 		if is_on_ceiling():
 			velocity.y = 0.0
@@ -209,6 +214,10 @@ func _core_step(delta: float) -> void:
 
 
 func _animate(direction: float) -> void:
+	if not is_on_floor() and core == Core.FREEFALL and _somersault > 0.0:
+		# He keeps facing the way he launched until the spin ends.
+		_show(&"somersault", mini(int((1.0 - _somersault / somersault_time) * 8.0), 7))
+		return
 	sprite.flip_h = facing < 0
 	if not is_on_floor():
 		_show(_air_animation, _air_frame())

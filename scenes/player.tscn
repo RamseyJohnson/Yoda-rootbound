@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/hero/jump.png" id="jump"]
 [ext_resource type="Texture2D" path="res://assets/hero/runjump.png" id="runjump"]
 [ext_resource type="Texture2D" path="res://assets/hero/corejump.png" id="corejump"]
+[ext_resource type="Texture2D" path="res://assets/hero/somersault.png" id="somersault"]
 
 [sub_resource type="AtlasTexture" id="idle_0"]
 atlas = ExtResource("idle")
@@ -135,8 +136,69 @@ region = Rect2(192, 0, 48, 48)
 atlas = ExtResource("corejump")
 region = Rect2(240, 0, 48, 48)
 
+[sub_resource type="AtlasTexture" id="somersault_0"]
+atlas = ExtResource("somersault")
+region = Rect2(0, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="somersault_1"]
+atlas = ExtResource("somersault")
+region = Rect2(48, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="somersault_2"]
+atlas = ExtResource("somersault")
+region = Rect2(96, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="somersault_3"]
+atlas = ExtResource("somersault")
+region = Rect2(144, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="somersault_4"]
+atlas = ExtResource("somersault")
+region = Rect2(192, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="somersault_5"]
+atlas = ExtResource("somersault")
+region = Rect2(240, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="somersault_6"]
+atlas = ExtResource("somersault")
+region = Rect2(288, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="somersault_7"]
+atlas = ExtResource("somersault")
+region = Rect2(336, 0, 48, 48)
+
 [sub_resource type="SpriteFrames" id="frames"]
 animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("somersault_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("somersault_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("somersault_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("somersault_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("somersault_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("somersault_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("somersault_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("somersault_7")
+}],
+"loop": false,
+"name": &"somersault",
+"speed": 20.0
+}, {
 "frames": [{
 "duration": 1.0,
 "texture": SubResource("corejump_0")

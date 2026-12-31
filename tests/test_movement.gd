@@ -132,7 +132,9 @@ func _run() -> void:
 	check("aims up and right", player.core_direction.x > 0.6 and player.core_direction.y < -0.6, str(player.core_direction))
 	check("stick is ignored during the launch", locked and player.velocity.x > 0.0)
 	check("then enters freefall", player.core == player.Core.FREEFALL)
-	await steps(22)
+	await steps(4)
+	check("somersaults out of the launch", player.sprite.animation == &"somersault" and not player.sprite.flip_h)
+	await steps(18)
 	check("stick steers again in freefall", player.velocity.x < 0.0, "%.0f" % player.velocity.x)
 
 	# One core jump until he lands.

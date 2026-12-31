@@ -15,7 +15,7 @@ Private fan project for friends and family. Not for publication.
 - The run is a high-knee sprint with a forward lean, in the spirit of Dead Cells.
 - His power is called "core", not "the Force". It comes from the core of the planet.
 - The first jump is low and heavy, a little like Madeline's in Celeste.
-- Core jump: a second jump in the air, much higher than the first. He shoves down with both hands, knees high and wide. The stick sets the direction when jump is pressed, the direction is locked during the launch, then control returns in freefall. One per airtime.
+- Core jump: a second jump in the air, much higher than the first. He shoves down with both hands, knees high and apart. The stick sets the direction when jump is pressed, the direction is locked during the launch, then control returns in freefall as he somersaults. One per airtime.
 - The hero is a grey placeholder for now. His final look is undecided.
 
 ## Proposed, not yet decided
