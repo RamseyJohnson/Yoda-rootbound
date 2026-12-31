@@ -1,0 +1,123 @@
+"""Draws the grey placeholder hero into assets/hero. Run: python3 tools/hero_template.py (needs Pillow).
+Frames are 48x48, facing right, with the feet on row 47."""
+from PIL import Image, ImageDraw
+import math
+W=H=48; S=8; G=47.0            # canvas, supersample, ground line
+K=.78
+UL,LL,UA,FA,TO=6.9*K,6.9*K,4.6,4.5,9.6
+C=dict(head=236,face=178,torso=126,pelvis=112,nua=182,nfa=206,nul=158,nll=182,nft=206,fua=84,ffa=100,ful=64,fll=80,fft=96)
+def cap(img,a,b,r0,r1,g):
+    m=Image.new("L",(W*S,H*S)); d=ImageDraw.Draw(m)
+    for k in range(41):
+        t=k/40; x=a[0]+(b[0]-a[0])*t; y=a[1]+(b[1]-a[1])*t; r=r0+(r1-r0)*t
+        d.ellipse([(x-r)*S,(y-r)*S,(x+r)*S,(y+r)*S],fill=255)
+    m=m.resize((W,H),Image.BOX).point(lambda v:255 if v>=120 else 0)
+    img.paste((g,g,g,255),(0,0),m)
+def pol(p,ang,l): t=math.radians(ang); return (p[0]+math.sin(t)*l,p[1]+math.cos(t)*l)   # 0=down, +=forward
+def ik(h,f):
+    dx,dy=f[0]-h[0],f[1]-h[1]; D=math.hypot(dx,dy); L=min(D,UL+LL-.05); 
+    f=(h[0]+dx/D*L,h[1]+dy/D*L); base=math.degrees(math.atan2(dx,dy)); k=math.degrees(math.acos((UL*UL+L*L-LL*LL)/(2*UL*L)))
+    return pol(h,base+k,UL),f
+def leg(img,h,foot,pitch,n):
+    k,a=ik(h,foot); cap(img,h,k,2.3,1.8,C[n+'ul']); cap(img,k,a,1.8,1.35,C[n+'ll'])
+    t=math.radians(pitch); cap(img,(a[0]-.4,a[1]+.3),(a[0]+3*math.cos(t),a[1]+.3+3*math.sin(t)),1.2,1.0,C[n+'ft'])
+def arm(img,s,ua,el,n):
+    e=pol(s,ua,UA); w=pol(e,ua+el,FA); cap(img,s,e,1.75,1.45,C[n+'ua']); cap(img,e,w,1.45,1.5,C[n+'fa'])
+# profile facing right: brow, nose, jaw; X skull, f face
+HEAD="""..XXXXX....
+.XXXXXXXX..
+XXXXXXXXXX.
+XXXXXXXfff.
+XXXXXXffff.
+XXXXXXfffff
+.XXXXXffff.
+..XXXXffff.
+...XXffff..
+.....fff...""".split("\n")
+def head_(i,hd):
+    cx,cy=round(hd[0]),round(hd[1])
+    for y,row in enumerate(HEAD):
+        for x,c in enumerate(row):
+            if c!='.': i.putpixel((cx-5+x,cy-5+y),({'X':C['head'],'f':C['face']}[c],)*3+(255,))
+def pose(hip,lean,near,far,na,fa,head=0):
+    """hip=(x,height above ground); near/far=(foot x offset from canvas centre, ankle height, toe pitch); arms=(upper angle, elbow)"""
+    i=Image.new("RGBA",(W,H)); h=(24+hip[0],G-1.2-(hip[1]-1.2)*K); sh=pol(h,180-lean,TO); hd=pol(sh,180-lean-head-16,5.2)
+    P=lambda f:(24+f[0]*.78,G-1.2-f[1]*K)
+    arm(i,(sh[0]+.9,sh[1]+.6),*fa,'f'); leg(i,(h[0]+.7,h[1]),P(far),far[2],'f')
+    cap(i,h,sh,2.7,3.1,C['torso']); cap(i,h,h,2.7,2.7,C['pelvis'])
+    head_(i,hd)
+    leg(i,(h[0]-.5,h[1]),P(near),near[2],'n'); arm(i,(sh[0]-.6,sh[1]+.6),*na,'n')
+    return i
+# idle in three-quarter view: chest turned towards the camera, knees soft, hands up and ready
+HEAD34="""...XXXXX...
+.XXXXXXXXX.
+XXXXXXXXXXX
+XXXXffffffX
+XXXffffffff
+XXXfsfffsff
+XXXffffffff
+.XXffffffff
+..Xffffff..
+....ffff...""".split("\n")
+def idle34(b,a):
+    """b = how far the body has sunk, a = arm drift"""
+    i=Image.new("RGBA",(W,H)); hy=37.4+b; sy=28.6+b*1.25; k=b*.5
+    # far leg, stepped forward to the right
+    cap(i,(26,hy),(29.4,41.2+k),2.3,1.9,C['ful']); cap(i,(29.4,41.2+k),(29.6,45.6),1.8,1.4,C['fll']); cap(i,(29.6,45.9),(32.4,46),1.2,1.0,C['fft'])
+    # far arm, leading hand
+    cap(i,(28.6,sy+.8),(31.4,sy+4.6+a),1.75,1.45,C['fua']); cap(i,(31.4,sy+4.6+a),(34.4,sy+1.8+a),1.45,1.6,C['ffa'])
+    # chest wider than the waist
+    cap(i,(21.2,sy+.6),(28.2,sy+.6),2.4,2.2,C['torso']); cap(i,(24.4,sy+2),(24,hy-1),4.2,3.1,C['torso']); cap(i,(22.2,hy),(25.8,hy),2.5,2.3,C['pelvis'])
+    # near leg, braced behind
+    cap(i,(21.8,hy+.2),(18.8,41.6+k),2.5,2.0,C['nul']); cap(i,(18.8,41.6+k),(17.8,45.6),1.9,1.5,C['nll']); cap(i,(17.4,45.9),(20.2,46),1.2,1.1,C['nft'])
+    cx,cy=26,round(sy-5.4)
+    for y,row in enumerate(HEAD34):
+        for x,c in enumerate(row):
+            if c!='.': i.putpixel((cx-5+x,cy-5+y),({'X':C['head'],'f':C['face'],'s':138}[c],)*3+(255,))
+    # near arm, elbow out, hand guarding the waist
+    cap(i,(19.8,sy+.9),(17.2,sy+5.2+a),1.9,1.6,C['nua']); cap(i,(17.2,sy+5.2+a),(21.6,sy+7+a),1.55,1.7,C['nfa'])
+    return i
+idle=[idle34(b,a) for b,a in((0,0),(.6,.3),(1.1,.9),(.6,.7))]
+# sprint, by joint angle: (thigh forward, knee bend, toe pitch) for one leg; the other is half a cycle behind
+LEG=[(40,28,-6),    # 0 foot lands just ahead of the hips
+     (12,30,0),     # 1 weight passes over it
+     (-14,16,6),    # 2 drive back
+     (-36,8,48),    # 3 toe-off, leg fully extended
+     (-24,82,75),   # 4 heel kicks up
+     (28,122,80),   # 5 heel tucks under the hips
+     (78,118,40),   # 6 knee drives up
+     (98,88,5)]     # 7 highest knee, as the other foot leaves the ground
+LIFT=[.6,0,.4,2.4]  # ankle height of the grounded foot
+def fk(h,th,kn): k=pol(h,th,UL); return k,pol(k,th-kn,LL)
+def fkleg(img,h,p,n):
+    k,a=fk(h,p[0],p[1]); cap(img,h,k,2.3,1.8,C[n+'ul']); cap(img,k,a,1.8,1.35,C[n+'ll'])
+    t=math.radians(p[2]); cap(img,(a[0]-.4,a[1]+.3),(a[0]+3*math.cos(t),a[1]+.3+3*math.sin(t)),1.2,1.0,C[n+'ft'])
+def sprint(n):
+    i=Image.new("RGBA",(W,H)); near,far=LEG[n],LEG[(n+4)%8]; st=near if n<4 else far
+    drop=fk((0,0),st[0],st[1])[1][1]; h=(22.5,G-1.2-LIFT[n%4]-drop); lean=27+[2,4,1,-2][n%4]
+    sh=pol(h,180-lean,TO); hd=pol(sh,180-lean+4,5.2); sw=math.cos(2*math.pi*(n-7)/8)
+    arm(i,(sh[0]+.9,sh[1]+.6),-18+54*sw,82+4*sw,'f'); fkleg(i,(h[0]+.7,h[1]),far,'f')
+    cap(i,h,sh,2.7,3.1,C['torso']); cap(i,h,h,2.7,2.7,C['pelvis']); head_(i,hd)
+    fkleg(i,(h[0]-.5,h[1]),near,'n'); arm(i,(sh[0]-.6,sh[1]+.6),-18-54*sw,82-4*sw,'n')
+    return i
+run=[sprint(n) for n in range(8)]
+jump=[pose((-1,9.3),30,(-4,0,0),(4,0,0),(-58,25),(-46,25),-14),      # 1 crouch
+ pose((1,17),8,(-3.5,3.6,55),(1.5,4.4,45),(120,20),(138,15),-4),    # 2 launch
+ pose((0,16.4),8,(-5,3,60),(6,8.5,10),(70,55),(-35,50),-4),           # 3 rise
+ pose((0,16.4),12,(-2,7.5,35),(6,9.5,5),(55,60),(-50,45),-6),         # 4 apex
+ pose((0,16.4),2,(-3,3.5,25),(4.5,5,0),(118,25),(-105,-15),2),        # 5 fall
+ pose((-.5,9),28,(-5,0,0),(5,0,0),(-30,40),(45,30),-12),             # 6 land
+ pose((-.6,12.2),22,(-4,0,0),(4,0,0),(-16,45),(28,48),-6)]              # 7 recover
+runjump=[pose((-1.5,12),34,(-6,.6,22),(5,7.5,5),(20,70),(-85,40),-22),   # 1 plant and drive the knee
+ pose((-.5,16),30,(-10.5,3.4,60),(8,9.5,0),(62,45),(-98,25),-20),           # 2 take-off
+ pose((-1,17),27,(-13,8.5,72),(10.5,10.5,-8),(48,40),(-88,15),-18),         # 3 full split leap
+ pose((-1,17),24,(-9,11,62),(9,11,0),(5,60),(-60,35),-16),                  # 4 glide over the top
+ pose((-1,17),14,(-6,8.5,45),(8.5,6.5,-6),(-70,-10),(95,20),-8),            # 5 fall, front leg reaching
+ pose((-2,10.4),40,(-7,2.5,45),(5,0,0),(-65,30),(40,45),-26),               # 6 land on the front foot
+ pose((-2.4,12.2),37,(-3,8,40),(-1.5,0,0),(-30,60),(-55,60),-24)]           # 7 step through into the run
+import os
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","assets","hero")
+for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump).items():
+    strip=Image.new("RGBA",(W*len(frames),H))
+    for n,f in enumerate(frames): strip.paste(f,(W*n,0))
+    strip.save(os.path.join(OUT,name+".png"))
