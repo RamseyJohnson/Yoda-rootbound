@@ -1,5 +1,6 @@
 extends CharacterBody2D
-## Running, a standing jump and a running jump. Tune the values in the Inspector.
+## Running, a standing jump, a running jump and the core jump.
+## Tune the values in the Inspector.
 
 @export_group("Run")
 @export var run_speed := 150.0
@@ -12,31 +13,58 @@ extends CharacterBody2D
 
 @export_group("Jump")
 ## Peak height of each jump in pixels.
-@export var standing_jump_height := 62.0
-@export var running_jump_height := 54.0
-@export var time_to_peak := 0.36
+@export var standing_jump_height := 40.0
+@export var running_jump_height := 36.0
+@export var time_to_peak := 0.27
 ## Above 1, he falls faster than he rises.
-@export var fall_multiplier := 1.35
+@export var fall_multiplier := 1.5
 ## Below 1, he hangs briefly at the top of a held jump.
 @export var peak_multiplier := 0.6
 ## Upward speed that is kept when jump is released early.
 @export_range(0.0, 1.0) var release_cut := 0.45
-@export var max_fall_speed := 380.0
+@export var max_fall_speed := 400.0
 ## Extra forward speed at the start of a running jump.
 @export var running_jump_boost := 20.0
 ## At or above this share of run_speed, a jump becomes a running jump.
 @export_range(0.0, 1.0) var running_jump_threshold := 0.6
+
+@export_group("Core jump")
+## Pause while he shoves down with both hands. His aim is read when jump is pressed.
+@export var core_windup := 0.07
+@export var core_launch_speed := 430.0
+## How long the direction is locked after the windup.
+@export var core_launch_time := 0.17
+## Share of the launch speed he keeps when control returns.
+@export_range(0.0, 1.0) var core_exit_speed := 0.72
+## Furthest the launch can tilt from straight up, in degrees.
+@export_range(0.0, 90.0) var core_max_tilt := 60.0
+## How quickly speed above run_speed fades in freefall.
+@export var core_drag := 260.0
+## Length of the somersault that ends the launch. It is only visual, so he can steer throughout.
+@export var somersault_time := 0.3
 
 @export_group("Forgiveness")
 ## Time after leaving a ledge when he can still jump.
 @export var coyote_time := 0.09
 ## Time before landing when a jump press still counts.
 @export var jump_buffer := 0.1
+## Just above the ground, a press waits for the landing instead of using the core jump.
+@export var landing_grace := 0.05
 
+enum Core { READY, WINDUP, LAUNCH, FREEFALL }
+
+const AIM_DEADZONE := 0.35
 const PEAK_SPEED := 45.0
+const SOMERSAULT_FRAMES := 6
+## Sideways speed above which he falls and lands as if travelling.
+const TRAVEL_SPEED := 60.0
 const LAND_FRAME_TIME := 0.06
 
 var facing := 1
+var core := Core.READY
+var core_direction := Vector2.UP
+var _core_timer := 0.0
+var _somersault := 0.0
 var _coyote := 0.0
 var _buffer := 0.0
 var _rising_jump := false
@@ -54,11 +82,16 @@ func _physics_process(delta: float) -> void:
 	_coyote = coyote_time if was_on_floor else maxf(_coyote - delta, 0.0)
 	_buffer = jump_buffer if Input.is_action_just_pressed(&"jump") else maxf(_buffer - delta, 0.0)
 
-	_move(direction, was_on_floor, delta)
-	if not was_on_floor:
-		_fall(delta)
-	if _buffer > 0.0 and _coyote > 0.0:
-		_jump(direction)
+	if core == Core.WINDUP or core == Core.LAUNCH:
+		_core_step(delta)
+	else:
+		_move(direction, was_on_floor, delta)
+		if not was_on_floor:
+			_fall(delta)
+		if _buffer > 0.0 and _coyote > 0.0:
+			_jump(direction)
+		elif _buffer > 0.0 and core == Core.READY and not was_on_floor and not _about_to_land():
+			_core_start()
 	if _rising_jump and velocity.y < 0.0 and not Input.is_action_pressed(&"jump"):
 		velocity.y *= release_cut
 		_rising_jump = false
@@ -69,6 +102,8 @@ func _physics_process(delta: float) -> void:
 		if not was_on_floor:
 			_land_time = LAND_FRAME_TIME * 2.0
 			_rising_jump = false
+		if core != Core.WINDUP:
+			core = Core.READY
 		_air_time = 0.0
 	else:
 		if was_on_floor and velocity.y >= 0.0:
@@ -76,6 +111,7 @@ func _physics_process(delta: float) -> void:
 			_air_animation = _jump_type(direction)
 		_air_time += delta
 	_land_time = maxf(_land_time - delta, 0.0)
+	_somersault = maxf(_somersault - delta, 0.0)
 	_animate(direction)
 
 
@@ -92,6 +128,8 @@ func _move(direction: float, on_floor: bool, delta: float) -> void:
 			rate = acceleration
 	# Keep the running jump boost while he holds forward in the air.
 	if not on_floor and velocity.x * direction > run_speed:
+		if core == Core.FREEFALL:
+			velocity.x = move_toward(velocity.x, direction * run_speed, core_drag * delta)
 		return
 	velocity.x = move_toward(velocity.x, direction * run_speed, rate * delta)
 
@@ -127,13 +165,72 @@ func _jump(direction: float) -> void:
 	_coyote = 0.0
 
 
+func _about_to_land() -> bool:
+	return velocity.y > 0.0 and test_move(global_transform, Vector2(0.0, velocity.y * landing_grace))
+
+
+## The stick's direction, kept within core_max_tilt of straight up. No input means straight up.
+func _core_aim() -> Vector2:
+	var stick := Vector2(
+		Input.get_axis(&"move_left", &"move_right"), Input.get_axis(&"aim_up", &"aim_down")
+	)
+	if stick.length() < AIM_DEADZONE:
+		return Vector2.UP
+	if absf(stick.x) < 0.1:
+		return Vector2.UP
+	var tilt := clampf(rad_to_deg(Vector2.UP.angle_to(stick)), -core_max_tilt, core_max_tilt)
+	return Vector2.UP.rotated(deg_to_rad(tilt))
+
+
+func _core_start() -> void:
+	core_direction = _core_aim()
+	core = Core.WINDUP
+	_core_timer = core_windup
+	_buffer = 0.0
+	_rising_jump = false
+	_air_animation = &"corejump"
+	velocity = Vector2.ZERO
+	if absf(core_direction.x) > 0.1:
+		facing = int(signf(core_direction.x))
+
+
+## The stick has no effect until this ends.
+func _core_step(delta: float) -> void:
+	_core_timer -= delta
+	if core == Core.WINDUP:
+		if _core_timer > 0.0:
+			return
+		core = Core.LAUNCH
+		_core_timer = core_launch_time
+		var burst := CoreBurst.new()
+		burst.direction = core_direction
+		burst.position = position + Vector2(0, -6)
+		add_sibling(burst)
+	elif _core_timer <= 0.0 or is_on_ceiling() or is_on_wall():
+		core = Core.FREEFALL
+		_somersault = somersault_time
+		velocity = core_direction * core_launch_speed * core_exit_speed
+		if is_on_ceiling():
+			velocity.y = 0.0
+		return
+	velocity = core_direction * core_launch_speed
+
+
 func _animate(direction: float) -> void:
+	if not is_on_floor() and core == Core.FREEFALL and _somersault > 0.0:
+		# He keeps facing the way he launched until the spin ends.
+		_show(&"somersault", mini(int((1.0 - _somersault / somersault_time) * SOMERSAULT_FRAMES), SOMERSAULT_FRAMES - 1))
+		return
 	sprite.flip_h = facing < 0
+	var travelling := velocity.x * facing > TRAVEL_SPEED
 	if not is_on_floor():
-		_show(_air_animation, _air_frame())
-	elif _land_time > 0.0 and (_air_animation == &"runjump") == (direction != 0.0):
+		if travelling and velocity.y > PEAK_SPEED * 1.5:
+			_show(&"fall", 0 if velocity.y < max_fall_speed * 0.45 else 1)
+		else:
+			_show(_air_animation, _air_frame())
+	elif _land_time > 0.0 and travelling == (direction != 0.0):
 		# Frame 5 lands, frame 6 recovers. Skipped if his input no longer fits.
-		_show(_air_animation, 5 if _land_time > LAND_FRAME_TIME else 6)
+		_show(&"runjump" if travelling else &"jump", 5 if _land_time > LAND_FRAME_TIME else 6)
 	elif absf(velocity.x) > 12.0 and not is_on_wall():
 		if sprite.animation != &"run" or not sprite.is_playing():
 			var from_leap := sprite.animation == &"runjump"
@@ -147,6 +244,15 @@ func _animate(direction: float) -> void:
 
 
 func _air_frame() -> int:
+	match core:
+		Core.WINDUP:
+			return 0 if _core_timer > core_windup * 0.6 else 1
+		Core.LAUNCH:
+			if _core_timer > core_launch_time - 0.04:
+				return 1
+			return 3 if absf(core_direction.x) > 0.35 else 2
+		Core.FREEFALL:
+			return 4 if velocity.y < PEAK_SPEED * 2.0 else 5
 	if velocity.y < -PEAK_SPEED:
 		return 1 if _air_time < 0.08 else 2
 	return 3 if velocity.y < PEAK_SPEED * 1.5 else 4

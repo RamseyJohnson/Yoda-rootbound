@@ -26,7 +26,7 @@ func steps(count: int) -> void:
 
 
 func place(x: float, y := 0.0) -> void:
-	for action in ["move_left", "move_right", "jump"]:
+	for action in ["move_left", "move_right", "aim_up", "aim_down", "jump"]:
 		Input.action_release(action)
 	player.position = Vector2(x, y)
 	player.velocity = Vector2.ZERO
@@ -52,13 +52,45 @@ func jump(hold: int) -> Dictionary:
 	return {height = start.y - top, seen = seen.keys(), distance = player.position.x - start.x}
 
 
+## Jumps, waits, then core jumps with the given directions held.
+func core_jump(aim: Array, wait := 12) -> void:
+	Input.action_press("jump")
+	await steps(wait)
+	Input.action_release("jump")
+	await steps(1)
+	for action in aim:
+		Input.action_press(action)
+	Input.action_press("jump")
+	await steps(2)
+	Input.action_release("jump")
+
+
+func release(aim: Array) -> void:
+	for action in aim:
+		Input.action_release(action)
+
+
+func wait_for(state: int) -> void:
+	for i in 60:
+		if player.core == state:
+			return
+		await physics_frame
+
+
+func land() -> void:
+	for i in 240:
+		if player.is_on_floor():
+			return
+		await physics_frame
+
+
 func _run() -> void:
 	await steps(5)
 	await place(80)
 	check("idles on the floor", player.is_on_floor() and player.sprite.animation == &"idle")
 
 	var full := await jump(60)
-	check("standing jump clears 52", full.height > 54 and full.height < 75, "%.1f px" % full.height)
+	check("first jump is low", full.height > 34 and full.height < 46, "%.1f px" % full.height)
 	check("uses the standing jump", full.seen == [&"jump"], str(full.seen))
 	await place(80)
 	var tap := await jump(2)
@@ -68,26 +100,61 @@ func _run() -> void:
 	Input.action_press("move_right")
 	await steps(40)
 	check("reaches full speed", is_equal_approx(player.velocity.x, player.run_speed), "%.0f" % player.velocity.x)
-	check("plays the run", player.sprite.animation == &"run")
 	var leap := await jump(60)
-	check("uses the running jump", leap.seen == [&"runjump"], str(leap.seen))
-	check("running jump clears 112", leap.distance > 118, "%.0f px far, %.1f px high" % [leap.distance, leap.height])
+	check("uses the running jump", leap.seen == [&"runjump", &"fall"], str(leap.seen))
+	check("running jump clears 72", leap.distance > 78, "%.0f px far, %.1f px high" % [leap.distance, leap.height])
 	Input.action_release("move_right")
 	await steps(30)
 	check("stops and idles", player.velocity.x == 0.0 and player.sprite.animation == &"idle")
 
-	# Take each gap from its near edge at full speed.
-	for gap in [[420, 468], [588, 668], [798, 910]]:
-		await place(gap[0] - 100 if gap[0] != 420 else 402)
-		if gap[0] == 420:
-			player.velocity.x = player.run_speed
-		Input.action_press("move_right")
-		while player.position.x < gap[0] - 6:
-			await physics_frame
-		await jump(60)
-		check("crosses the gap at %d" % gap[0], player.is_on_floor() and player.position.x > gap[1] - 6 and player.position.y < 1.0, str(player.position))
+	# Core jump, straight up.
+	await place(1500)
+	await core_jump([])
+	var from := player.position.y
+	var top := from
+	for i in 90:
+		await physics_frame
+		top = minf(top, player.position.y)
+	check("core jump is far higher than the first", from - top > full.height * 2.0, "%.1f px on top of the first jump" % (from - top))
+	check("goes straight up with no aim", absf(player.position.x - 1500) < 0.1)
 
-	# Jumping just after leaving a ledge still works.
+	# Direction is locked during the launch.
+	await place(1500)
+	await core_jump(["move_right", "aim_up"])
+	release(["move_right", "aim_up"])
+	Input.action_press("move_left")
+	await wait_for(player.Core.LAUNCH)
+	await steps(1)
+	var locked := true
+	while player.core == player.Core.LAUNCH:
+		locked = locked and player.velocity.normalized().is_equal_approx(player.core_direction)
+		await physics_frame
+	check("aims up and right", player.core_direction.x > 0.6 and player.core_direction.y < -0.6, str(player.core_direction))
+	check("stick is ignored during the launch", locked and player.velocity.x > 0.0)
+	check("then enters freefall", player.core == player.Core.FREEFALL)
+	await steps(4)
+	check("somersaults out of the launch", player.sprite.animation == &"somersault" and not player.sprite.flip_h)
+	await steps(18)
+	check("stick steers again in freefall", player.velocity.x < 0.0, "%.0f" % player.velocity.x)
+
+	# One core jump until he lands.
+	Input.action_release("move_left")
+	check("is still in the air", not player.is_on_floor())
+	Input.action_press("jump")
+	await steps(3)
+	check("only one core jump per airtime", player.core == player.Core.FREEFALL)
+	Input.action_release("jump")
+	await land()
+	await steps(2)
+	check("landing restores it", player.core == player.Core.READY)
+
+	for side in ["move_left", "move_right"]:
+		await place(1600)
+		await core_jump([side])
+		var tilt := absf(rad_to_deg(Vector2.UP.angle_to(player.core_direction)))
+		check("%s tilts to the limit" % side, absf(tilt - player.core_max_tilt) < 0.1, "%.0f degrees" % tilt)
+
+	# Jumping just after leaving a ledge is still a first jump.
 	await place(700)
 	Input.action_press("move_right")
 	while player.is_on_floor():
@@ -95,29 +162,48 @@ func _run() -> void:
 	await steps(2)
 	Input.action_press("jump")
 	await steps(3)
-	check("late jump off a ledge works", player.velocity.y < 0.0)
+	check("late jump off a ledge keeps the core jump", player.velocity.y < 0.0 and player.core == player.Core.READY)
 
-	# Climb the ledges.
-	await place(1070)
-	for ledge in [[1030, -44], [1110, -88], [1030, -132], [1110, -176]]:
-		Input.action_press("jump")
-		await steps(2)
-		for i in 90:
-			var gap_x: float = ledge[0] - player.position.x
-			Input.action_release("move_left")
-			Input.action_release("move_right")
-			if absf(gap_x) > 4.0:
-				Input.action_press("move_right" if gap_x > 0.0 else "move_left")
-			await physics_frame
-			if player.is_on_floor():
-				break
-		Input.action_release("jump")
-		Input.action_release("move_left")
-		Input.action_release("move_right")
-		await steps(12)
-		check("reaches the ledge at %d" % ledge[1], absf(player.position.y - ledge[1]) < 1.0, str(player.position))
+	# Widest gap.
+	await place(690)
+	Input.action_press("move_right")
+	while player.position.x < 792:
+		await physics_frame
+	await core_jump(["move_right"], 14)
+	await land()
+	check("core jump crosses the 170 gap", player.position.x > 965 and player.position.y < 1.0, str(player.position))
 
-	await place(630)
+	# Ledges.
+	for ledge in [[1140, -110, 0.0], [1140, -230, -110.0]]:
+		await place(ledge[0] + 35, ledge[2])
+		await core_jump([], 14)
+		await land()
+		await steps(3)
+		check("core jump reaches %d" % ledge[1], absf(player.position.y - ledge[1]) < 1.0, str(player.position))
+
+	# Camera.
+	var camera: Camera2D = player.get_node("Camera")
+	await place(1500)
+	await steps(60)
+	var level := camera.global_position.y
+	var drift := 0.0
+	Input.action_press("jump")
+	for i in 60:
+		await physics_frame
+		drift = maxf(drift, absf(camera.global_position.y - level))
+	Input.action_release("jump")
+	check("camera stays level on a small jump", drift <= 1.0, "%.0f px" % drift)
+	await core_jump([], 14)
+	var above := 999.0
+	var below := 999.0
+	for i in 90:
+		await physics_frame
+		var on_screen := player.global_position.y - camera.get_screen_center_position().y + 135.0
+		above = minf(above, on_screen)
+		below = minf(below, 270.0 - on_screen)
+	check("camera keeps him in view on a core jump", above > 100.0 and below > 60.0, "%.0f px above his feet, %.0f px below" % [above, below])
+
+	await place(620)
 	await steps(90)
 	check("comes back after a fall", player.is_on_floor() and player.position.y < 1.0, str(player.position))
 

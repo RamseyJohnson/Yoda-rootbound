@@ -115,9 +115,53 @@ runjump=[pose((-1.5,12),34,(-6,.6,22),(5,7.5,5),(20,70),(-85,40),-22),   # 1 pla
  pose((-1,17),14,(-6,8.5,45),(8.5,6.5,-6),(-70,-10),(95,20),-8),            # 5 fall, front leg reaching
  pose((-2,10.4),40,(-7,2.5,45),(5,0,0),(-65,30),(40,45),-26),               # 6 land on the front foot
  pose((-2.4,12.2),37,(-3,8,40),(-1.5,0,0),(-30,60),(-55,60),-24)]           # 7 step through into the run
+def push34():
+    """Airborne crouch in three-quarter view: knees high and apart, both hands shoving down between them."""
+    i=Image.new("RGBA",(W,H)); hy,sy=33.5,25.5
+    # far leg: knee up and out to the right, shin dropping from it
+    cap(i,(26,hy),(32,28.4),1.9,1.6,C['ful']); cap(i,(32,28.4),(32.8,34.2),1.5,1.2,C['fll']); cap(i,(32.8,34.6),(35.2,34.6),1.1,.9,C['fft'])
+    cap(i,(27.6,sy+.8),(27.8,sy+6),1.6,1.4,C['fua']); cap(i,(27.8,sy+6),(25.6,sy+13.5),1.35,1.6,C['ffa'])
+    cap(i,(21.6,sy+.6),(27.6,sy+.6),2.2,2.1,C['torso']); cap(i,(24.6,sy+2),(24,hy-1),3.6,2.8,C['torso']); cap(i,(22.4,hy),(25.6,hy),2.3,2.2,C['pelvis'])
+    # near leg: knee up and out to the left
+    cap(i,(22,hy+.2),(15.4,28),2.1,1.8,C['nul']); cap(i,(15.4,28),(14,34.4),1.6,1.3,C['nll']); cap(i,(13.8,34.9),(16.2,35.3),1.1,1.0,C['nft'])
+    cx,cy=26,round(sy-4.4)
+    for y,row in enumerate(HEAD34):
+        for x,c in enumerate(row):
+            if c!='.': i.putpixel((cx-5+x,cy-5+y),({'X':C['head'],'f':C['face'],'s':138}[c],)*3+(255,))
+    # near arm in front, hands meeting in the middle
+    cap(i,(20.4,sy+.8),(20,sy+6.4),1.7,1.5,C['nua']); cap(i,(20,sy+6.4),(22.4,sy+14),1.4,1.7,C['nfa'])
+    return i
+# core jump: gather, shove down with both hands, launch up, launch at an angle, float, fall
+corejump=[pose((0,15),24,(-2,8.5,30),(6,9.5,5),(60,95),(80,85),-12),
+ push34(),
+ pose((0,17.5),4,(-2.5,2,62),(1.5,3.2,58),(-26,6),(20,-8),4),
+ pose((0,17),30,(-9.5,5,68),(-3.5,4.6,60),(-52,4),(-20,-6),-14),
+ pose((0,17),10,(-4,8.5,45),(6,9.5,5),(-78,-12),(88,14),-6),
+ pose((0,17),4,(-4,5.5,30),(5,7,-4),(-112,-14),(118,16),0)]
+def flip(angle,o):
+    """Somersault frame turned clockwise by `angle` degrees. o=0 is a tight tuck, o=1 is almost straight."""
+    i=Image.new("RGBA",(W,H)); t=math.radians(angle); mix=lambda a,b:a+(b-a)*o
+    hip,sh=(22.6,33.4),(mix(23.8,23.4),mix(26.6,24.6)); ox,oy=mix(26,24),mix(29.5,31)
+    def q(p): x,y=p[0]-ox,p[1]-oy; return (24+x*math.cos(t)-y*math.sin(t),31+x*math.sin(t)+y*math.cos(t))
+    def limb(a,b,r0,r1,c): cap(i,q(a),q(b),r0,r1,C[c])
+    def leg_(h,th,kn,n):
+        k=pol(h,th,UL); f=pol(k,th-kn,LL); toe=pol(f,th-kn+mix(75,35),2.4)
+        limb(h,k,2.3,1.8,n+'ul'); limb(k,f,1.8,1.35,n+'ll'); limb(f,toe,1.2,1.0,n+'ft')
+    def arm_(s0,ua,el,n):
+        e=pol(s0,ua,UA); limb(s0,e,1.7,1.45,n+'ua'); limb(e,pol(e,ua+el,FA),1.45,1.5,n+'fa')
+    arm_((sh[0]+.8,sh[1]+.6),mix(48,95),mix(-20,15),'f'); leg_((hip[0]+.7,hip[1]),mix(122,30),mix(138,28),'f')
+    limb(hip,sh,2.8,3.0,'torso'); limb(hip,hip,2.7,2.7,'pelvis')
+    hd=(mix(27.6,25),mix(24.2,19.6)); limb(hd,(hd[0]+.5,hd[1]+.3),4.1,4.0,'head'); limb((hd[0]+2.6,hd[1]+1),(hd[0]+2.4,hd[1]+1.8),2.2,2.1,'face')
+    leg_(hip,mix(116,6),mix(138,14),'n'); arm_((sh[0]-.2,sh[1]+.8),mix(38,-70),mix(-10,-12),'n')
+    return i
+# tuck quickly, turn over, then straighten the legs on the way out
+somersault=[flip(25,.25),flip(95,0),flip(165,0),flip(230,.3),flip(288,.65),flip(338,.95)]
+# falling while travelling forward: weight back, legs reaching ahead, arms up behind
+fall=[pose((-1,17),-4,(5,8.2,-8),(9.5,10.4,-14),(-104,-14),(128,14),4),
+ pose((-1.5,17),-9,(8,6.2,-14),(12,8.4,-18),(-122,-12),(142,10),8)]
 import os
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","assets","hero")
-for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump).items():
+for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=corejump,somersault=somersault,fall=fall).items():
     strip=Image.new("RGBA",(W*len(frames),H))
     for n,f in enumerate(frames): strip.paste(f,(W*n,0))
     strip.save(os.path.join(OUT,name+".png"))

@@ -5,6 +5,10 @@
 [ext_resource type="Texture2D" path="res://assets/hero/run.png" id="run"]
 [ext_resource type="Texture2D" path="res://assets/hero/jump.png" id="jump"]
 [ext_resource type="Texture2D" path="res://assets/hero/runjump.png" id="runjump"]
+[ext_resource type="Texture2D" path="res://assets/hero/corejump.png" id="corejump"]
+[ext_resource type="Texture2D" path="res://assets/hero/somersault.png" id="somersault"]
+[ext_resource type="Texture2D" path="res://assets/hero/fall.png" id="fall"]
+[ext_resource type="Script" path="res://scripts/follow_camera.gd" id="cam"]
 
 [sub_resource type="AtlasTexture" id="idle_0"]
 atlas = ExtResource("idle")
@@ -110,8 +114,121 @@ region = Rect2(240, 0, 48, 48)
 atlas = ExtResource("runjump")
 region = Rect2(288, 0, 48, 48)
 
+[sub_resource type="AtlasTexture" id="corejump_0"]
+atlas = ExtResource("corejump")
+region = Rect2(0, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="corejump_1"]
+atlas = ExtResource("corejump")
+region = Rect2(48, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="corejump_2"]
+atlas = ExtResource("corejump")
+region = Rect2(96, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="corejump_3"]
+atlas = ExtResource("corejump")
+region = Rect2(144, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="corejump_4"]
+atlas = ExtResource("corejump")
+region = Rect2(192, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="corejump_5"]
+atlas = ExtResource("corejump")
+region = Rect2(240, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="somersault_0"]
+atlas = ExtResource("somersault")
+region = Rect2(0, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="somersault_1"]
+atlas = ExtResource("somersault")
+region = Rect2(48, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="somersault_2"]
+atlas = ExtResource("somersault")
+region = Rect2(96, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="somersault_3"]
+atlas = ExtResource("somersault")
+region = Rect2(144, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="somersault_4"]
+atlas = ExtResource("somersault")
+region = Rect2(192, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="somersault_5"]
+atlas = ExtResource("somersault")
+region = Rect2(240, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="fall_0"]
+atlas = ExtResource("fall")
+region = Rect2(0, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="fall_1"]
+atlas = ExtResource("fall")
+region = Rect2(48, 0, 48, 48)
+
 [sub_resource type="SpriteFrames" id="frames"]
 animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("fall_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("fall_1")
+}],
+"loop": false,
+"name": &"fall",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("somersault_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("somersault_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("somersault_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("somersault_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("somersault_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("somersault_5")
+}],
+"loop": false,
+"name": &"somersault",
+"speed": 20.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("corejump_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("corejump_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("corejump_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("corejump_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("corejump_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("corejump_5")
+}],
+"loop": false,
+"name": &"corejump",
+"speed": 14.0
+}, {
 "frames": [{
 "duration": 1.0,
 "texture": SubResource("idle_0")
@@ -229,7 +346,6 @@ position = Vector2(0, -13)
 shape = SubResource("shape")
 
 [node name="Camera" type="Camera2D" parent="."]
-position = Vector2(0, -40)
+top_level = true
 process_callback = 0
-position_smoothing_enabled = true
-position_smoothing_speed = 8.0
+script = ExtResource("cam")
