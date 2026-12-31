@@ -181,9 +181,39 @@ def twist(yaw,tilt=14):
         for s in (-1.5,1.5): e=q((4.6,-13.6,s)); i.putpixel((round(e[0]),round(e[1])),(138,)*3+(255,))
     return i
 airtwist=[twist(y) for y in (-35,-95,-155,-215,-275,-335)]
+# core push, one frame per 22.5 degrees from straight down (0) through ahead (4) to straight up (8)
+PUSH_LEAN=[0,20,34,26,13,5,-3,-6,-7]
+def push(n):
+    if n==0: return push34()
+    i=Image.new("RGBA",(W,H)); th=n*22.5; lean=PUSH_LEAN[n]; h=(22.5,35 if n<3 else 36); sh=pol(h,180-lean,TO)
+    if n<3: near,far=(78,128),(104,112)       # knees up, clear of his hands
+    elif n<6: near,far=(-12,66),(66,104)      # one leg trailing, one knee up
+    else: near,far=(-10,26),(34,62)           # stretched out under him
+    def leg_(o,l,n_):
+        k=pol(o,l[0],UL); f=pol(k,l[0]-l[1],LL); cap(i,o,k,2.3,1.8,C[n_+'ul']); cap(i,k,f,1.8,1.35,C[n_+'ll']); cap(i,f,pol(f,l[0]-l[1]+60,2.3),1.2,1.0,C[n_+'ft'])
+    ln=1.3 if n>5 else 1.05
+    def reach(o,ua,el,n_): e=pol(o,ua,UA*ln); w=pol(e,ua+el,FA*ln); cap(i,o,e,1.75,1.45,C[n_+'ua']); cap(i,e,w,1.45,1.6,C[n_+'fa'])
+    reach((sh[0]+.9,sh[1]+.6),th+9,-4,'f'); leg_((h[0]+.7,h[1]),far,'f')
+    cap(i,h,sh,2.7,3.1,C['torso']); cap(i,h,h,2.7,2.7,C['pelvis'])
+    head_(i,pol(sh,180-lean-12+(8 if n>5 else 0),5.2)); leg_((h[0]-.5,h[1]),near,'n'); reach((sh[0]-.6,sh[1]+.6),th-7,4,'n')
+    return i
+def fly(n):
+    """Launched body, head first. n counts 22.5 degree steps from straight up (0) to straight down (8)."""
+    i=Image.new("RGBA",(W,H)); t=math.radians(n*22.5)
+    def q(p): x,y=p[0]-24,p[1]-30; return (24+x*math.cos(t)-y*math.sin(t),31+x*math.sin(t)+y*math.cos(t))
+    def limb(a,b,r0,r1,c): cap(i,q(a),q(b),r0,r1,C[c])
+    def leg_(o,l,n_):
+        k=pol(o,l[0],UL); f=pol(k,l[0]-l[1],LL); limb(o,k,2.3,1.8,n_+'ul'); limb(k,f,1.8,1.35,n_+'ll'); limb(f,pol(f,l[0]-l[1]+22,2.3),1.2,1.0,n_+'ft')
+    def arm_(o,ua,el,n_): e=pol(o,ua,UA); limb(o,e,1.7,1.45,n_+'ua'); limb(e,pol(e,ua+el,FA),1.45,1.6,n_+'fa')
+    hip,sh=(23,34),(23.6,24.6); arm_((sh[0]+.8,sh[1]+.6),22,-6,'f'); leg_((hip[0]+.7,hip[1]),(18,34),'f')
+    limb(hip,sh,2.7,3.0,'torso'); limb(hip,hip,2.6,2.6,'pelvis'); limb((25,19.6),(25.4,19.8),4.2,4.1,'head'); limb((27.8,20.4),(27.6,21.4),2.2,2.1,'face')
+    leg_(hip,(-4,14),'n'); arm_((sh[0]-.4,sh[1]+.8),-26,8,'n')
+    return i
+corepush=[push(n) for n in range(9)]
+corefly=[fly(n) for n in range(9)]
 import os
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","assets","hero")
-for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=corejump,somersault=somersault,fall=fall,airtwist=airtwist).items():
+for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=corejump,somersault=somersault,fall=fall,airtwist=airtwist,corepush=corepush,corefly=corefly).items():
     strip=Image.new("RGBA",(W*len(frames),H))
     for n,f in enumerate(frames): strip.paste(f,(W*n,0))
     strip.save(os.path.join(OUT,name+".png"))

@@ -1,6 +1,6 @@
 extends CharacterBody2D
-## Running, a standing jump, a running jump, the core jump and the air dodge.
-## In the air, `jump` dodges and `core` core jumps.
+## Running, a standing jump, a running jump, the core push and the air dodge.
+## In the air, `jump` dodges and `core` pushes.
 ## Tune the values in the Inspector.
 
 @export_group("Run")
@@ -29,7 +29,10 @@ extends CharacterBody2D
 ## At or above this share of run_speed, a jump becomes a running jump.
 @export_range(0.0, 1.0) var running_jump_threshold := 0.6
 
-@export_group("Core jump")
+@export_group("Core push")
+## On: the stick points where his hands push, and he is thrown the other way.
+## Off: the stick points where he wants to go.
+@export var aim_where_he_pushes := true
 ## Pause while he shoves down with both hands. His aim is read when core is pressed.
 @export var core_windup := 0.07
 @export var core_launch_speed := 430.0
@@ -37,14 +40,18 @@ extends CharacterBody2D
 @export var core_launch_time := 0.17
 ## Share of the launch speed he keeps when control returns.
 @export_range(0.0, 1.0) var core_exit_speed := 0.72
-## Furthest the launch can tilt from straight up, in degrees.
-@export_range(0.0, 90.0) var core_max_tilt := 60.0
 ## Launch speed is multiplied by this when he has a surface to push off.
 @export var push_off_boost := 1.45
 ## How close that surface must be, measured from the edge of his body.
 @export var push_off_radius := 18.0
 ## Extra reach when he is moving fast, as seconds of travel, so the timing stays fair.
 @export var push_off_lead := 0.03
+## How far the blast reaches from the middle of his body.
+@export var blast_reach := 70.0
+## Half the width of the blast, in degrees.
+@export var blast_spread := 38.0
+## Speed given to things right in front of his hands. Half as much at full reach.
+@export var blast_speed := 380.0
 ## How quickly speed above run_speed fades in freefall.
 @export var core_drag := 260.0
 ## Length of the somersault that ends the launch. It is only visual, so he can steer throughout.
@@ -70,6 +77,8 @@ extends CharacterBody2D
 
 enum Core { READY, WINDUP, LAUNCH, FREEFALL }
 
+const AIM_STEP := PI / 8.0
+const BODY_CENTRE := Vector2(0, -13)
 const AIM_DEADZONE := 0.35
 const PEAK_SPEED := 45.0
 const TWIST_FRAMES := 6
@@ -95,6 +104,7 @@ var _push_normal := Vector2.UP
 var _core_timer := 0.0
 var _core_buffer := 0.0
 var _somersault := 0.0
+var _flip_start := 0.0
 var _coyote := 0.0
 var _buffer := 0.0
 var _rising_jump := false
@@ -275,20 +285,19 @@ func _leave_ghost() -> void:
 	fade.tween_callback(ghost.queue_free)
 
 
-## The stick's direction, kept within core_max_tilt of straight up. No input means straight up.
+## The way the push throws him, snapped to 16 directions. With no input he pushes down and goes up.
 func _core_aim() -> Vector2:
 	var stick := _stick()
-	if absf(stick.x) < 0.1:
+	if stick == Vector2.ZERO:
 		return Vector2.UP
-	var tilt := clampf(rad_to_deg(Vector2.UP.angle_to(stick)), -core_max_tilt, core_max_tilt)
-	return Vector2.UP.rotated(deg_to_rad(tilt))
+	var aim := Vector2.from_angle(snappedf(stick.angle(), AIM_STEP))
+	return -aim if aim_where_he_pushes else aim
 
 
-## Looks for a surface behind the launch, such as the floor or a wall at his back.
-## Surfaces ahead of him or beside the launch give him nothing to push against.
+## Looks for a surface in front of his hands: floor, wall or ceiling.
 func find_push_off(launch: Vector2) -> bool:
 	var closest := INF
-	for side: Vector2 in [Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+	for side: Vector2 in [Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT, Vector2.UP]:
 		if side.dot(launch) > -0.3:
 			continue
 		var reach := push_off_radius + maxf(velocity.dot(side), 0.0) * push_off_lead
@@ -297,7 +306,7 @@ func find_push_off(launch: Vector2) -> bool:
 			closest = hit.get_travel().length()
 			_push_normal = hit.get_normal()
 			_push_point = hit.get_position()
-			if side == Vector2.DOWN:
+			if side.x == 0.0:
 				_push_point.x = global_position.x
 			else:
 				_push_point.y = global_position.y - 10.0
@@ -318,6 +327,32 @@ func _core_start() -> void:
 		facing = int(signf(core_direction.x))
 
 
+## Shoves everything pushable in front of his hands. Anything with a core_pushed method can react.
+func _blast(push: Vector2) -> void:
+	var centre := global_position + BODY_CENTRE
+	var circle := CircleShape2D.new()
+	circle.radius = blast_reach
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = circle
+	query.transform = Transform2D(0.0, centre)
+	query.exclude = [get_rid()]
+	var space := get_world_2d().direct_space_state
+	for found in space.intersect_shape(query):
+		var body: Node2D = found.collider
+		if not body.has_method(&"core_pushed"):
+			continue
+		var offset := body.global_position - centre
+		if offset.length() > 20.0 and absf(push.angle_to(offset)) > deg_to_rad(blast_spread):
+			continue
+		# Walls block the blast.
+		var ray := PhysicsRayQueryParameters2D.create(centre, body.global_position, 1, [get_rid()])
+		var first := space.intersect_ray(ray)
+		if first and first.collider is StaticBody2D:
+			continue
+		var share := clampf(offset.length() / blast_reach, 0.0, 1.0)
+		body.core_pushed(push, blast_speed * lerpf(1.0, 0.5, share))
+
+
 ## The stick has no effect until this ends.
 func _core_step(delta: float) -> void:
 	_core_timer -= delta
@@ -328,12 +363,15 @@ func _core_step(delta: float) -> void:
 		_core_timer = core_launch_time
 		var burst := CoreBurst.new()
 		burst.direction = _push_normal if core_pushed_off else core_direction
-		burst.position = _push_point if core_pushed_off else position + Vector2(0, -6)
+		burst.position = _push_point if core_pushed_off else position + BODY_CENTRE - core_direction * 8.0
 		burst.against_surface = core_pushed_off
 		add_sibling(burst)
+		_blast(-core_direction)
 	elif _core_timer <= 0.0 or is_on_ceiling() or is_on_wall():
 		core = Core.FREEFALL
-		_somersault = somersault_time
+		# The flip picks up from the angle he was thrown at. No flip when thrown downwards.
+		_flip_start = _core_frame() * 22.5 / 360.0
+		_somersault = somersault_time * (1.0 - _flip_start) if core_direction.y < 0.1 else 0.0
 		velocity = core_direction * _core_speed * core_exit_speed
 		if is_on_ceiling():
 			velocity.y = 0.0
@@ -350,6 +388,9 @@ func _animate(direction: float) -> void:
 	if _dodge > 0.0:
 		sprite.flip_h = facing < 0
 		_show(&"airtwist", mini(int((1.0 - _dodge / dodge_time) * TWIST_FRAMES), TWIST_FRAMES - 1))
+		return
+	if core == Core.WINDUP or core == Core.LAUNCH:
+		_animate_core()
 		return
 	if not is_on_floor() and core == Core.FREEFALL and _somersault > 0.0:
 		# He keeps facing the way he launched until the spin ends.
@@ -377,16 +418,28 @@ func _animate(direction: float) -> void:
 			sprite.play(&"idle")
 
 
+## Steps of 22.5 degrees between straight down and his hands, or straight up and his flight.
+func _core_frame() -> int:
+	return roundi(absf(Vector2.UP.angle_to(core_direction)) / AIM_STEP)
+
+
+## He faces what he pushes, then turns to face the way he is thrown.
+func _animate_core() -> void:
+	var sideways := absf(core_direction.x) > 0.1
+	if core == Core.LAUNCH and _core_timer <= core_launch_time - 0.04:
+		sprite.flip_h = core_direction.x < 0.0 if sideways else facing < 0
+		_show(&"corefly", _core_frame())
+		return
+	sprite.flip_h = core_direction.x > 0.0 if sideways else facing < 0
+	if core == Core.WINDUP and _core_timer > core_windup * 0.6:
+		_show(&"corejump", 0)
+	else:
+		_show(&"corepush", _core_frame())
+
+
 func _air_frame() -> int:
-	match core:
-		Core.WINDUP:
-			return 0 if _core_timer > core_windup * 0.6 else 1
-		Core.LAUNCH:
-			if _core_timer > core_launch_time - 0.04:
-				return 1
-			return 3 if absf(core_direction.x) > 0.35 else 2
-		Core.FREEFALL:
-			return 4 if velocity.y < PEAK_SPEED * 2.0 else 5
+	if core == Core.FREEFALL:
+		return 4 if velocity.y < PEAK_SPEED * 2.0 else 5
 	if velocity.y < -PEAK_SPEED:
 		return 1 if _air_time < 0.08 else 2
 	return 3 if velocity.y < PEAK_SPEED * 1.5 else 4

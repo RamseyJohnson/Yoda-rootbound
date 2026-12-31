@@ -52,7 +52,7 @@ func jump(hold: int) -> Dictionary:
 	return {height = start.y - top, seen = seen.keys(), distance = player.position.x - start.x}
 
 
-## Jumps, waits, then core jumps with the given directions held.
+## Jumps, waits, then core pushes with the given directions held.
 func core_jump(aim: Array, wait := 12) -> void:
 	Input.action_press("jump")
 	await steps(wait)
@@ -101,6 +101,14 @@ func peak(floor_y: float) -> float:
 		if player.is_on_floor():
 			break
 	return highest
+
+
+func press_stick(stick: Vector2) -> void:
+	for pair in [["move_left", -stick.x], ["move_right", stick.x], ["aim_up", -stick.y], ["aim_down", stick.y]]:
+		if pair[1] > 0.0:
+			Input.action_press(pair[0], pair[1])
+		else:
+			Input.action_release(pair[0])
 
 
 func release(aim: Array) -> void:
@@ -174,7 +182,7 @@ func _run() -> void:
 	await core_jump([], 12)
 	await land()
 	check("a mid-air core jump cannot", player.position.y > -1.0, str(player.position))
-	for near_wall in [["move_right", true], ["move_left", false]]:
+	for near_wall in [["move_left", true], ["move_right", false]]:
 		await place(8, -200)
 		player.position = Vector2(8, -200)
 		player.velocity = Vector2.ZERO
@@ -189,8 +197,8 @@ func _run() -> void:
 
 	# Direction is locked during the launch.
 	await place(1500)
-	await core_jump(["move_right", "aim_up"])
-	release(["move_right", "aim_up"])
+	await core_jump(["move_left", "aim_down"])
+	release(["move_left", "aim_down"])
 	Input.action_press("move_left")
 	await wait_for(player.Core.LAUNCH)
 	await steps(1)
@@ -198,7 +206,7 @@ func _run() -> void:
 	while player.core == player.Core.LAUNCH:
 		locked = locked and player.velocity.normalized().is_equal_approx(player.core_direction)
 		await physics_frame
-	check("aims up and right", player.core_direction.x > 0.6 and player.core_direction.y < -0.6, str(player.core_direction))
+	check("pushing down and left throws him up and right", player.core_direction.x > 0.6 and player.core_direction.y < -0.6, str(player.core_direction))
 	check("stick is ignored during the launch", locked and player.velocity.x > 0.0)
 	check("then enters freefall", player.core == player.Core.FREEFALL)
 	await steps(4)
@@ -217,11 +225,59 @@ func _run() -> void:
 	await steps(2)
 	check("landing restores it", player.core == player.Core.READY)
 
-	for side in ["move_left", "move_right"]:
-		await place(1600)
-		await core_jump([side])
-		var tilt := absf(rad_to_deg(Vector2.UP.angle_to(player.core_direction)))
-		check("%s tilts to the limit" % side, absf(tilt - player.core_max_tilt) < 0.1, "%.0f degrees" % tilt)
+	# All 16 directions.
+	var right := 0
+	for step in 16:
+		var stick := Vector2.from_angle(step * TAU / 16.0 + 0.12)
+		await place(1420)
+		await steps(2)
+		Input.action_press("jump")
+		await steps(10)
+		Input.action_release("jump")
+		await steps(1)
+		press_stick(stick)
+		Input.action_press("core")
+		await steps(2)
+		Input.action_release("core")
+		var expected := -Vector2.from_angle(step * TAU / 16.0)
+		await wait_for(player.Core.LAUNCH)
+		await steps(2)
+		var flew := player.velocity.normalized().dot(expected) > 0.99
+		if player.core_direction.is_equal_approx(expected) and flew:
+			right += 1
+		else:
+			print("      step %d wanted %s got %s, velocity %s" % [step, expected, player.core_direction, player.velocity])
+		press_stick(Vector2.ZERO)
+		await land()
+		await steps(8)
+	check("pushes in 16 directions", right == 16, "%d right" % right)
+
+	# The blast.
+	var crate: RigidBody2D = room.get_node("Pushables/Crate2")
+	var target: CharacterBody2D = room.get_node("Pushables/Target")
+	var crate_from := crate.global_position.x
+	await place(1695)
+	await core_jump(["move_right", "aim_down"], 5)
+	await steps(25)
+	check("blast shoves a crate", crate.global_position.x > crate_from + 15.0, "%.0f px" % (crate.global_position.x - crate_from))
+	await land()
+	for toward in [true, false]:
+		player.core = player.Core.READY
+		player.position = target.global_position + Vector2(-45, 13)
+		player.velocity = Vector2.ZERO
+		target.pushes = 0
+		press_stick(Vector2.RIGHT if toward else Vector2.LEFT)
+		Input.action_press("core")
+		await steps(8)
+		Input.action_release("core")
+		press_stick(Vector2.ZERO)
+		check("blast hits a target in front" if toward else "blast ignores a target behind", target.pushes == (1 if toward else 0) and not player.core_pushed_off)
+		await land()
+		await steps(60)
+	Input.action_press("restart")
+	await steps(3)
+	Input.action_release("restart")
+	check("restart puts the crates back", absf(crate.global_position.x - crate_from) < 2.0)
 
 	# Jumping just after leaving a ledge is still a first jump.
 	await place(700)
@@ -238,7 +294,9 @@ func _run() -> void:
 	Input.action_press("move_right")
 	while player.position.x < 792:
 		await physics_frame
-	await core_jump(["move_right"], 14)
+	await core_jump(["move_left", "aim_down"], 10)
+	Input.action_release("move_left")
+	Input.action_press("move_right")
 	await land()
 	check("core jump crosses the 170 gap", player.position.x > 965 and player.position.y < 1.0, str(player.position))
 
