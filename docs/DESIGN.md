@@ -11,6 +11,10 @@ Private fan project for friends and family. Not for publication.
 - Enemies are mostly monsters. A droid factory sits at one end of the map.
 - Moveset and play mechanics matter most. Story twists come later.
 
+- The standing jump and the running jump are separate moves with their own animations.
+- The run is a high-knee sprint with a forward lean, in the spirit of Dead Cells.
+- The hero is a grey placeholder for now. His final look is undecided.
+
 ## Proposed, not yet decided
 
 Starting moves: run, floaty jump with strong air control, wall cling, dodge roll, three-hit staff combo.
@@ -39,6 +43,6 @@ Starting moves: run, floaty jump with strong air control, wall cling, dodge roll
 
 ## Build order
 
-1. Test room: running, jumping and Slingshot, tuned until they feel good.
+1. Test room, tuned until it feels good. Built: running and both jumps. To come: wall cling, dodge and Slingshot.
 2. Combat with one monster and one droid.
 3. First connected area of the map.

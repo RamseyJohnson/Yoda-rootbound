@@ -8,3 +8,6 @@
 - Load sprites from separate image files, so art can change without code changes.
 - The user often works from a phone and playtests on a laptop. Say what to playtest after each change.
 - Check for errors with `godot --headless --path . --import`, then `godot --headless --path . --quit-after 60`.
+- After changing movement or the test room, run `godot --headless --path . --fixed-fps 60 -s tests/test_movement.gd`.
+- `scenes/test_room.tscn` is the main scene. Movement values are exported on `scenes/player.tscn`.
+- The placeholder hero is drawn by `tools/hero_template.py`. Frames are 48x48, facing right, feet on row 47.
