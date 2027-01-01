@@ -18,6 +18,7 @@ Private fan project for friends and family. Not for publication.
 - Core push (B, airborne only for now): he shoves hard with both hands and is thrown the opposite way. The stick points where his hands push, in 16 directions. With no direction he pushes down and goes up. The direction is locked during the launch, then control returns in freefall as he somersaults. One per airtime.
 - Push-off: with a surface in front of his hands he shoves off it and goes much further. Jumping, dropping near the floor and then pushing down beats a push in mid-air.
 - Open air: with nothing to push off, he only gets a small kick back. Real height and distance come from surfaces.
+  He holds the push pose and drifts back. The flying pose and somersault are only for push-offs.
 - Blast: the same push shoves objects and enemies in front of his hands.
 - Aiming where he pushes is on trial. `aim_where_he_pushes` on the player switches it back to aiming where he wants to go.
 - B will do something different on the ground. Not decided yet.
@@ -25,7 +26,10 @@ Private fan project for friends and family. Not for publication.
 - Keep a sense of forward travel in the air. When he falls while moving, his front leg reaches ahead to meet the landing, his back leg trails for balance and his arms are up.
 - The camera stays level on small jumps and keeps up with big launches and falls.
 - Air dodge: pressing jump again in the air makes him twist and dart a short way, always level and straight left or right. With no sideways input he only drifts slightly the way he is facing. His trail is faint, so it reads as a dodge and not a dash. He can't be hurt for most of it. One per airtime, separate from the core push. Inspired by the air dodge in Super Smash Bros.
-- Controls: A jumps, and dodges in the air. B core pushes in the air. Keyboard: Space and Shift.
+- Weapon: a stick early on, a laser sword later. It is drawn on its own layer so it can be swapped.
+- Attack (X): a single sword-like swipe with one smear line, only when standing still on the ground. Combos, specials, directions and air attacks come later.
+- The weapon appears when he attacks and stays in his hand until he uses the core or talks to someone. He holds it halfway along in one hand, always his right, so left-facing and right-facing sprites differ.
+- Controls: X attacks. A jumps, and dodges in the air. B core pushes in the air. Keyboard: Space and Shift.
 - The hero is a grey placeholder called Shades for now. His final name and look are undecided.
 
 ## Proposed, not yet decided
