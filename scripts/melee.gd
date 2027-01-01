@@ -1,7 +1,9 @@
 extends Node
 ## Everything he does with X.
 ## On the ground: tap for a three-hit combo, hold to charge, or flick a direction
-## together with X for a strong attack. While crouching, a quick low poke.
+## together with X for a strong attack. Flicked sideways, he dashes in and slashes.
+## Holding forward with X is a lighter dash slash, and holding up a lighter upward swing.
+## While crouching, a quick low poke.
 ## At core speed: quick swipes that alternate forehand and backhand without slowing him.
 ## In the air: eight directions. In front of him he uses the stick, behind him he kicks.
 
@@ -32,12 +34,16 @@ const AIR := {
 ## times: seconds per frame. windup: frames before the two that hit.
 ## area: what it covers facing right, measured from his feet. push: where it knocks things.
 ## power and full: damage, and damage at full charge (0 means it cannot be charged).
+## charge_at: the frame he holds while charging, if not the last of the windup.
+## dash: how fast he dashes in, from the frame after that until he strikes.
 ## cancel: first frame he can move, jump or attack out of. 99 means he is committed.
 const ATTACKS := {
 	&"jab1": {times = [0.04, 0.05, 0.03, 0.04, 0.06, 0.05, 0.05], windup = 2, cancel = 5, power = 1.0, full = 3.0, area = Rect2(4, -40, 40, 40), push = Vector2(1, 0), step = 0.0},
 	&"jab2": {times = [0.035, 0.045, 0.03, 0.04, 0.06, 0.05, 0.05], windup = 2, cancel = 5, power = 1.0, full = 3.0, area = Rect2(2, -46, 42, 46), push = Vector2(1, -0.2), step = 0.0},
 	&"jab3": {times = [0.07, 0.1, 0.035, 0.05, 0.1, 0.09, 0.07], windup = 2, cancel = 6, power = 2.0, full = 4.0, area = Rect2(4, -46, 46, 46), push = Vector2(1, -0.4), step = 60.0},
-	&"side": {times = [0.07, 0.14, 0.035, 0.05, 0.11, 0.1, 0.09], windup = 2, cancel = 99, power = 3.0, full = 6.0, area = Rect2(2, -34, 52, 28), push = Vector2(1, -0.4), step = 110.0},
+	&"side": {times = [0.06, 0.1, 0.05, 0.07, 0.035, 0.05, 0.11, 0.1, 0.09], windup = 4, charge_at = 1, dash = 480.0, cancel = 99, power = 3.0, full = 6.0, area = Rect2(2, -34, 52, 28), push = Vector2(1, -0.4), step = 110.0},
+	&"lunge": {times = [0.035, 0.045, 0.04, 0.05, 0.03, 0.045, 0.07, 0.06, 0.05], windup = 4, dash = 420.0, cancel = 7, power = 1.5, full = 0.0, area = Rect2(2, -34, 48, 28), push = Vector2(1, -0.3), step = 90.0},
+	&"up_light": {times = [0.035, 0.045, 0.03, 0.045, 0.07, 0.05], windup = 2, cancel = 4, power = 1.5, full = 0.0, area = Rect2(-20, -60, 46, 48), push = Vector2(0.15, -1), step = 0.0},
 	&"up": {times = [0.06, 0.13, 0.035, 0.05, 0.11, 0.09, 0.08], windup = 2, cancel = 99, power = 3.0, full = 6.0, area = Rect2(-26, -66, 54, 52), push = Vector2(0, -1), step = 0.0},
 	&"down": {times = [0.07, 0.12, 0.035, 0.045, 0.05, 0.07, 0.13], windup = 2, cancel = 99, power = 3.0, full = 6.0, area = Rect2(-36, -18, 72, 18), push = Vector2(1, -0.6), step = 0.0},
 	&"run_fore": {times = [0.03, 0.035, 0.045, 0.07], windup = 1, cancel = 3, power = 1.0, full = 0.0, area = Rect2(2, -42, 44, 42), push = Vector2(1, -0.2), step = 0.0},
@@ -112,6 +118,16 @@ func can_cancel() -> bool:
 	return not active or frame >= ATTACKS[attack].cancel
 
 
+## True while he is rushing in before a dash slash.
+func dashing() -> bool:
+	return active and ATTACKS[attack].has("dash") and frame > ATTACKS[attack].get("charge_at", 1) and frame < ATTACKS[attack].windup
+
+
+## A charged dash goes further.
+func dash_speed() -> float:
+	return ATTACKS[attack].dash * (1.0 + 0.5 * charge_share())
+
+
 func gravity_share() -> float:
 	return air_float if active and is_air() and not _bounced and player.velocity.y > -60.0 else 1.0
 
@@ -121,6 +137,9 @@ func charge_share() -> float:
 
 
 func cancel() -> void:
+	if dashing():
+		# He ran off an edge. Don't let the dash throw him across the gap.
+		player.velocity.x = clampf(player.velocity.x, -player.run_speed, player.run_speed)
 	active = false
 	charging = false
 
@@ -146,8 +165,17 @@ func _start_for_input(on_floor: bool) -> void:
 	elif player.crouching:
 		_start(&"low")
 	else:
+		var stick: Vector2 = player._stick()
+		if stick.y < -0.8:
+			_start(&"up_light")
+			return
 		if _combo_timer <= 0.0:
 			_combo = 0
+			if absf(stick.x) > 0.8:
+				# He opens with a dash, and the next taps carry on into the combo.
+				player.facing = int(signf(stick.x))
+				_start(&"lunge")
+				return
 		_start(COMBO[_combo])
 
 
@@ -210,12 +238,16 @@ func _step(direction: float, delta: float) -> void:
 		_start_strong()
 		return
 	_timer -= delta
-	if frame == data.windup - 1 and _timer <= 0.0 and data.full > 0.0:
+	if frame == data.get("charge_at", data.windup - 1) and _timer <= 0.0 and data.full > 0.0:
 		charging = Input.is_action_pressed(&"attack") and charge < charge_time + AUTO_RELEASE
 		if charging:
 			charge += delta
 			_timer = 0.0
 			return
+	if dashing() and _in_reach(data):
+		# No need to run past it.
+		frame = data.windup - 1
+		_timer = 0.0
 	while _timer <= 0.0:
 		frame += 1
 		if frame >= data.times.size():
@@ -242,10 +274,13 @@ func _finish() -> void:
 	if attack in COMBO:
 		_combo = (COMBO.find(attack) + 1) % COMBO.size()
 		_combo_timer = combo_window
+	elif attack == &"lunge":
+		_combo = 0
+		_combo_timer = combo_window
 
 
-## Strikes anything with a struck(direction, power) method, once per attack.
-func _hit(data: Dictionary) -> void:
+## Everything the swing covers that can be struck.
+func _targets(data: Dictionary) -> Array[Node2D]:
 	var area: Rect2 = data.area
 	if charge_share() > 0.0:
 		area = area.grow(6.0 * charge_share())
@@ -257,9 +292,27 @@ func _hit(data: Dictionary) -> void:
 	query.shape = box
 	query.transform = Transform2D(0.0, player.global_position + area.get_center())
 	query.exclude = [player.get_rid()]
+	var targets: Array[Node2D] = []
 	for found in player.get_world_2d().direct_space_state.intersect_shape(query):
 		var body: Node2D = found.collider
-		if body in _struck or not body.has_method(&"struck"):
+		if body.has_method(&"struck"):
+			targets.append(body)
+	return targets
+
+
+## Whether something ahead is close enough to strike well.
+func _in_reach(data: Dictionary) -> bool:
+	for body in _targets(data):
+		var ahead: float = (body.global_position.x - player.global_position.x) * player.facing
+		if ahead > 0.0 and ahead < 30.0:
+			return true
+	return false
+
+
+## Strikes anything with a struck(direction, power) method, once per attack.
+func _hit(data: Dictionary) -> void:
+	for body in _targets(data):
+		if body in _struck:
 			continue
 		if _struck.is_empty():
 			_timer += hit_pause + 0.01 * power

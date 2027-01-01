@@ -18,10 +18,15 @@
 | Cling to a wall | Hold towards it in the air | Same |
 | Slide down faster | Hold down and towards it | Same |
 | Run up a wall | Hold up and towards it | Same |
+| Pull up onto a ledge | Hold towards it in the air | Same |
+| Drop through a thin floor | Down and A | Down and Space |
+| Swap wall run (test room) | Y | T |
 | Wall jump | A on a wall | Space on a wall |
 | Attack combo | Tap X | Tap K or X |
 | Charged attack | Hold X | Hold K or X |
 | Strong attack | Flick a direction with X | Direction and K or X together |
+| Dash slash | Hold forward, then X | Hold forward, then K or X |
+| Upward swing | Hold up, then X | Hold up, then K or X |
 | Crouch | Hold down | Hold S or down |
 | Air attack (8 directions) | Direction and X in the air | Direction and K or X in the air |
 | Restart | View | R |

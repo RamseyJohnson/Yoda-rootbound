@@ -19,3 +19,6 @@
 - `skidding` on the player is true during a skid, for moves that start from one. Trails and dust go through the `Specks` node.
 - He is 26 tall standing and 17 tall crouched or skidding, and about 22 as drawn. Make skid-through gaps 22 high. `cramped` on the player is true while something low is overhead.
 - Wall moves are in `scripts/wall_moves.gd` (the `WallMoves` node in `scenes/player.tscn`), with sprites in `assets/hero/wall/`. After changing them, or anything that gives back air moves, run `godot --headless --path . --fixed-fps 60 -s tests/test_wall.gd`. It checks that one wall can't be climbed endlessly.
+- The ledge climb is part of `scripts/wall_moves.gd`. Its drawings are posed round the ledge's corner, so he is drawn at `climb_spot()` and not at his own position. Call `player.wall.let_go()` whenever something else moves him.
+- Thin floors are blocks with `one_way` on. `_drop_through()` in `scripts/player.gd` checks for a `one_way` property on the floor.
+- `tests/same_wall_player.gd` is a simulated player who tries to climb one wall with each air move in turn.
