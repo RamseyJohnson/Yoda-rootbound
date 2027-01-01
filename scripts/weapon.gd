@@ -1,8 +1,8 @@
 extends Node2D
-## Draws the weapon in his right hand, on its own layer.
-## Facing right that is his near hand, so it goes in front of him. Facing left it is his
-## far hand, so it goes behind him. Each weapon has its own folder in assets/weapons,
-## with the same sheets, so changing weapon does not touch his body sprites.
+## Draws the weapon in his right hand, and its smears, on two layers: one in front of him
+## and one behind, so a swing can wrap right round his body.
+## Each weapon has its own folder in assets/weapons with the same sheets, named
+## <pose>_<near or far>_<front or back>. near is for facing right, far for facing left.
 
 const FRAME_WIDTH := 96
 const SETS: Array[StringName] = [&"idle", &"run", &"jump", &"runjump", &"fall", &"airtwist", &"crouch"]
@@ -27,7 +27,9 @@ func _load() -> void:
 	_sheets.clear()
 	for animation: StringName in SETS + $"../Melee".ATTACKS.keys():
 		for side: String in ["near", "far"]:
-			_sheets["%s_%s" % [animation, side]] = load("res://assets/weapons/%s/%s_%s.png" % [weapon, animation, side])
+			for part: String in ["front", "back"]:
+				var key := "%s_%s_%s" % [animation, side, part]
+				_sheets[key] = load("res://assets/weapons/%s/%s.png" % [weapon, key])
 
 
 ## Matches the weapon to what the body sprite is showing.
@@ -36,10 +38,13 @@ func follow(body: AnimatedSprite2D, drawn: bool, tint: Color) -> void:
 	var key := String(body.animation)
 	if not key.ends_with("_near") and not key.ends_with("_far"):
 		key = "%s_%s" % [key, side]
-	var layer := behind if body.flip_h else in_front
-	behind.visible = false
-	in_front.visible = false
-	if not drawn or not _sheets.has(key):
+	_draw_layer(in_front, key + "_front", body, drawn, tint)
+	_draw_layer(behind, key + "_back", body, drawn, tint)
+
+
+func _draw_layer(layer: Sprite2D, key: String, body: AnimatedSprite2D, drawn: bool, tint: Color) -> void:
+	layer.visible = drawn and _sheets.has(key)
+	if not layer.visible:
 		return
 	var sheet: Texture2D = _sheets[key]
 	layer.texture = sheet
@@ -48,4 +53,3 @@ func follow(body: AnimatedSprite2D, drawn: bool, tint: Color) -> void:
 	layer.flip_h = body.flip_h
 	layer.modulate = tint
 	layer.position = body.position
-	layer.visible = true
