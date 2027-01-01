@@ -4,7 +4,7 @@
 
 ## Playing it
 
-1. Install [Godot 4.5](https://godotengine.org/download) (the standard version).
+1. Install [Godot 4.8](https://godotengine.org/download) (the standard version).
 2. Clone this repository and import `project.godot` in Godot.
 3. Press F5 to open the movement test room.
 

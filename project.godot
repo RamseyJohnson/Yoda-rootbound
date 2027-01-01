@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Yoda: Rootbound"
 run/main_scene="res://scenes/test_room.tscn"
-config/features=PackedStringArray("4.5", "GL Compatibility")
+config/features=PackedStringArray("4.8", "GL Compatibility")
 
 [display]
 

@@ -1,6 +1,6 @@
 # Yoda: Rootbound
 
-2D pixel-art metroidvania in Godot 4.5, using GDScript.
+2D pixel-art metroidvania in Godot 4.8, using GDScript.
 
 - Read `docs/DESIGN.md` first. Treat "Proposed" items as undecided, and update the file when the user decides something.
 - Base resolution is 480x270, scaled by whole numbers with nearest filtering.
