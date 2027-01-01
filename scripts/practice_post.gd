@@ -51,8 +51,8 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, _tilt)
 	var wood := Color(1.0, 0.95, 0.85) if _flash > 0.0 else Color(0.5, 0.4, 0.32)
 	if _outline > 0.0:
-		draw_rect(Rect2(-4, -30, 8, 30), Color(1, 1, 1, _outline))
-		draw_rect(Rect2(-8, -30, 16, 18), Color(1, 1, 1, _outline))
+		draw_rect(Rect2(-3, -30, 6, 30), Color(1, 1, 1, _outline * 0.75))
+		draw_rect(Rect2(-7, -29, 14, 16), Color(1, 1, 1, _outline * 0.75))
 	draw_rect(Rect2(-2, -30, 4, 30), wood)
 	draw_rect(Rect2(-6, -28, 12, 14), wood.lightened(0.15))
 	draw_rect(Rect2(-6, -22, 12, 2), Color(0.36, 0.28, 0.24))

@@ -3,7 +3,7 @@ extends Node2D
 ## The shockwave of a core push. In open air it travels out from his hands.
 ## Against a surface it spreads along it and kicks up chips. `direction` is the way he is thrown.
 
-const COLOR := Color(1.0, 0.78, 0.36)
+const COLOR := Color(0.82, 0.85, 0.85)
 
 var direction := Vector2.UP
 var against_surface := false
@@ -28,7 +28,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, Vector2.UP.angle_to(direction))
 	if against_surface:
 		_ring(lerpf(6.0, 46.0, spread), lerpf(3.0, 7.0, spread), color, 3.0 if t < 0.3 else 2.0)
-		_ring(lerpf(3.0, 26.0, spread), lerpf(2.0, 5.0, spread), Color(1.0, 0.95, 0.8, 1.0 - t), 1.0)
+		_ring(lerpf(3.0, 26.0, spread), lerpf(2.0, 5.0, spread), Color(0.96, 0.97, 0.97, 1.0 - t), 1.0)
 		# Chips thrown up from the surface.
 		for i in 8:
 			var side := (i - 3.5) / 3.5

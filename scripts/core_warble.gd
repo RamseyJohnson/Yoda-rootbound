@@ -1,59 +1,43 @@
 class_name CoreWarble
 extends Sprite2D
-## Warped air. `burst` makes a shockwave that removes itself. Otherwise it shimmers until it is freed.
+## Faintly warped air around something the core is moving. It follows its parent.
+## Call `show_for` every physics frame, and it fades in and out by itself.
 
 const SHADER := preload("res://shaders/core_warble.gdshader")
+## Most pixels the air shifts by. Lower is subtler.
+const STRENGTH := 0.8
 
-var reach := 64.0
-var wobble := 0.0
-var _burst := false
-var _life := 0.0
-var _strength := 0.0
+var _wobble := 0.0
 var _age := 0.0
 
 
-static func shimmer(radius: float) -> CoreWarble:
+## `size` is how wide the thing is.
+static func around(body: Node2D, size: float) -> CoreWarble:
 	var warble := CoreWarble.new()
-	warble._set_up(radius)
-	return warble
-
-
-## direction zero sends it out all round.
-static func burst(radius: float, strength: float, direction := Vector2.ZERO, spread := 0.9, life := 0.34) -> CoreWarble:
-	var warble := CoreWarble.new()
-	warble._set_up(radius)
-	warble._burst = true
-	warble._life = life
-	warble._strength = strength
-	var paint: ShaderMaterial = warble.material
-	paint.set_shader_parameter("aim", direction)
-	paint.set_shader_parameter("spread", spread if direction != Vector2.ZERO else 4.0)
-	return warble
-
-
-func _set_up(radius: float) -> void:
-	reach = radius
+	var reach := size * 0.6 + 9.0
 	var blank := Image.create(2, 2, false, Image.FORMAT_RGBA8)
 	blank.fill(Color.WHITE)
-	texture = ImageTexture.create_from_image(blank)
-	scale = Vector2(radius, radius)
-	z_index = 40
-	material = ShaderMaterial.new()
-	material.shader = SHADER
-	material.set_shader_parameter("reach", radius)
+	warble.texture = ImageTexture.create_from_image(blank)
+	warble.scale = Vector2(reach, reach)
+	# It does not turn when the thing tumbles.
+	warble.top_level = true
+	warble.z_index = 40
+	warble.visible = false
+	warble.material = ShaderMaterial.new()
+	warble.material.shader = SHADER
+	warble.material.set_shader_parameter("reach", reach)
+	warble.material.set_shader_parameter("still", size * 0.55 / reach)
+	body.add_child(warble)
+	return warble
+
+
+func show_for(moving: bool, delta: float) -> void:
+	_wobble = move_toward(_wobble, STRENGTH if moving else 0.0, delta * (6.0 if moving else 2.5))
 
 
 func _process(delta: float) -> void:
 	_age += delta
+	visible = _wobble > 0.05
+	global_position = get_parent().global_position.round()
 	material.set_shader_parameter("age", _age)
-	if not _burst:
-		material.set_shader_parameter("wobble", wobble)
-		return
-	var t := _age / _life
-	if t >= 1.0:
-		queue_free()
-		return
-	material.set_shader_parameter("ring", lerpf(0.1, 0.92, 1.0 - (1.0 - t) * (1.0 - t)))
-	material.set_shader_parameter("strength", _strength * (1.0 - t * 0.7))
-	material.set_shader_parameter("wobble", _strength * 0.25 * (1.0 - t))
-	material.set_shader_parameter("glow", 0.15 * (1.0 - t))
+	material.set_shader_parameter("wobble", _wobble)

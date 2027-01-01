@@ -9,6 +9,7 @@ var _home := Vector2.ZERO
 var _flash := 0.0
 var _outline := 0.0
 var held := false
+var _air: CoreWarble
 
 
 func _ready() -> void:
@@ -21,6 +22,7 @@ func _ready() -> void:
 	shape.shape = CircleShape2D.new()
 	(shape.shape as CircleShape2D).radius = 8.0
 	add_child(shape)
+	_air = CoreWarble.around(self, 16.0)
 
 
 func core_pushed(direction: Vector2, speed: float) -> void:
@@ -69,6 +71,7 @@ func _physics_process(delta: float) -> void:
 		velocity += (_home - global_position) * pull * delta
 	velocity *= exp(-drag * delta)
 	move_and_slide()
+	_air.show_for(held or velocity.length() > 90.0, delta)
 	_flash = maxf(_flash - delta, 0.0)
 	queue_redraw()
 
@@ -76,7 +79,7 @@ func _physics_process(delta: float) -> void:
 func _draw() -> void:
 	var body := Color(1.0, 0.9, 0.7) if _flash > 0.0 else Color(0.5, 0.36, 0.42)
 	if _outline > 0.0:
-		draw_circle(Vector2.ZERO, 10.0, Color(1, 1, 1, _outline))
+		draw_circle(Vector2.ZERO, 9.0, Color(1, 1, 1, _outline * 0.75))
 	draw_circle(Vector2.ZERO, 8.0, body)
 	draw_circle(Vector2.ZERO, 5.0, Color(0.3, 0.22, 0.28))
 	draw_circle(Vector2.ZERO, 2.0, body)
