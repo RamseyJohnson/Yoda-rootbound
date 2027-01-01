@@ -17,6 +17,7 @@ Private fan project for friends and family. Not for publication.
 - The first jump is low, quick and heavy, a little like Madeline's in Celeste.
 - Core push (B, airborne only for now): he shoves hard with both hands and is thrown the opposite way. The stick points where his hands push, in 16 directions. With no direction he pushes down and goes up. The direction is locked during the launch, then control returns in freefall as he somersaults. One per airtime.
 - Push-off: with a surface in front of his hands he shoves off it and goes much further. Jumping, dropping near the floor and then pushing down beats a push in mid-air.
+- Open air: with nothing to push off, he only gets a small kick back. Real height and distance come from surfaces.
 - Blast: the same push shoves objects and enemies in front of his hands.
 - Aiming where he pushes is on trial. `aim_where_he_pushes` on the player switches it back to aiming where he wants to go.
 - B will do something different on the ground. Not decided yet.

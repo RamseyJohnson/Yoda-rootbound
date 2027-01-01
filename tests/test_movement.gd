@@ -161,7 +161,7 @@ func _run() -> void:
 	for i in 90:
 		await physics_frame
 		top = minf(top, player.position.y)
-	check("core jump is far higher than the first", from - top > full.height * 2.0, "%.1f px on top of the first jump" % (from - top))
+	check("open-air push gives a small lift", from - top > 25.0 and from - top < 55.0, "%.1f px on top of the first jump" % (from - top))
 	check("goes straight up with no aim", absf(player.position.x - 1500) < 0.1)
 
 	# Pushing off a surface.
@@ -173,7 +173,7 @@ func _run() -> void:
 	await core_near_floor([])
 	check("pushes off the floor", player.core_pushed_off, "%.0f px up" % -player.position.y)
 	var pushed := await peak(0.0)
-	check("floor push-off beats a mid-air core jump", pushed > mid_air + 30.0, "%.0f px against %.0f px" % [pushed, mid_air])
+	check("floor push-off beats a mid-air core jump", pushed > mid_air + 100.0, "%.0f px against %.0f px" % [pushed, mid_air])
 	await place(1350)
 	await core_near_floor([])
 	await land()
@@ -211,7 +211,7 @@ func _run() -> void:
 	check("then enters freefall", player.core == player.Core.FREEFALL)
 	await steps(4)
 	check("somersaults out of the launch", player.sprite.animation == &"somersault" and not player.sprite.flip_h)
-	await steps(18)
+	await steps(10)
 	check("stick steers again in freefall", player.velocity.x < 0.0, "%.0f" % player.velocity.x)
 
 	# One core jump until he lands.
@@ -292,9 +292,9 @@ func _run() -> void:
 	# Widest gap.
 	await place(690)
 	Input.action_press("move_right")
-	while player.position.x < 792:
+	while player.position.x < 770:
 		await physics_frame
-	await core_jump(["move_left", "aim_down"], 10)
+	await core_jump(["move_left", "aim_down"], 3)
 	Input.action_release("move_left")
 	Input.action_press("move_right")
 	await land()
@@ -303,10 +303,10 @@ func _run() -> void:
 	# Ledges.
 	for ledge in [[1140, -110, 0.0], [1140, -230, -110.0]]:
 		await place(ledge[0] + 35, ledge[2])
-		await core_jump([], 14)
+		await core_jump([], 3)
 		await land()
 		await steps(3)
-		check("core jump reaches %d" % ledge[1], absf(player.position.y - ledge[1]) < 1.0, str(player.position))
+		check("push-off reaches %d" % ledge[1], absf(player.position.y - ledge[1]) < 1.0, str(player.position))
 
 	# Air dodge.
 	for aim in [[["move_right"], 53], [["move_left"], -53], [["move_left", "aim_up"], -53], [["move_right", "aim_down"], 53], [["aim_up"], 14], [["aim_down"], 14], [[], 14]]:
@@ -373,7 +373,7 @@ func _run() -> void:
 		drift = maxf(drift, absf(camera.global_position.y - level))
 	Input.action_release("jump")
 	check("camera stays level on a small jump", drift <= 1.0, "%.0f px" % drift)
-	await core_jump([], 14)
+	await core_near_floor([])
 	var above := 999.0
 	var below := 999.0
 	for i in 90:
