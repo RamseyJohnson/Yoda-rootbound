@@ -5,8 +5,11 @@ import math
 W=H=48; S=8; G=47.0            # canvas, supersample, ground line
 K=.78
 UL,LL,UA,FA,TO=6.9*K,6.9*K,4.6,4.5,9.6
-C=dict(head=236,face=178,torso=126,pelvis=112,nua=182,nfa=206,nul=158,nll=182,nft=206,fua=84,ffa=100,ful=64,fll=80,fft=96)
+C=dict(head=236,face=178,torso=126,pelvis=112,nua=182,nfa=207,nul=158,nll=182,nft=206,fua=84,ffa=100,ful=64,fll=80,fft=96)
+HANDS={}   # where each frame's hands are: {image id: {'near': (elbow, hand), 'far': (elbow, hand)}}
 def cap(img,a,b,r0,r1,g):
+    if g==C['nfa']: HANDS.setdefault(id(img),{})['near']=(a,b)
+    if g==C['ffa']: HANDS.setdefault(id(img),{})['far']=(a,b)
     m=Image.new("L",(W*S,H*S)); d=ImageDraw.Draw(m)
     for k in range(41):
         t=k/40; x=a[0]+(b[0]-a[0])*t; y=a[1]+(b[1]-a[1])*t; r=r0+(r1-r0)*t
@@ -211,9 +214,59 @@ def fly(n):
     return i
 corepush=[push(n) for n in range(9)]
 corefly=[fly(n) for n in range(9)]
+# standing swipe. He is right-handed, so facing right he swings the near arm and facing left the far arm.
+def swipe(side):
+    swing=[(-96,-40),(-108,-36),(92,4),(58,4),(50,6),(14,46)]
+    other=[(48,40),(62,34),(-38,30),(-54,24),(-50,26),(-8,50)]
+    body=[((-1.6,12.9),8,(-6,0,0),(5.5,0,0),-4),((-2.6,12.5),2,(-6.5,0,0),(5.5,1,-10),0),((1.6,11.9),24,(-7.5,.6,18),(8,0,0),-14),
+          ((2.4,11.4),29,(-8,1,24),(8.5,0,0),-18),((2.2,11.5),27,(-8,1,22),(8.5,0,0),-17),((.4,12.5),20,(-6.5,0,0),(6.5,0,0),-9)]
+    return [pose(h,l,n,f,*((w,o) if side=='near' else (o,w)),hd) for (h,l,n,f,hd),w,o in zip(body,swing,other)]
+attack_near,attack_far=swipe('near'),swipe('far')
 import os
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","assets","hero")
-for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=corejump,somersault=somersault,fall=fall,airtwist=airtwist,corepush=corepush,corefly=corefly).items():
+for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=corejump,somersault=somersault,fall=fall,airtwist=airtwist,corepush=corepush,corefly=corefly,attack_near=attack_near,attack_far=attack_far).items():
     strip=Image.new("RGBA",(W*len(frames),H))
     for n,f in enumerate(frames): strip.paste(f,(W*n,0))
     strip.save(os.path.join(OUT,name+".png"))
+
+# --- weapon layer: drawn on its own so the weapon can change without touching the body.
+# "near" sheets go in front of him (facing right), "far" sheets behind him (facing left, then flipped).
+WW,WH,AX,AY=96,80,48,63                       # frame size, and where his feet sit in it
+WOOD,WOOD_D,SMEAR,SMEAR_D=(176,128,82,255),(112,76,56,255),(246,240,222,255),(206,188,160,255)
+def solid(img,draw,colour):
+    m=Image.new("L",(WW*S,WH*S)); draw(ImageDraw.Draw(m)); m=m.resize((WW,WH),Image.BOX).point(lambda v:255 if v>=112 else 0); img.paste(colour,(0,0),m)
+def shift(p): return (p[0]-24+AX,p[1]-47+AY)
+def stick(img,hand,angle,front,back,fist):
+    """Angle in degrees, 0 pointing ahead and 90 pointing up. front and back are the lengths either side of his hand."""
+    x,y=shift(hand); t=math.radians(angle); ux,uy=math.cos(t),-math.sin(t)
+    tip,butt=(x+ux*front,y+uy*front),(x-ux*back,y-uy*back)
+    def bar(w,ox=0,oy=0): return lambda d:d.line([((butt[0]+ox)*S,(butt[1]+oy)*S),((tip[0]+ox)*S,(tip[1]+oy)*S)],fill=255,width=int(w*S))
+    solid(img,bar(2.1),WOOD_D); solid(img,bar(1.25,0,-.35),WOOD)
+    if fist: solid(img,lambda d:d.ellipse([(x-1.7)*S,(y-1.7)*S,(x+1.7)*S,(y+1.7)*S],fill=255),(C['nfa'],)*3+(255,))
+def smear(img,centre,radius,a0,a1,thick,colour):
+    """One crescent from angle a0 to a1, growing towards its leading end."""
+    x,y=shift(centre); outer,inner=[],[]
+    for k in range(49):
+        t=k/48; a=math.radians(a0+(a1-a0)*t); w=thick*(t**.8)*min(1,(1-t)*7)
+        outer.append(((x+math.cos(a)*radius)*S,(y-math.sin(a)*radius)*S)); inner.append(((x+math.cos(a)*(radius-w))*S,(y-math.sin(a)*(radius-w))*S))
+    solid(img,lambda d:d.polygon(outer+inner[::-1],fill=255),colour)
+HOLD=dict(idle=(24,0),run=(12,.3),jump=(42,.22),runjump=(18,.22),fall=(38,0),airtwist=(74,0))   # stick angle, and how much it follows his forearm
+SETS=dict(idle=idle,run=run,jump=jump,runjump=runjump,fall=fall,airtwist=airtwist)
+SWING=[(140,16,5),(160,17,5),(-8,18,4),(-34,18,4),(-42,18,4),(18,14,8)]                          # angle, front, back: gripped like a sword
+WOUT=os.path.join(OUT,"..","weapons","stick"); os.makedirs(WOUT,exist_ok=True)
+def weapon_sheet(name,side,frames,draw):
+    strip=Image.new("RGBA",(WW*len(frames),WH))
+    for n,f in enumerate(frames):
+        i=Image.new("RGBA",(WW,WH)); draw(i,n,*HANDS[id(f)][side]); strip.paste(i,(WW*n,0))
+    strip.save(os.path.join(WOUT,f"{name}_{side}.png"))
+for side in ("near","far"):
+    for name,frames in SETS.items():
+        def held(i,n,elbow,hand):
+            base,gain=HOLD[name]; base=58 if name=='idle' and side=='far' else base; fore=math.degrees(math.atan2(hand[0]-elbow[0],hand[1]-elbow[1]))
+            stick(i,hand,base+gain*((fore-60+180)%360-180),10.5,10.5,side=="near")
+        weapon_sheet(name,side,frames,held)
+    def swung(i,n,elbow,hand):
+        if n==2: smear(i,(26.5,27),27,158,-22,8,SMEAR_D); smear(i,(26.5,27),27,150,-22,5,SMEAR)
+        if n==3: smear(i,(27,27.5),27,48,-44,3,SMEAR)
+        stick(i,hand,*SWING[n],side=="near")
+    weapon_sheet("attack",side,attack_near if side=="near" else attack_far,swung)

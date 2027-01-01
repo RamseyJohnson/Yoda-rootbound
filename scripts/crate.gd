@@ -24,6 +24,11 @@ func core_pushed(direction: Vector2, speed: float) -> void:
 	linear_velocity.y = minf(linear_velocity.y, -speed * 0.35)
 
 
+func struck(direction: Vector2) -> void:
+	sleeping = false
+	linear_velocity = Vector2(direction.x * 130.0, -110.0)
+
+
 func reset() -> void:
 	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(0.0, _home))
 	linear_velocity = Vector2.ZERO

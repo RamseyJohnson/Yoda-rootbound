@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/block.gd" id="b"]
 [ext_resource type="Script" path="res://scripts/test_room.gd" id="r"]
 [ext_resource type="Script" path="res://scripts/shot_emitter.gd" id="e"]
+[ext_resource type="Script" path="res://scripts/practice_post.gd" id="post"]
 [ext_resource type="Script" path="res://scripts/crate.gd" id="c"]
 [ext_resource type="Script" path="res://scripts/practice_target.gd" id="t"]
 
@@ -194,6 +195,10 @@ script = ExtResource("c")
 position = Vector2(1727, -21)
 script = ExtResource("c")
 
+[node name="Post" type="StaticBody2D" parent="Pushables"]
+position = Vector2(150, 0)
+script = ExtResource("post")
+
 [node name="Target" type="CharacterBody2D" parent="Pushables"]
 position = Vector2(1830, -74)
 script = ExtResource("t")
@@ -211,7 +216,7 @@ offset_left = 8.0
 offset_top = 6.0
 theme_override_font_sizes/font_size = 8
 text = "Move and aim: stick or WASD    A or Space: jump, or dodge in the air    R: restart
-B or Shift in the air: core push, aimed where his hands push"
+B or Shift in the air: core push, aimed where his hands push    X or K standing still: attack"
 
 [node name="Readout" type="Label" parent="HUD"]
 offset_left = 8.0

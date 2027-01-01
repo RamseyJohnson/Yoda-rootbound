@@ -9,6 +9,9 @@
 [ext_resource type="Texture2D" path="res://assets/hero/somersault.png" id="somersault"]
 [ext_resource type="Texture2D" path="res://assets/hero/fall.png" id="fall"]
 [ext_resource type="Texture2D" path="res://assets/hero/airtwist.png" id="airtwist"]
+[ext_resource type="Texture2D" path="res://assets/hero/attack_near.png" id="attack_near"]
+[ext_resource type="Texture2D" path="res://assets/hero/attack_far.png" id="attack_far"]
+[ext_resource type="Script" path="res://scripts/weapon.gd" id="weapon"]
 [ext_resource type="Texture2D" path="res://assets/hero/corefly.png" id="corefly"]
 [ext_resource type="Texture2D" path="res://assets/hero/corepush.png" id="corepush"]
 [ext_resource type="Script" path="res://scripts/follow_camera.gd" id="cam"]
@@ -269,8 +272,102 @@ region = Rect2(336, 0, 48, 48)
 atlas = ExtResource("corefly")
 region = Rect2(384, 0, 48, 48)
 
+[sub_resource type="AtlasTexture" id="attack_near_0"]
+atlas = ExtResource("attack_near")
+region = Rect2(0, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="attack_near_1"]
+atlas = ExtResource("attack_near")
+region = Rect2(48, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="attack_near_2"]
+atlas = ExtResource("attack_near")
+region = Rect2(96, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="attack_near_3"]
+atlas = ExtResource("attack_near")
+region = Rect2(144, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="attack_near_4"]
+atlas = ExtResource("attack_near")
+region = Rect2(192, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="attack_near_5"]
+atlas = ExtResource("attack_near")
+region = Rect2(240, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="attack_far_0"]
+atlas = ExtResource("attack_far")
+region = Rect2(0, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="attack_far_1"]
+atlas = ExtResource("attack_far")
+region = Rect2(48, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="attack_far_2"]
+atlas = ExtResource("attack_far")
+region = Rect2(96, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="attack_far_3"]
+atlas = ExtResource("attack_far")
+region = Rect2(144, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="attack_far_4"]
+atlas = ExtResource("attack_far")
+region = Rect2(192, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="attack_far_5"]
+atlas = ExtResource("attack_far")
+region = Rect2(240, 0, 48, 48)
+
 [sub_resource type="SpriteFrames" id="frames"]
 animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("attack_far_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("attack_far_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("attack_far_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("attack_far_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("attack_far_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("attack_far_5")
+}],
+"loop": false,
+"name": &"attack_far",
+"speed": 16.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("attack_near_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("attack_near_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("attack_near_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("attack_near_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("attack_near_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("attack_near_5")
+}],
+"loop": false,
+"name": &"attack_near",
+"speed": 16.0
+}, {
 "frames": [{
 "duration": 1.0,
 "texture": SubResource("corefly_0")
@@ -521,11 +618,22 @@ size = Vector2(10, 26)
 floor_snap_length = 4.0
 script = ExtResource("s")
 
+[node name="Weapon" type="Node2D" parent="."]
+script = ExtResource("weapon")
+
+[node name="Behind" type="Sprite2D" parent="Weapon"]
+centered = false
+offset = Vector2(-48, -63)
+
 [node name="Sprite" type="AnimatedSprite2D" parent="."]
 sprite_frames = SubResource("frames")
 animation = &"idle"
 centered = false
 offset = Vector2(-24, -47)
+
+[node name="WeaponInFront" type="Sprite2D" parent="."]
+centered = false
+offset = Vector2(-48, -63)
 
 [node name="Collision" type="CollisionShape2D" parent="."]
 position = Vector2(0, -13)

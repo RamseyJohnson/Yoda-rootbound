@@ -27,6 +27,10 @@ func core_pushed(direction: Vector2, speed: float) -> void:
 	_flash = 0.3
 
 
+func struck(direction: Vector2) -> void:
+	core_pushed(direction, 160.0)
+
+
 func reset() -> void:
 	global_position = _home
 	velocity = Vector2.ZERO
