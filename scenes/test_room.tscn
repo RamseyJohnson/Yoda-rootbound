@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/test_room.gd" id="r"]
 [ext_resource type="Script" path="res://scripts/shot_emitter.gd" id="e"]
 [ext_resource type="Script" path="res://scripts/practice_post.gd" id="post"]
+[ext_resource type="Script" path="res://scripts/practice_orb.gd" id="orb"]
 [ext_resource type="Script" path="res://scripts/crate.gd" id="c"]
 [ext_resource type="Script" path="res://scripts/practice_target.gd" id="t"]
 
@@ -147,7 +148,7 @@ offset_left = 850.0
 offset_top = -34.0
 theme_override_font_sizes/font_size = 8
 theme_override_colors/font_color = Color(0.62, 0.74, 0.72, 1)
-text = "Core: gap 170"
+text = "Gap 170: core or pogo"
 
 [node name="Label7" type="Label" parent="Labels"]
 offset_left = 1000.0
@@ -199,6 +200,22 @@ script = ExtResource("c")
 position = Vector2(150, 0)
 script = ExtResource("post")
 
+[node name="Orb1" type="StaticBody2D" parent="Pushables"]
+position = Vector2(834, -8)
+script = ExtResource("orb")
+
+[node name="Orb2" type="StaticBody2D" parent="Pushables"]
+position = Vector2(884, -8)
+script = ExtResource("orb")
+
+[node name="Orb3" type="StaticBody2D" parent="Pushables"]
+position = Vector2(934, -8)
+script = ExtResource("orb")
+
+[node name="Orb4" type="StaticBody2D" parent="Pushables"]
+position = Vector2(104, -66)
+script = ExtResource("orb")
+
 [node name="Target" type="CharacterBody2D" parent="Pushables"]
 position = Vector2(1830, -74)
 script = ExtResource("t")
@@ -216,9 +233,10 @@ offset_left = 8.0
 offset_top = 6.0
 theme_override_font_sizes/font_size = 8
 text = "Move and aim: stick or WASD    A or Space: jump, or dodge in the air    R: restart
-B or Shift in the air: core push, aimed where his hands push    X or K standing still: attack"
+B or Shift in the air: core push, aimed where his hands push
+X or K: attack. Tap for a combo, hold to charge, flick a direction with it for a strong hit. 8 directions in the air."
 
 [node name="Readout" type="Label" parent="HUD"]
 offset_left = 8.0
-offset_top = 34.0
+offset_top = 48.0
 theme_override_font_sizes/font_size = 8

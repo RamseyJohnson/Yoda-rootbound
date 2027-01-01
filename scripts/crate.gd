@@ -24,9 +24,10 @@ func core_pushed(direction: Vector2, speed: float) -> void:
 	linear_velocity.y = minf(linear_velocity.y, -speed * 0.35)
 
 
-func struck(direction: Vector2) -> void:
+func struck(direction: Vector2, power: float) -> void:
 	sleeping = false
-	linear_velocity = Vector2(direction.x * 130.0, -110.0)
+	linear_velocity = direction * (100.0 + 50.0 * power) + Vector2(0, -90.0)
+	HitNumber.pop(self, power, 12.0)
 
 
 func reset() -> void:

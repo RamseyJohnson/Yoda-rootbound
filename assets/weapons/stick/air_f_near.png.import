@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://tojffmmg5n8c"
-path="res://.godot/imported/attack_near.png-88e0c01d9ebc093e3543093f0f164786.ctex"
+uid="uid://d3ovnblwwwj13"
+path="res://.godot/imported/air_f_near.png-69f0b134ae07c0c3a65cea8b30aecfc2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/weapons/stick/attack_near.png"
-dest_files=["res://.godot/imported/attack_near.png-88e0c01d9ebc093e3543093f0f164786.ctex"]
+source_file="res://assets/weapons/stick/air_f_near.png"
+dest_files=["res://.godot/imported/air_f_near.png-69f0b134ae07c0c3a65cea8b30aecfc2.ctex"]
 
 [params]
 

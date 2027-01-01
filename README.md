@@ -14,7 +14,11 @@
 | Jump (hold for higher) | A | Space |
 | Air dodge | A in the air | Space in the air |
 | Core push (aim where he pushes) | B in the air | Shift or J in the air |
-| Attack (standing still) | X | K or X |
+| Attack combo | Tap X | Tap K or X |
+| Charged attack | Hold X | Hold K or X |
+| Strong attack | Flick a direction with X | Direction and K or X together |
+| Crouch | Hold down | Hold S or down |
+| Air attack (8 directions) | Direction and X in the air | Direction and K or X in the air |
 | Restart | View | R |
 
 Design notes are in [docs/DESIGN.md](docs/DESIGN.md).

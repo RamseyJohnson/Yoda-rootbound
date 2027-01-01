@@ -2,6 +2,7 @@ extends StaticBody2D
 ## A post to hit. It wobbles and counts.
 
 var hits := 0
+var last_power := 0.0
 var _tilt := 0.0
 var _spin := 0.0
 var _flash := 0.0
@@ -18,9 +19,11 @@ func _ready() -> void:
 	add_child(shape)
 
 
-func struck(direction: Vector2) -> void:
+func struck(direction: Vector2, power: float) -> void:
 	hits += 1
-	_spin = direction.x * 9.0
+	last_power = power
+	HitNumber.pop(self, power)
+	_spin = direction.x * (6.0 + 2.5 * power)
 	_flash = 0.1
 
 

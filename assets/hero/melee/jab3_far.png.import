@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bt200ki0figyd"
-path="res://.godot/imported/attack_far.png-613e74a5128c457636361db04b68b334.ctex"
+uid="uid://6rve30ktmdnl"
+path="res://.godot/imported/jab3_far.png-3b2cdeae4bdc1e0f4f2df7c8288dff80.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/hero/attack_far.png"
-dest_files=["res://.godot/imported/attack_far.png-613e74a5128c457636361db04b68b334.ctex"]
+source_file="res://assets/hero/melee/jab3_far.png"
+dest_files=["res://.godot/imported/jab3_far.png-3b2cdeae4bdc1e0f4f2df7c8288dff80.ctex"]
 
 [params]
 

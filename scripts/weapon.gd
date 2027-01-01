@@ -5,7 +5,7 @@ extends Node2D
 ## with the same sheets, so changing weapon does not touch his body sprites.
 
 const FRAME_WIDTH := 96
-const SETS: Array[StringName] = [&"idle", &"run", &"jump", &"runjump", &"fall", &"airtwist", &"attack"]
+const SETS: Array[StringName] = [&"idle", &"run", &"jump", &"runjump", &"fall", &"airtwist", &"crouch"]
 
 @export var weapon := "stick":
 	set(value):
@@ -25,16 +25,16 @@ func _ready() -> void:
 
 func _load() -> void:
 	_sheets.clear()
-	for animation in SETS:
+	for animation: StringName in SETS + $"../Melee".ATTACKS.keys():
 		for side: String in ["near", "far"]:
 			_sheets["%s_%s" % [animation, side]] = load("res://assets/weapons/%s/%s_%s.png" % [weapon, animation, side])
 
 
 ## Matches the weapon to what the body sprite is showing.
-func follow(body: AnimatedSprite2D, drawn: bool) -> void:
+func follow(body: AnimatedSprite2D, drawn: bool, tint: Color) -> void:
 	var side := "far" if body.flip_h else "near"
 	var key := String(body.animation)
-	if not key.begins_with("attack"):
+	if not key.ends_with("_near") and not key.ends_with("_far"):
 		key = "%s_%s" % [key, side]
 	var layer := behind if body.flip_h else in_front
 	behind.visible = false
@@ -46,5 +46,6 @@ func follow(body: AnimatedSprite2D, drawn: bool) -> void:
 	layer.hframes = sheet.get_width() / FRAME_WIDTH
 	layer.frame = body.frame
 	layer.flip_h = body.flip_h
-	layer.modulate = body.modulate
+	layer.modulate = tint
+	layer.position = body.position
 	layer.visible = true
