@@ -15,3 +15,5 @@
 - Anything hittable has a `struck(direction, power)` method. Anything the core push can move has `core_pushed(direction, speed)`.
 - Attacks are data in `scripts/melee.gd` (`ATTACKS`), and their poses are in `GROUND`, `AIR`, `KICKS` and `SIDE_KICK` in `tools/hero_template.py`. The frame counts must match. After changing them, run `godot --headless --path . --fixed-fps 60 -s tests/test_melee.gd`.
 - `scenes/hud.tscn` is the game's HUD. The help text in the test room is separate and only for testing. Core speed's numbers are on the `CoreSpeed` node in `scenes/player.tscn`.
+- Attacks made on the move are drawn as an upper body only. His legs are a separate layer (`assets/hero/run_legs.png`, the `Legs` node), so any running attack needs just its own upper-body frames.
+- `skidding` on the player is true during a skid, for moves that start from one. Trails and dust go through the `Specks` node.

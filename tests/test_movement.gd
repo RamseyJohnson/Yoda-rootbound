@@ -402,9 +402,54 @@ func _run() -> void:
 		wait += 1
 	check("it refills slowly", wait > 240 and wait < 420, "%.1f seconds" % (wait / 60.0))
 	Input.action_release("core_speed")
+
+	# Skid.
+	await place(1400)
+	boost.refill()
+	Input.action_press("core_speed")
+	Input.action_press("move_right")
+	await steps(30)
+	check("sprinting has its own animation", player.sprite.animation == &"dash")
+	check("it leaves a trail", player.specks.count() > 8)
+	Input.action_release("move_right")
+	Input.action_press("aim_down")
+	await steps(2)
+	var slid_from := player.position.x
+	check("down at core speed starts a skid", player.skidding and player.sprite.animation == &"skid" and not boost.active)
+	var slide := 0
+	while player.skidding and slide < 120:
+		await physics_frame
+		slide += 1
+	await steps(2)
+	check("he skids to a halt, then crouches", player.crouching and absf(player.velocity.x) < 20.0, "%.0f px in %.2f seconds" % [player.position.x - slid_from, slide / 60.0])
+	Input.action_release("aim_down")
+	Input.action_release("core_speed")
+	await steps(60)
+	check("the trail fades away", player.specks.count() == 0)
+	await place(1400)
+	Input.action_press("move_right")
+	await steps(30)
+	Input.action_press("aim_down")
+	await steps(2)
+	check("a normal run does not skid", not player.skidding)
+	Input.action_release("aim_down")
+	Input.action_release("move_right")
+	await place(1400)
+	boost.refill()
+	Input.action_press("core_speed")
+	Input.action_press("move_right")
+	await steps(30)
+	Input.action_press("aim_down")
+	await steps(6)
+	Input.action_press("jump")
+	await steps(3)
+	check("he can jump out of a skid", not player.is_on_floor() and not player.skidding)
+	for action in ["jump", "aim_down", "move_right", "core_speed"]:
+		Input.action_release(action)
+	await land()
 	boost.max_stamina = 2.4
 	boost.recharge_rate = 1.0
-	await steps(90)
+	await steps(180)
 	check("upgrades raise the bar and the recharge", is_equal_approx(boost.stamina, 2.4), "%.2f" % boost.stamina)
 	boost.max_stamina = 1.2
 	boost.recharge_rate = 0.25

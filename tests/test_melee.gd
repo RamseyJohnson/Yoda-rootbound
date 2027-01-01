@@ -2,7 +2,7 @@ extends SceneTree
 ## Plays the melee moves with simulated input.
 ## Run: godot --headless --path . --fixed-fps 60 -s tests/test_melee.gd
 
-const ACTIONS := ["move_left", "move_right", "aim_up", "aim_down", "jump", "core", "attack"]
+const ACTIONS := ["move_left", "move_right", "aim_up", "aim_down", "jump", "core", "attack", "core_speed"]
 
 var room: Node2D
 var player: CharacterBody2D
@@ -272,6 +272,43 @@ func _run() -> void:
 			break
 	release_all()
 	check("crosses the gap by pogo", player.is_on_floor() and player.position.x > 965.0 and bounces == 3, "%d bounces, %s" % [bounces, player.position.round()])
+
+	# Swipes at core speed.
+	await place(1310)
+	player.core_speed.refill()
+	post.position.x = 1500.0
+	var struck_before: int = post.hits
+	Input.action_press("core_speed")
+	stick(Vector2.RIGHT)
+	await steps(22)
+	var swipes: Array[StringName] = []
+	var slowest := 999.0
+	for i in 40:
+		if i % 10 == 0:
+			Input.action_press("attack")
+		elif i % 10 == 2:
+			Input.action_release("attack")
+		await physics_frame
+		slowest = minf(slowest, player.velocity.x)
+		if melee.active and melee.on_the_move() and (swipes.is_empty() or swipes[-1] != melee.attack):
+			swipes.append(melee.attack)
+		if melee.active and melee.on_the_move() and not player.legs.visible:
+			check("legs are missing", false)
+	check("X at core speed alternates forehand and backhand", swipes.size() >= 3 and &"run_fore" in swipes and &"run_back" in swipes, str(swipes))
+	check("  without slowing him", slowest > player.run_speed * 1.55, "%.0f" % slowest)
+	check("  and they hit", post.hits > struck_before and post.last_power == 1.0)
+	release_all()
+	await steps(40)
+	await place(1310)
+	player.core_speed.refill()
+	var next: StringName = &"run_back" if swipes[-1] == &"run_fore" else &"run_fore"
+	Input.action_press("core_speed")
+	stick(Vector2.RIGHT)
+	await steps(22)
+	await tap()
+	check("  and carry on alternating after a break", melee.attack == next, str(melee.attack))
+	post.position.x = 150.0
+	release_all()
 
 	# Every drawing has as many frames as its timing.
 	var matched := true

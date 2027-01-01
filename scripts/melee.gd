@@ -2,6 +2,7 @@ extends Node
 ## Everything he does with X.
 ## On the ground: tap for a three-hit combo, hold to charge, or flick a direction
 ## together with X for a strong attack. While crouching, a quick low poke.
+## At core speed: quick swipes that alternate forehand and backhand without slowing him.
 ## In the air: eight directions. In front of him he uses the stick, behind him he kicks.
 
 ## Hold X this long for a full charge. It is released by itself a little later.
@@ -39,6 +40,8 @@ const ATTACKS := {
 	&"side": {times = [0.07, 0.14, 0.035, 0.05, 0.11, 0.1, 0.09], windup = 2, cancel = 99, power = 3.0, full = 6.0, area = Rect2(2, -34, 52, 28), push = Vector2(1, -0.4), step = 110.0},
 	&"up": {times = [0.06, 0.13, 0.035, 0.05, 0.11, 0.09, 0.08], windup = 2, cancel = 99, power = 3.0, full = 6.0, area = Rect2(-26, -66, 54, 52), push = Vector2(0, -1), step = 0.0},
 	&"down": {times = [0.07, 0.12, 0.035, 0.045, 0.05, 0.07, 0.13], windup = 2, cancel = 99, power = 3.0, full = 6.0, area = Rect2(-36, -18, 72, 18), push = Vector2(1, -0.6), step = 0.0},
+	&"run_fore": {times = [0.03, 0.035, 0.045, 0.07], windup = 1, cancel = 3, power = 1.0, full = 0.0, area = Rect2(2, -42, 44, 42), push = Vector2(1, -0.2), step = 0.0},
+	&"run_back": {times = [0.03, 0.035, 0.045, 0.07], windup = 1, cancel = 3, power = 1.0, full = 0.0, area = Rect2(2, -42, 44, 42), push = Vector2(1, -0.2), step = 0.0},
 	&"low": {times = [0.03, 0.03, 0.035, 0.04, 0.04], windup = 1, cancel = 4, power = 0.5, full = 0.0, area = Rect2(2, -18, 42, 18), push = Vector2(1, 0), step = 0.0},
 	&"air_f": {times = [0.045, 0.03, 0.05, 0.06, 0.05, 0.05], windup = 1, cancel = 4, power = 1.0, full = 0.0, area = Rect2(0, -44, 42, 42), push = Vector2(1, 0)},
 	&"air_uf": {times = [0.045, 0.03, 0.05, 0.06, 0.05, 0.05], windup = 1, cancel = 4, power = 1.0, full = 0.0, area = Rect2(-2, -60, 42, 48), push = Vector2(1, -1)},
@@ -64,6 +67,7 @@ var _timer := 0.0
 var _age := 0.0
 var _press := 0.0
 var _combo := 0
+var _backhand := false
 var _combo_timer := 0.0
 var _struck: Array[Node2D] = []
 var _bounced := false
@@ -95,7 +99,12 @@ func is_air() -> bool:
 
 ## True while a ground attack holds him in place.
 func roots_him() -> bool:
-	return active and not is_air()
+	return active and not is_air() and not on_the_move()
+
+
+## True for the swipes he makes without breaking his stride.
+func on_the_move() -> bool:
+	return attack == &"run_fore" or attack == &"run_back"
 
 
 ## True when he may dodge, jump or push out of what he is doing.
@@ -122,7 +131,10 @@ func _start_for_input(on_floor: bool) -> void:
 			air_ready = false
 			_start(AIR[_air_direction()])
 		return
-	if _flick_timer > 0.0:
+	if player.core_speed.active and absf(player.velocity.x) > player.run_speed * 0.8:
+		_start(&"run_back" if _backhand else &"run_fore")
+		_backhand = not _backhand
+	elif _flick_timer > 0.0:
 		_start_strong()
 	elif player.crouching:
 		_start(&"low")
@@ -206,7 +218,7 @@ func _step(direction: float, delta: float) -> void:
 		if frame == data.windup:
 			if data.full > 0.0:
 				power = lerpf(data.power, data.full, charge_share())
-			if not is_air():
+			if roots_him():
 				player.velocity.x = player.facing * data.step * (1.0 + charge_share())
 	if frame == data.windup or frame == data.windup + 1:
 		_hit(data)
@@ -214,7 +226,7 @@ func _step(direction: float, delta: float) -> void:
 		if _press > 0.0 and (not is_air() or air_ready):
 			_finish()
 			_start_for_input(not is_air())
-		elif not is_air() and (direction != 0.0 or player.wants_to_jump()):
+		elif roots_him() and (direction != 0.0 or player.wants_to_jump()):
 			_finish()
 
 
