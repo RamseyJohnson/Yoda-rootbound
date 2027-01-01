@@ -428,7 +428,17 @@ func _run() -> void:
 	await steps(60)
 	check("the trail fades away", player.specks.count() == 0)
 
-	# Low gaps.
+	# Low gaps. From a standstill against one, no angle of the stick gets him in.
+	for tilt: float in [1.0, 0.7, 0.5, 0.38, 0.3, 0.2]:
+		await place(2215)
+		Input.action_press("move_right")
+		await steps(20)
+		Input.action_press("move_right", tilt)
+		Input.action_press("aim_down", sqrt(maxf(1.0 - tilt * tilt, 0.5)))
+		await steps(40)
+		check("no run-up, no skid (tilt %.2f)" % tilt, player.position.x < 2230.0 and not player.skidding, "%.0f" % player.position.x)
+		Input.action_release("move_right")
+		Input.action_release("aim_down")
 	var body: RectangleShape2D = player.get_node("Collision").shape
 	await place(2120)
 	Input.action_press("move_right")
