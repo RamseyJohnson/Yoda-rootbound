@@ -35,14 +35,15 @@ extends CharacterBody2D
 @export var aim_where_he_pushes := true
 ## Pause while he shoves down with both hands. His aim is read when core is pressed.
 @export var core_windup := 0.07
-@export var core_launch_speed := 430.0
+## How hard he is thrown when he pushes off a surface.
+@export var push_off_speed := 624.0
+## How hard he is thrown when he pushes against open air.
+@export var air_recoil_speed := 200.0
 ## How long the direction is locked after the windup.
 @export var core_launch_time := 0.17
 ## Share of the launch speed he keeps when control returns.
 @export_range(0.0, 1.0) var core_exit_speed := 0.72
-## Launch speed is multiplied by this when he has a surface to push off.
-@export var push_off_boost := 1.45
-## How close that surface must be, measured from the edge of his body.
+## How close a surface must be to push off it, measured from the edge of his body.
 @export var push_off_radius := 18.0
 ## Extra reach when he is moving fast, as seconds of travel, so the timing stays fair.
 @export var push_off_lead := 0.03
@@ -316,7 +317,7 @@ func find_push_off(launch: Vector2) -> bool:
 func _core_start() -> void:
 	core_direction = _core_aim()
 	core_pushed_off = find_push_off(core_direction)
-	_core_speed = core_launch_speed * (push_off_boost if core_pushed_off else 1.0)
+	_core_speed = push_off_speed if core_pushed_off else air_recoil_speed
 	core = Core.WINDUP
 	_core_timer = core_windup
 	_core_buffer = 0.0
