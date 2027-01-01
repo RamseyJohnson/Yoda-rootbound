@@ -14,6 +14,13 @@
 | Jump (hold for higher) | A | Space |
 | Air dodge | A in the air | Space in the air |
 | Core push (aim where he pushes) | B in the air | C or J in the air |
+| Quick core push | Tap B on the ground, with up to aim up | Tap C or J |
+| Core shield | Crouch, then hold B | Crouch, then hold C or J |
+| Charge the core | Hold B on the ground | Hold C or J |
+| Lift or catch things | Flick up while charging | Same |
+| Throw or pull them | Aim, then let go of B | Aim, then let go of C or J |
+| Ground slam | Charge, and let go with nothing aimed | Same |
+| Swap test rooms | Y | T |
 | Core speed | Hold right trigger | Hold Shift |
 | Cling to a wall | Hold towards it in the air | Same |
 | Slide down faster | Hold down and towards it | Same |

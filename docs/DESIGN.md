@@ -38,7 +38,20 @@ Private fan project for friends and family. Not for publication.
   - He can cling, slide and kick off the same wall as often as he likes, but never climb it that way. Until he lands or kicks off a different wall, later kicks can't carry him above the top of his first one, they don't give back his air moves, and he can't run up that wall again.
   - He can climb between two facing walls for as long as he likes.
 - Aiming where he pushes is on trial. `aim_where_he_pushes` on the player switches it back to aiming where he wants to go.
-- B will do something different on the ground. Not decided yet.
+- Core on the ground (B). He puts his weapon away for all of these, and every one uses core energy, which has its own bar. Costs and recharge speed are first guesses.
+  - Tap: a quick one-handed push the way he faces, or up or diagonally up if the stick is held that way.
+  - Crouch, then hold: a shield. He stands braced with one hand out and can't move. Each hit it soaks up costs energy, and it doesn't cover his back.
+  - Hold: he charges in a wide stance with his arms low and palms up. It goes off when B is released, or after 2 seconds. Less charge means less power. Jumping or being hurt cancels it.
+  - Everything he can reach ahead of him gets a white outline. Upgrades will extend his reach. The core works through thin walls and floors.
+  - The first tilt being up lifts everything in range and holds it there, with one hand raised. The tilt is what takes hold, not the press, so he can catch things in mid-air. If he misses, he can centre the stick and try again.
+  - The stick then launches what he lifted in any of 16 directions: a two-handed throw ahead, up or down, or a two-handed pull if it points behind him. Pulled things pass through him.
+  - With the stick centred, lifted things drop.
+  - Without lifting first, a direction still pushes, pulls or launches, but more weakly.
+  - With nothing lifted and the stick centred or down, he slams the ground and blasts everything around him, even through a thin floor. Things only the slam would reach get a fainter outline.
+  - If up was already held when B was pressed, that is a weak launch upwards and not a lift.
+  - Heavier things rise less, move slower and hit harder. Thrown things hurt enemies.
+  - The air warps around him as he charges, and in a wave when it goes off.
+- The air core push also uses a little core energy.
 - The launch angles off surfaces may need more work.
 - Keep a sense of forward travel in the air. When he falls while moving, his front leg reaches ahead to meet the landing, his back leg trails for balance and his arms are up.
 - The camera stays level on small jumps and keeps up with big launches and falls.
@@ -56,7 +69,7 @@ Private fan project for friends and family. Not for publication.
   - One air attack per airtime, given back when it hits something. Each one makes him float briefly.
   - Pogo: a downward air attack that connects bounces him up and gives back his air dodge and core push too.
 - The weapon appears when he attacks and stays in his hand until he uses the core or talks to someone. He holds it halfway along in one hand, always his right, so left-facing and right-facing sprites differ.
-- Controls: X attacks. A jumps, and dodges in the air. B core pushes in the air. Right trigger is core speed. Keyboard: Space, C and Shift.
+- Controls: X attacks. A jumps, and dodges in the air. B uses the core. Right trigger is core speed. Keyboard: Space, C and Shift.
 - The hero is a grey placeholder called Shades for now. His final name and look are undecided.
 
 ## Proposed, not yet decided

@@ -25,7 +25,10 @@ func _physics_process(delta: float) -> void:
 		shot.x -= shot_speed * delta
 		if shot.hit:
 			continue
-		if body.has_point(Vector2(shot.x, 0.0)):
+		# His open hand meets it a little before it reaches him.
+		if body.grow_individual(10.0, 0.0, 10.0, 0.0).has_point(Vector2(shot.x, 0.0)) and player.power.absorb(to_global(Vector2(shot.x, 0.0))):
+			shot.hit = true
+		elif body.has_point(Vector2(shot.x, 0.0)):
 			if player.take_hit():
 				shot.hit = true
 				hits += 1

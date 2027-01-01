@@ -281,10 +281,11 @@ class Figure:
                     for x,c in enumerate(row):
                         if c!='.' and 0<=cx-5+x<W and 0<=cy-5+y<H: i.putpixel((cx-5+x,cy-5+y),({'X':C['head'],'f':C['face'],'s':138}[c],)*3+(255,))
         return i
-def figure(mirror,hip,lean,hy,sy,hd,legs,hand=None,other=None,arms=1,curve=0):
+def figure(mirror,hip,lean,hy,sy,hd,legs,hand=None,other=None,arms=1,curve=0,palms=None):
     """hip: x and y. hy, sy, hd: yaw of hips, shoulders and head. legs: {'w': ..., 'o': ...}, each
     ('foot', x, height, pitch), ('bend', thigh, knee) or ('kick', direction, stretch).
-    hand: direction and reach of his right hand. arms: how much to stretch his arms. curve: how far his belly is pushed forward. Returns the drawing and where that hand is."""
+    hand: direction and reach of his right hand. arms: how much to stretch his arms. curve: how far his belly is pushed forward.
+    palms: which way his open right and left hands point, when they matter. Returns the drawing and where that hand is."""
     f=Figure(mirror); l=math.radians(lean)
     def turn(yaw,side,ahead=0,up=0): a=math.radians(yaw); return (ahead*math.cos(a)-side*math.sin(a),-up,ahead*math.sin(a)+side*math.cos(a))
     h=(hip[0],hip[1],0); chest=add(h,(math.sin(l),-math.cos(l),0),TO-1); top=add(h,(math.sin(l),-math.cos(l),0),TO)
@@ -311,6 +312,7 @@ def figure(mirror,hip,lean,hy,sy,hd,legs,hand=None,other=None,arms=1,curve=0):
         n=f.key[k]; j=add(top,turn(sy,3.3*s_,0,-.8)); d,r=(hand if k=='w' else other); long=(UA+FA)*arms; span=long*min(r,.995); w=add(j,d,span)
         mid=add(j,d,span/2); off=math.sqrt(max(0,long**2/4-span*span/4)); out=turn(sy,s_*.8,-.4,-.7); dot=sum(a*b for a,b in zip(out,d)); e=add(mid,unit(add(out,d,-dot)),off)
         f.limb(j,e,1.75,1.45,n+'ua',s_*.3*math.cos(math.radians(sy))*f.m); f.limb(e,w,1.45,1.6,n+'fa',.4 if w[2]*f.m>0 else -.4)
+        if palms: f.limb(w,add(w,palms[0 if k=='w' else 1],2.3),1.45,1.0,n+'fa',.5 if w[2]*f.m>0 else -.3)
         if k=='w': at=f.flat(w)
     hp=add(top,(math.sin(l*.45)*1.0+.9,-math.cos(l*.45),0),4.9); f.parts.append((.1,'head',f.flat(hp),hd*f.m))
     return f.draw(),at
@@ -417,6 +419,42 @@ def ledge(n,mirror):
     leg_=lambda g:('foot',WALL_X-25.4,g[1],-82) if g[0]=='wall' else g
     hands=(to(right),to(left)) if right else (FRONT_REST,(unit((.7,.6,-.1)),.8))
     return figure(mirror,hip,lean,4,10,LOOK_UP if look else 0,dict(w=leg_(lw),o=leg_(lo)),*hands,arms=1.15,curve=curve)
+# Core moves on the ground. He puts his weapon away for these, so they have no weapon sheets.
+def planted(mirror,x,y,lean,hy,sy,hd,right_foot,left_foot,right,left,palms=None,arms=1.1,curve=0):
+    """Feet on the floor. right and left: (direction, reach) of each hand."""
+    return figure(mirror,(24+x,G-1.2-(y-1.2)*K),lean,hy,sy,hd,dict(w=('foot',*right_foot),o=('foot',*left_foot)),right,left,arms,curve,palms)[0]
+def core_moves(m):
+    up=vec(0,78); moves={}
+    # Wide stance, arms low and out to either side, palms up.
+    t=-1 if m else 1; back,front=(-10.5,0,8),(10,0,-4)   # he turns to the camera whichever way he faces
+    moves['corecharge']=[planted(m,0,y,3,50*t,62*t,30*t,front if m else back,back if m else front,(vec(62*t+74,-40+o),.97),(vec(62*t-74,-40+o),.97),(up,up),1.4) for y,o in ((10,0),(9.2,7),(8.8,12))]
+    # One hand raised, palm up, holding things in the air.
+    moves['corelift']=[planted(m,-.6,y,-2,24,-14,12,(-8.5,0,0),(8,0,0),(vec(4,20+o),.97),(vec(165,-50),.7),(vec(0,70),vec(180,-40)),1.6) for y,o in ((11,0),(11.3,7))]
+    # Both hands throwing, in steps of 22.5 degrees from straight up to straight down. The last frame gathers.
+    rows=[]
+    for n in range(9):
+        a=90-22.5*n; f_=1-abs(n-4)/4; low=max(0,n-4)/4
+        rows.append(planted(m,-.5+3.6*f_+low,13-1.6*f_-4.4*low,-12+(34*f_)+52*low*(1-f_*.4),4,0,0,(-8.5-2*f_,0,24*f_),(7.5+3*f_,0,0),(vec(16,a),.99),(vec(-16,a),.99),(vec(0,min(a+34,90)),)*2 if n<7 else (vec(0,10),)*2,1.45))
+    rows.append(planted(m,-3,10.4,-8,26,40,6,(-8.5,0,0),(8,0,-6),(vec(165,-14),.7),(vec(60,-20),.55),(up,up)))
+    moves['corethrow']=rows
+    # Reaching out with both hands, then hauling back: level, high and low.
+    moves['corepull']=[planted(m,2.6,11.4,26,4,0,0,(-8.5,0,16),(8.5,0,0),(vec(14,4),1),(vec(-14,4),1),(vec(0,-30),)*2,1.45),
+        planted(m,-4,10,-20,18,26,0,(-8.5,0,0),(8,0,-10),(vec(160,-22),.62),(vec(40,-34),.5),(vec(0,20),)*2),
+        planted(m,-3.6,11.4,-24,18,24,10,(-8.5,0,0),(8,0,-10),(vec(160,40),.86),(vec(120,56),.84),(vec(180,40),)*2,1.3),
+        planted(m,-4,8.4,6,18,26,0,(-9,0,0),(8,0,-10),(vec(170,-46),.9),(vec(150,-62),.8),(vec(180,-40),)*2)]
+    # Both hands high, then slammed flat on the floor.
+    moves['coreslam']=[planted(m,-.5,13.4,-12,6,0,0,(-7.5,.6,14),(7,0,0),(vec(24,72),1),(vec(-24,72),1),(up,up),1.5),
+        planted(m,1.2,5.6,58,4,0,-8,(-9,0,0),(8,0,0),(vec(20,-62),.98),(vec(-20,-62),.98),(vec(10,-4),)*2),
+        planted(m,.8,6.6,50,4,0,-4,(-9,0,0),(8,0,0),(vec(24,-58),.92),(vec(-24,-58),.92),(vec(10,-4),)*2)]
+    # A quick one-handed push: straight up to straight ahead, then a small windup.
+    rows=[]
+    for n in range(5):
+        a=90-22.5*n; rows.append(planted(m,.4+n*.5,12.6-n*.25,-4+5*n,-10,-34,0,(-7.5,0,n*4),(6.5+n*.4,0,0),(vec(0,a),1),(vec(190,-44),.6),(vec(0,min(a+50,110)),vec(180,-40)),1.6))
+    rows.append(planted(m,-1,11.6,6,20,40,6,(-7,0,0),(6.5,0,0),(vec(120,-20),.5),(vec(20,-50),.7)))
+    moves['coretap']=rows
+    # Braced behind one open hand. The last frame is taking a hit.
+    moves['coreshield']=[planted(m,x,y,lean,-8,-30,0,(-9.5,0,0),(7.5,0,0),(vec(0,2),r),(vec(185,-36),.74),(vec(0,84),vec(180,-30)),1.55) for x,y,lean,r in ((-.6,11.6,8,.98),(-.9,11.4,7,.96),(-2.6,10.6,-4,.84))]
+    return moves
 WALL=("wallpush","cling","wallclimb","walljump","ledge")
 MELEE,SWINGS={},{}   # drawings, and for each frame (hand, stick direction, front, back, smear centre)
 for side in ("near","far"):
@@ -477,6 +515,13 @@ for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=cor
     strip=Image.new("RGBA",(W*len(frames),H))
     for n,f in enumerate(frames): strip.paste(f,(W*n,0))
     strip.save(os.path.join(OUT,name+".png"))
+
+os.makedirs(os.path.join(OUT,"core"),exist_ok=True)
+for side in ("near","far"):
+    for name,frames in core_moves(side=="far").items():
+        strip=Image.new("RGBA",(W*len(frames),H))
+        for n,f in enumerate(frames): strip.paste(f,(W*n,0))
+        strip.save(os.path.join(OUT,"core",f"{name}_{side}.png"))
 
 # --- weapon layer: drawn on its own so the weapon can change without touching the body.
 # "near" sheets go in front of him (facing right), "far" sheets behind him (facing left, then flipped).
