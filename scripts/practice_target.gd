@@ -27,8 +27,9 @@ func core_pushed(direction: Vector2, speed: float) -> void:
 	_flash = 0.3
 
 
-func struck(direction: Vector2) -> void:
-	core_pushed(direction, 160.0)
+func struck(direction: Vector2, power: float) -> void:
+	core_pushed(direction, 110.0 + 50.0 * power)
+	HitNumber.pop(self, power, 14.0)
 
 
 func reset() -> void:

@@ -370,59 +370,6 @@ func _run() -> void:
 		await steps(40)
 		check("dodge avoids a shot" if dodging else "shot hits without a dodge", emitter.hits == (0 if dodging else 1) and emitter.dodges == (1 if dodging else 0), "%d hits, %d dodges" % [emitter.hits, emitter.dodges])
 
-	# Attack.
-	var post: Node2D = room.get_node("Pushables/Post")
-	for facing in [1, -1]:
-		await place(150 - facing * 28)
-		await land()
-		player.facing = facing
-		player.armed = false
-		post.hits = 0
-		await steps(2)
-		check("no weapon showing before he attacks", not player.weapon.behind.visible and not player.weapon.in_front.visible)
-		Input.action_press("attack")
-		await steps(2)
-		Input.action_release("attack")
-		var began: float = player.position.x
-		var frames := 0
-		while player.attacking and frames < 60:
-			await physics_frame
-			frames += 1
-		check("one swipe hits once, facing %d" % facing, post.hits == 1 and player.position.x == began, "%d hits in %d frames" % [post.hits, frames])
-		await steps(20)
-		var right_hand: bool = player.weapon.in_front.visible if facing > 0 else player.weapon.behind.visible
-		check("keeps the stick in his right hand", player.armed and right_hand and player.weapon.in_front.visible != player.weapon.behind.visible)
-	await place(150 + 28)
-	player.facing = 1
-	post.hits = 0
-	Input.action_press("attack")
-	await steps(30)
-	Input.action_release("attack")
-	check("cannot hit behind him", post.hits == 0)
-	await place(1400)
-	Input.action_press("move_right")
-	await steps(20)
-	Input.action_press("attack")
-	await steps(3)
-	check("cannot attack while running", not player.attacking)
-	check("still holds it while running", player.weapon.in_front.visible and player.sprite.animation == &"run")
-	Input.action_release("attack")
-	Input.action_release("move_right")
-	await steps(20)
-	Input.action_press("jump")
-	await steps(8)
-	Input.action_press("attack")
-	await steps(3)
-	check("cannot attack in the air", not player.attacking and not player.is_on_floor())
-	Input.action_release("attack")
-	Input.action_release("jump")
-	await land()
-	await core_jump([], 8)
-	check("using the core puts the stick away", not player.armed and not player.weapon.in_front.visible)
-	await land()
-	await steps(10)
-	check("it stays away until he attacks again", not player.armed)
-
 	# Camera.
 	var camera: Camera2D = player.get_node("Camera")
 	await place(1500)

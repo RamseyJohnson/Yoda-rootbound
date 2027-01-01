@@ -1,6 +1,6 @@
 extends CharacterBody2D
 ## Running, a standing jump, a running jump, the core push and the air dodge.
-## In the air, `jump` dodges and `core` pushes.
+## In the air, `jump` dodges and `core` pushes. Attacks are in melee.gd.
 ## Tune the values in the Inspector.
 
 @export_group("Run")
@@ -68,18 +68,10 @@ extends CharacterBody2D
 ## Strength of the faint trail he leaves. 0 turns it off.
 @export_range(0.0, 1.0) var dodge_trail := 0.16
 
-@export_group("Attack")
-## Seconds spent on each frame: two to wind up, two that hit, two to recover.
-@export var attack_times: Array[float] = [0.05, 0.06, 0.035, 0.05, 0.09, 0.07]
-## The area a swipe covers when he faces right, measured from his feet.
-@export var attack_area := Rect2(4, -40, 40, 40)
-## Brief freeze when a swipe connects.
-@export var attack_hit_pause := 0.05
-
 @export_group("Forgiveness")
 ## Time after leaving a ledge when he can still jump.
 @export var coyote_time := 0.09
-## How long an early jump, core push or attack press still counts.
+## How long an early jump, core push press still counts.
 @export var jump_buffer := 0.1
 ## Just above the ground, a press waits for the landing instead of dodging.
 @export var landing_grace := 0.05
@@ -90,9 +82,6 @@ const AIM_STEP := PI / 8.0
 const BODY_CENTRE := Vector2(0, -13)
 const AIM_DEADZONE := 0.35
 const PEAK_SPEED := 45.0
-const ATTACK_HITS := [2, 3]
-## From this frame on he can move or jump out of the swipe.
-const ATTACK_RECOVERY := 4
 ## How long he holds the push pose after an open-air push.
 const PUSH_HOLD := 0.14
 const TWIST_FRAMES := 6
@@ -116,11 +105,8 @@ var _hurt := 0.0
 var core_pushed_off := false
 ## Whether his weapon is out.
 var armed := false
-var attacking := false
-var _attack_frame := 0
-var _attack_timer := 0.0
-var _attack_buffer := 0.0
-var _struck: Array[Node2D] = []
+## Holding down while standing still.
+var crouching := false
 var _push_hold := 0.0
 var _core_speed := 0.0
 var _push_point := Vector2.ZERO
@@ -138,6 +124,13 @@ var _land_time := 0.0
 
 @onready var sprite: AnimatedSprite2D = $Sprite
 @onready var weapon: Node2D = $Weapon
+@onready var melee: Node = $Melee
+@onready var _body_shape: CollisionShape2D = $Collision
+
+
+func _ready() -> void:
+	_body_shape.shape = _body_shape.shape.duplicate()
+	_add_melee_sprites()
 
 
 func _physics_process(delta: float) -> void:
@@ -149,17 +142,11 @@ func _physics_process(delta: float) -> void:
 
 	_core_buffer = jump_buffer if Input.is_action_just_pressed(&"core") else maxf(_core_buffer - delta, 0.0)
 
-	_attack_buffer = jump_buffer if Input.is_action_just_pressed(&"attack") else maxf(_attack_buffer - delta, 0.0)
+	melee.tick(direction, was_on_floor, delta)
+	_crouch(direction, was_on_floor)
 
-	if attacking:
-		_attack_step(direction, delta)
-	elif _attack_buffer > 0.0 and was_on_floor and direction == 0.0 and absf(velocity.x) < STILL_SPEED:
-		_attack_start()
-
-	if attacking:
-		velocity.x = move_toward(velocity.x, 0.0, friction * delta)
-		if not was_on_floor:
-			attacking = false
+	if melee.roots_him():
+		velocity.x = move_toward(velocity.x, 0.0, friction * 0.5 * delta)
 	elif _dodge > 0.0:
 		_dodge_step(delta)
 	elif core == Core.WINDUP or core == Core.LAUNCH:
@@ -167,9 +154,11 @@ func _physics_process(delta: float) -> void:
 	else:
 		_move(direction, was_on_floor, delta)
 		if not was_on_floor:
-			_fall(delta)
+			_fall(delta * melee.gravity_share())
 		if _buffer > 0.0 and _coyote > 0.0:
 			_jump(direction)
+		elif not melee.can_cancel():
+			pass
 		elif _core_buffer > 0.0 and core == Core.READY and not was_on_floor:
 			_core_start()
 		elif _buffer > 0.0 and dodge_ready and not was_on_floor and not _about_to_land():
@@ -187,6 +176,7 @@ func _physics_process(delta: float) -> void:
 		if core != Core.WINDUP:
 			core = Core.READY
 		dodge_ready = true
+		melee.air_ready = true
 		_dodge = 0.0
 		_air_time = 0.0
 	else:
@@ -199,11 +189,12 @@ func _physics_process(delta: float) -> void:
 	_hurt = maxf(_hurt - delta, 0.0)
 	_push_hold = maxf(_push_hold - delta, 0.0)
 	_animate(direction)
-	weapon.follow(sprite, armed)
+	weapon.follow(sprite, armed, _weapon_tint())
 
 
 func _move(direction: float, on_floor: bool, delta: float) -> void:
-	if direction != 0.0:
+	# In the air he keeps facing the same way, so attacks can go behind him.
+	if direction != 0.0 and on_floor:
 		facing = int(direction)
 	var rate := air_acceleration
 	if on_floor:
@@ -269,48 +260,66 @@ func put_weapon_away() -> void:
 	armed = false
 
 
-func _attack_start() -> void:
-	attacking = true
+func can_attack() -> bool:
+	return _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH
+
+
+func wants_to_jump() -> bool:
+	return _buffer > 0.0
+
+
+func attack_started(in_air: bool) -> void:
 	armed = true
-	_attack_buffer = 0.0
-	_attack_frame = 0
-	_attack_timer = attack_times[0]
-	_struck.clear()
+	_somersault = 0.0
+	_push_hold = 0.0
+	if in_air:
+		velocity.y = minf(velocity.y, 20.0)
 
 
-func _attack_step(direction: float, delta: float) -> void:
-	_attack_timer -= delta
-	while _attack_timer <= 0.0:
-		_attack_frame += 1
-		if _attack_frame >= attack_times.size():
-			attacking = false
-			return
-		_attack_timer += attack_times[_attack_frame]
-	if _attack_frame in ATTACK_HITS:
-		_attack_hit()
-	elif _attack_frame >= ATTACK_RECOVERY and (direction != 0.0 or _buffer > 0.0):
-		attacking = false
+## Bounces him off something he struck from above, and gives back his air moves.
+func pogo(speed: float) -> void:
+	velocity.y = -speed
+	_rising_jump = false
+	_air_time = 0.0
+	dodge_ready = true
+	if core == Core.FREEFALL:
+		core = Core.READY
+		_air_animation = &"jump"
 
 
-## Strikes anything with a struck method, once per swipe.
-func _attack_hit() -> void:
-	var area := attack_area
-	if facing < 0:
-		area.position.x = -area.end.x
-	var box := RectangleShape2D.new()
-	box.size = area.size
-	var query := PhysicsShapeQueryParameters2D.new()
-	query.shape = box
-	query.transform = Transform2D(0.0, global_position + area.get_center())
-	query.exclude = [get_rid()]
-	for found in get_world_2d().direct_space_state.intersect_shape(query):
-		var body: Node2D = found.collider
-		if body in _struck or not body.has_method(&"struck"):
-			continue
-		if _struck.is_empty():
-			_attack_timer += attack_hit_pause
-		_struck.append(body)
-		body.struck(Vector2(facing, 0.0))
+func _crouch(direction: float, on_floor: bool) -> void:
+	var low_attack: bool = melee.active and melee.attack == &"low"
+	var holding := Input.get_axis(&"aim_up", &"aim_down") > 0.7 and absf(Input.get_axis(&"move_left", &"move_right")) < 0.4
+	crouching = on_floor and (low_attack or (holding and not melee.active and absf(velocity.x) < STILL_SPEED and core == Core.READY))
+	var height := 17.0 if crouching else 26.0
+	var shape: RectangleShape2D = _body_shape.shape
+	if shape.size.y != height:
+		shape.size.y = height
+		_body_shape.position.y = -height / 2.0
+
+
+## Turns the melee sheets into animations called <attack>_near and <attack>_far.
+func _add_melee_sprites() -> void:
+	var frames := sprite.sprite_frames
+	for attack: StringName in melee.ATTACKS.keys() + [&"crouch"]:
+		for side: String in ["near", "far"]:
+			var animation := StringName("%s_%s" % [attack, side])
+			if frames.has_animation(animation):
+				continue
+			var sheet: Texture2D = load("res://assets/hero/melee/%s.png" % animation)
+			frames.add_animation(animation)
+			for i in sheet.get_width() / 48:
+				var cell := AtlasTexture.new()
+				cell.atlas = sheet
+				cell.region = Rect2(i * 48, 0, 48, 48)
+				frames.add_frame(animation, cell)
+
+
+## Charged swings glow.
+func _weapon_tint() -> Color:
+	if melee.active and not melee.charging and melee.charge_share() > 0.0:
+		return Color.WHITE.lerp(Color(1.0, 0.74, 0.28), melee.charge_share())
+	return sprite.modulate
 
 
 func is_invulnerable() -> bool:
@@ -322,6 +331,7 @@ func take_hit() -> bool:
 	if is_invulnerable():
 		return false
 	_hurt = 0.25
+	melee.cancel()
 	return true
 
 
@@ -332,11 +342,11 @@ func _dodge_start() -> void:
 	var aimed := absf(stick.x) > 0.1
 	dodge_direction = int(signf(stick.x)) if aimed else facing
 	_dodge_length = dodge_distance if aimed else dodge_neutral_distance
-	facing = dodge_direction
 	dodge_ready = false
 	_dodge = dodge_time
 	_ghost_timer = 0.0
 	_buffer = 0.0
+	melee.cancel()
 	_somersault = 0.0
 	_rising_jump = false
 	_dodge_velocity()
@@ -405,6 +415,7 @@ func _core_start() -> void:
 	core_pushed_off = find_push_off(core_direction)
 	_core_speed = push_off_speed if core_pushed_off else air_recoil_speed
 	put_weapon_away()
+	melee.cancel()
 	core = Core.WINDUP
 	_core_timer = core_windup
 	_core_buffer = 0.0
@@ -474,6 +485,7 @@ func _core_step(delta: float) -> void:
 
 func _animate(direction: float) -> void:
 	sprite.modulate = Color.WHITE
+	sprite.position.x = 0.0
 	if _hurt > 0.0:
 		sprite.modulate = Color(1.0, 0.4, 0.4)
 	elif is_invulnerable():
@@ -482,9 +494,19 @@ func _animate(direction: float) -> void:
 		sprite.flip_h = facing < 0
 		_show(&"airtwist", mini(int((1.0 - _dodge / dodge_time) * TWIST_FRAMES), TWIST_FRAMES - 1))
 		return
-	if attacking:
+	var side := "far" if facing < 0 else "near"
+	if melee.active:
 		sprite.flip_h = facing < 0
-		_show(&"attack_far" if facing < 0 else &"attack_near", _attack_frame)
+		_show(StringName("%s_%s" % [melee.attack, side]), melee.frame)
+		if melee.charging and melee.charge_share() > 0.0:
+			# He trembles and flickers, faster once the charge is full.
+			var beat := Time.get_ticks_msec() / (45 if melee.charge_share() >= 1.0 else 90)
+			sprite.position.x = beat % 2
+			sprite.modulate = Color(1.3, 1.15, 0.75) if beat % 2 == 0 else Color.WHITE
+		return
+	if crouching:
+		sprite.flip_h = facing < 0
+		_show(StringName("crouch_%s" % side), int(Time.get_ticks_msec() / 450) % 2)
 		return
 	if core == Core.WINDUP or core == Core.LAUNCH or (core == Core.FREEFALL and _push_hold > 0.0):
 		_animate_core()

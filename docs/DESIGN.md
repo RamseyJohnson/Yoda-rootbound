@@ -27,7 +27,15 @@ Private fan project for friends and family. Not for publication.
 - The camera stays level on small jumps and keeps up with big launches and falls.
 - Air dodge: pressing jump again in the air makes him twist and dart a short way, always level and straight left or right. With no sideways input he only drifts slightly the way he is facing. His trail is faint, so it reads as a dodge and not a dash. He can't be hurt for most of it. One per airtime, separate from the core push. Inspired by the air dodge in Super Smash Bros.
 - Weapon: a stick early on, a laser sword later. It is drawn on its own layer so it can be swapped.
-- Attack (X): a single sword-like swipe with one smear line, only when standing still on the ground. Combos, specials, directions and air attacks come later.
+- Melee (X) mixes Hollow Knight's feel with Super Smash Bros' inputs. Each swing has one smear line.
+  - Ground: tapping loops a three-hit combo, and the third hit is slower and stronger. Holding X charges any of them.
+  - Flicking a direction together with X gives a strong side, up or down attack. These hit harder, can be charged, and leave him open for longer before and after.
+  - Crouch: hold down while standing still. X then does a single fast, weak, low attack.
+  - Air: eight directions. Ahead, above and below use the stick. Behind (back, up-back, down-back) are kicks.
+  - He keeps his facing in the air, so "behind" always means something.
+  - One air attack per airtime, given back when it hits something. Each one makes him float briefly.
+  - Pogo: a downward air attack that connects bounces him up and gives back his air dodge and core push too.
+  - X while running slides into the combo.
 - The weapon appears when he attacks and stays in his hand until he uses the core or talks to someone. He holds it halfway along in one hand, always his right, so left-facing and right-facing sprites differ.
 - Controls: X attacks. A jumps, and dodges in the air. B core pushes in the air. Keyboard: Space and Shift.
 - The hero is a grey placeholder called Shades for now. His final name and look are undecided.

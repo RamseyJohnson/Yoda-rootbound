@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bgp0o21vvdmgp"
-path="res://.godot/imported/attack_far.png-8d69b628e5e5db0f060fa943aff0311f.ctex"
+uid="uid://roqrliusr2a0"
+path="res://.godot/imported/side_far.png-dc5a4a1092b433e59e545aaced44f8bd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/weapons/stick/attack_far.png"
-dest_files=["res://.godot/imported/attack_far.png-8d69b628e5e5db0f060fa943aff0311f.ctex"]
+source_file="res://assets/weapons/stick/side_far.png"
+dest_files=["res://.godot/imported/side_far.png-dc5a4a1092b433e59e545aaced44f8bd.ctex"]
 
 [params]
 
