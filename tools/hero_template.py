@@ -95,15 +95,21 @@ def fk(h,th,kn): k=pol(h,th,UL); return k,pol(k,th-kn,LL)
 def fkleg(img,h,p,n):
     k,a=fk(h,p[0],p[1]); cap(img,h,k,2.3,1.8,C[n+'ul']); cap(img,k,a,1.8,1.35,C[n+'ll'])
     t=math.radians(p[2]); cap(img,(a[0]-.4,a[1]+.3),(a[0]+3*math.cos(t),a[1]+.3+3*math.sin(t)),1.2,1.0,C[n+'ft'])
-def sprint(n):
+def sprint(n,dash=False):
+    """One frame of the run. dash is core speed: a much deeper lean with his arms swept back."""
     i=Image.new("RGBA",(W,H)); near,far=LEG[n],LEG[(n+4)%8]; st=near if n<4 else far
-    drop=fk((0,0),st[0],st[1])[1][1]; h=(22.5,G-1.2-LIFT[n%4]-drop); lean=27+[2,4,1,-2][n%4]
-    sh=pol(h,180-lean,TO); hd=pol(sh,180-lean+4,5.2); sw=math.cos(2*math.pi*(n-7)/8)
-    arm(i,(sh[0]+.9,sh[1]+.6),-18+54*sw,82+4*sw,'f'); fkleg(i,(h[0]+.7,h[1]),far,'f')
+    drop=fk((0,0),st[0],st[1])[1][1]; h=(20 if dash else 22.5,G-1.2-LIFT[n%4]-drop); lean=(48 if dash else 27)+[2,4,1,-2][n%4]
+    sh=pol(h,180-lean,TO); hd=pol(sh,180-lean+(14 if dash else 4),5.2); sw=math.cos(2*math.pi*(n-7)/8)
+    mid,swing,bend=(-62,30,34) if dash else (-18,54,82)
+    arm(i,(sh[0]+.9,sh[1]+.6),mid+swing*sw,bend+4*sw,'f'); fkleg(i,(h[0]+.7,h[1]),far,'f')
     cap(i,h,sh,2.7,3.1,C['torso']); cap(i,h,h,2.7,2.7,C['pelvis']); head_(i,hd)
-    fkleg(i,(h[0]-.5,h[1]),near,'n'); arm(i,(sh[0]-.6,sh[1]+.6),-18-54*sw,82-4*sw,'n')
+    fkleg(i,(h[0]-.5,h[1]),near,'n'); arm(i,(sh[0]-.6,sh[1]+.6),mid-swing*sw,bend-4*sw,'n')
     return i
 run=[sprint(n) for n in range(8)]
+dash=[sprint(n,True) for n in range(8)]
+# skid to a halt: leaning back on his heel, then sinking towards a crouch
+skid=[pose((-3.4,9.6),-20,(-5,0,0),(10,.9,-24),(-74,20),(62,34),12),pose((-3.8,8.6),-16,(-5.5,0,0),(10.5,.7,-20),(-82,18),(70,30),10),
+ pose((-1.8,7.6),16,(-5.5,0,0),(8,.2,-8),(-30,46),(38,56),-10)]
 jump=[pose((-1,9.3),30,(-4,0,0),(4,0,0),(-58,25),(-46,25),-14),      # 1 crouch
  pose((1,17),8,(-3.5,3.6,55),(1.5,4.4,45),(120,20),(138,15),-4),    # 2 launch
  pose((0,16.4),8,(-5,3,60),(6,8.5,10),(70,55),(-35,50),-4),           # 3 rise
@@ -267,14 +273,15 @@ def figure(mirror,hip,lean,hy,sy,hd,legs,hand=None,other=None):
     f=Figure(mirror); l=math.radians(lean)
     def turn(yaw,side,ahead=0,up=0): a=math.radians(yaw); return (ahead*math.cos(a)-side*math.sin(a),-up,ahead*math.sin(a)+side*math.cos(a))
     h=(hip[0],hip[1],0); chest=add(h,(math.sin(l),-math.cos(l),0),TO-1); top=add(h,(math.sin(l),-math.cos(l),0),TO)
-    for k,s_ in (('w',1),('o',-1)):
+    for k,s_ in (('w',1),('o',-1)) if legs else ():
         n=f.key[k]; j=add(h,turn(hy,1.7*s_)); g=legs[k]
         if g[0]=='foot':
             a2=(24+g[1],G-1.2-g[2]); kn,an=ik((j[0],j[1]),a2); z=j[2]; t=math.radians(g[3])
             f.limb(j,(*kn,z+s_*.6),2.3,1.8,n+'ul'); f.limb((*kn,z+s_*.6),(*an,z+s_*.8),1.8,1.35,n+'ll'); f.limb((an[0]-.4,an[1]+.3,z+s_*.9),(an[0]+3*math.cos(t),an[1]+.3+3*math.sin(t),z+s_*.9),1.2,1.0,n+'ft')
         elif g[0]=='bend':
+            toe=90-g[3] if len(g)>3 else g[1]-g[2]+62
             def sag(d): a=math.radians(d); return turn(hy,0,math.sin(a),-math.cos(a))
-            kn=add(j,sag(g[1]),UL); an=add(kn,sag(g[1]-g[2]),LL); f.limb(j,kn,2.3,1.8,n+'ul'); f.limb(kn,an,1.8,1.35,n+'ll'); f.limb(an,add(an,sag(g[1]-g[2]+62),2.4),1.2,1.0,n+'ft')
+            kn=add(j,sag(g[1]),UL); an=add(kn,sag(g[1]-g[2]),LL); f.limb(j,kn,2.3,1.8,n+'ul'); f.limb(kn,an,1.8,1.35,n+'ll'); f.limb(an,add(an,sag(toe),2.4),1.2,1.0,n+'ft')
         else:
             kn=add(j,g[1],UL*g[2]); an=add(kn,g[1],LL*g[2]); f.limb(j,kn,2.3,1.8,n+'ul'); f.limb(kn,an,1.8,1.5,n+'ll'); f.limb(an,add(an,unit(add(g[1],(0,-.7,0))),2.6),1.5,1.1,n+'ft')
     f.limb(add(h,turn(hy,-1.3)),add(chest,turn(sy,-1.9)),2.5,2.5,'torso'); f.limb(add(h,turn(hy,1.3)),add(chest,turn(sy,1.9)),2.5,2.5,'torso')
@@ -340,6 +347,17 @@ SMEARS=dict(jab1={2:(150,-14,8),3:(58,-142,6)},jab2={2:(-158,16,8),3:(-50,140,6)
  up={2:(146,-62,11),3:(6,-164,8)},down={2:(180,-18,9),3:(20,-160,8),4:(-90,-262,5)},low={1:(64,-6,5)},
  air_f={1:(146,-14,8),2:(56,-140,6)},air_uf={1:(140,-18,8),2:(56,-142,6)},air_u={1:(116,-12,8),2:(50,-130,6)},air_d={1:(120,-12,8),2:(56,-138,6)},air_df={1:(146,-16,8),2:(56,-142,6)},
  air_ub={1:(44,146,5),2:(98,214,7),3:(170,276,4)},air_db={1:(44,146,5),2:(98,214,7),3:(170,276,4)})
+# Quick swipes at core speed. Each frame: swing angle, how far the stick runs past his arm, reach, shoulder yaw, head yaw, extra lean.
+RUNNING=dict(run_fore=(Arc((0,0),(90,38)),[(132,42,.78,58,12,-4),(8,8,1,-6,0,4),(-84,-24,1,-52,-6,6),(-126,-50,.84,-74,-10,3)]),
+ run_back=(Arc((0,2),(90,42)),[(-128,-50,.8,-72,-10,3),(-4,-8,1,0,0,4),(84,24,1,46,8,0),(128,46,.82,64,12,-4)]))
+# The running legs on their own, shared by every attack he makes on the move. Their hips stay level,
+# and the game rocks his upper body over them with STRIDE_BOB in player.gd.
+def stride_hip(n): one,two=LEG[n],LEG[(n+4)%8]; st=one if n<4 else two; return G-1.2-LIFT[n%4]-fk((0,0),st[0],st[1])[1][1]
+STRIDE_HIP=(20.6,stride_hip(1))
+def stride(n):
+    i=Image.new("RGBA",(W,H)); h=STRIDE_HIP; fkleg(i,(h[0]+.7,h[1]),LEG[(n+4)%8],'f'); cap(i,h,h,2.7,2.7,C['pelvis']); fkleg(i,(h[0]-.5,h[1]),LEG[n],'n'); return i
+legs=[stride(n) for n in range(8)]
+RUN_SMEARS=dict(run_fore={1:(148,-14,7),2:(54,-140,5.5)},run_back={1:(-150,16,7),2:(-50,140,5.5)})
 MELEE,SWINGS={},{}   # drawings, and for each frame (hand, stick direction, front, back, smear centre)
 for side in ("near","far"):
     mir=side=="far"; flip_z=lambda d:(d[0],d[1],d[2]*(-1 if mir else 1))
@@ -365,10 +383,16 @@ for side in ("near","far"):
     for x,y,lean,yaw,lw,lo in SIDE_KICK:
         img,at=figure(mir,(x,y),lean,yaw,yaw*.9,min(yaw,30)*.5,dict(w=lw,o=lo),(vec(14,-24),.76),(vec(30,-10),.62)); rows.append((img,at,flip_z(vec(8,18)),11,9,(x,y)))
     store('air_b',rows)
+    for name,(arc,swing) in RUNNING.items():   # upper body only: his legs are a separate layer, drawn below
+        rows=[]
+        for phi,lag,reach,sy,hd,more in swing:
+            hip,lean,d=STRIDE_HIP,41+more,arc.at(phi); img,at=figure(mir,hip,lean,sy*.25,sy,hd,None,(d,reach),counter(d))
+            rows.append((img,at,flip_z(arc.at(phi+lag)),18,4,(hip[0]+math.sin(math.radians(lean))*7.5,hip[1]-math.cos(math.radians(lean))*7.5)))
+        store(name,rows)
     store('crouch',[(*figure(mir,(24,G-1.2-(5.6-o)*K),45,0,4,0,dict(w=('foot',-4.7,0,0),o=('foot',5,0,0)),FRONT_REST,(unit((.7,.6,-.1)),.8)),flip_z(vec(0,14)),10.5,10.5,(24,30)) for o in (0,.7)])
 import os
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","assets","hero")
-for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=corejump,somersault=somersault,fall=fall,airtwist=airtwist,corepush=corepush,corefly=corefly).items():
+for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=corejump,somersault=somersault,fall=fall,airtwist=airtwist,corepush=corepush,corefly=corefly,dash=dash,skid=skid,run_legs=legs).items():
     strip=Image.new("RGBA",(W*len(frames),H))
     for n,f in enumerate(frames): strip.paste(f,(W*n,0))
     strip.save(os.path.join(OUT,name+".png"))
@@ -405,8 +429,8 @@ def swoosh(layers,path,centre,radius,a0,a1,thick,mirror,floor=None):
             last=now
         for k in (0,1):
             if quads[k]: solid_quads(layers[k],quads[k],colour)
-HOLD=dict(idle=(24,0),run=(12,.3),jump=(42,.22),runjump=(18,.22),fall=(38,0),airtwist=(74,0))   # stick angle, and how much it follows his forearm
-SETS=dict(idle=idle,run=run,jump=jump,runjump=runjump,fall=fall,airtwist=airtwist)
+HOLD=dict(idle=(24,0),run=(12,.3),dash=(16,.15),skid=(150,0),jump=(42,.22),runjump=(18,.22),fall=(38,0),airtwist=(74,0))   # stick angle, and how much it follows his forearm
+SETS=dict(idle=idle,run=run,dash=dash,skid=skid,jump=jump,runjump=runjump,fall=fall,airtwist=airtwist)
 WOUT=os.path.join(OUT,"..","weapons","stick"); os.makedirs(WOUT,exist_ok=True)
 def weapon_sheet(name,side,count,draw):
     """draw(layers, n) paints frame n, where layers[0] is in front of his body and layers[1] behind it."""
@@ -436,8 +460,8 @@ for (name,side),frames in MELEE.items():
     for n,f in enumerate(frames): strip.paste(f,(W*n,0))
     strip.save(os.path.join(MOUT,f"{name}_{side}.png"))
     def swung(layers,n):
-        hand,d,front,back,centre=SWINGS[name,side][n]; sm=SMEARS.get(name,{}).get(n)
-        floor=AY-.6 if name in GROUND else None
-        if sm: swoosh(layers,(GROUND.get(name) or AIR.get(name) or KICKS.get(name))[0],centre,REACH.get(name,28),*sm,side=="far",floor)
+        hand,d,front,back,centre=SWINGS[name,side][n]; sm=RUN_SMEARS[name].get(n) if name in RUNNING else SMEARS.get(name,{}).get(n)
+        floor=AY-.6 if name in GROUND or name in RUNNING else None
+        if sm: swoosh(layers,(GROUND.get(name) or AIR.get(name) or KICKS.get(name) or RUNNING.get(name))[0],centre,REACH.get(name,28),*sm,side=="far",floor)
         stick3(layers,hand,d,front,back,C['nfa'] if side=="near" else C['ffa'],floor)
     weapon_sheet(name,side,len(frames),swung)

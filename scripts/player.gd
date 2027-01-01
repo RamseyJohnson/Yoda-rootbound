@@ -58,6 +58,12 @@ extends CharacterBody2D
 ## Length of the somersault that ends the launch. It is only visual, so he can steer throughout.
 @export var somersault_time := 0.3
 
+@export_group("Skid")
+## How quickly he slows when he presses down at core speed.
+@export var skid_friction := 430.0
+## He must be going at least this much faster than a normal run to skid.
+@export var skid_speed_share := 1.1
+
 @export_group("Air dodge")
 @export var dodge_distance := 54.0
 ## Used instead when no sideways direction is held.
@@ -84,6 +90,11 @@ const AIM_DEADZONE := 0.35
 const PEAK_SPEED := 45.0
 ## How long he holds the push pose after an open-air push.
 const PUSH_HOLD := 0.14
+## How far his upper body dips (1) or rises (-1) over his legs on each frame of the stride.
+const STRIDE_BOB := [0, 1, 0, -1, 0, 1, 0, -1]
+const STRIDE_RATE := 18.0
+const TRAIL_COLOR := Color(1.0, 0.76, 0.34, 0.9)
+const DUST_COLOR := Color(0.8, 0.86, 0.8, 0.85)
 const TWIST_FRAMES := 6
 const GHOST_INTERVAL := 0.09
 const SOMERSAULT_FRAMES := 6
@@ -107,6 +118,11 @@ var core_pushed_off := false
 var armed := false
 ## Holding down while standing still.
 var crouching := false
+## Sliding to a halt after pressing down at core speed. Moves that start from a skid can check this.
+var skidding := false
+var _down_held := false
+var _stride := 0.0
+var _speck_timer := 0.0
 var _push_hold := 0.0
 var _core_speed := 0.0
 var _push_point := Vector2.ZERO
@@ -126,13 +142,14 @@ var _land_time := 0.0
 @onready var weapon: Node2D = $Weapon
 @onready var melee: Node = $Melee
 @onready var core_speed: Node = $CoreSpeed
-@onready var core_sparks: CPUParticles2D = $CoreSparks
+@onready var specks: Specks = $Specks
+@onready var legs: Sprite2D = $Legs
 @onready var _body_shape: CollisionShape2D = $Collision
 
 
 func _ready() -> void:
 	_body_shape.shape = _body_shape.shape.duplicate()
-	_add_melee_sprites()
+	_add_sprites()
 
 
 func _physics_process(delta: float) -> void:
@@ -145,10 +162,11 @@ func _physics_process(delta: float) -> void:
 	_core_buffer = jump_buffer if Input.is_action_just_pressed(&"core") else maxf(_core_buffer - delta, 0.0)
 
 	melee.tick(direction, was_on_floor, delta)
+	_skid(was_on_floor)
 	_crouch(direction, was_on_floor)
 
 	var free: bool = not melee.roots_him() and _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH
-	core_speed.tick(free and direction != 0.0 and not is_on_wall(), delta)
+	core_speed.tick(free and direction != 0.0 and not skidding and not is_on_wall(), delta)
 
 	if melee.roots_him():
 		velocity.x = move_toward(velocity.x, 0.0, friction * 0.5 * delta)
@@ -194,14 +212,16 @@ func _physics_process(delta: float) -> void:
 	_hurt = maxf(_hurt - delta, 0.0)
 	_push_hold = maxf(_push_hold - delta, 0.0)
 	_animate(direction)
-	core_sparks.emitting = core_speed.active
-	core_sparks.direction.x = -signf(velocity.x)
+	_leave_specks(delta)
 	weapon.follow(sprite, armed, _weapon_tint())
 
 
 func _move(direction: float, on_floor: bool, delta: float) -> void:
 	# In the air he keeps facing the same way, so attacks can go behind him.
-	if direction != 0.0 and on_floor:
+	if skidding:
+		velocity.x = move_toward(velocity.x, 0.0, skid_friction * delta)
+		return
+	if direction != 0.0 and on_floor and not melee.active:
 		facing = int(direction)
 	var rate := air_acceleration
 	if on_floor:
@@ -269,7 +289,7 @@ func put_weapon_away() -> void:
 
 
 func can_attack() -> bool:
-	return _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH
+	return not skidding and _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH
 
 
 func wants_to_jump() -> bool:
@@ -295,32 +315,65 @@ func pogo(speed: float) -> void:
 		_air_animation = &"jump"
 
 
+## Pressing down at core speed starts a skid, which carries on until he stops, jumps or leaves the floor.
+func _skid(on_floor: bool) -> void:
+	var down := Input.get_axis(&"aim_up", &"aim_down") > 0.72
+	var pressed := down and not _down_held
+	_down_held = down
+	if skidding:
+		skidding = on_floor and absf(velocity.x) >= STILL_SPEED and not is_on_wall() and not wants_to_jump()
+	elif pressed and on_floor and absf(velocity.x) > run_speed * skid_speed_share and not melee.roots_him():
+		skidding = true
+		facing = int(signf(velocity.x))
+		melee.cancel()
+
+
 func _crouch(direction: float, on_floor: bool) -> void:
 	var low_attack: bool = melee.active and melee.attack == &"low"
 	var holding := Input.get_axis(&"aim_up", &"aim_down") > 0.7 and absf(Input.get_axis(&"move_left", &"move_right")) < 0.4
-	crouching = on_floor and (low_attack or (holding and not melee.active and absf(velocity.x) < STILL_SPEED and core == Core.READY))
-	var height := 17.0 if crouching else 26.0
+	crouching = on_floor and (low_attack or (holding and not melee.active and absf(velocity.x) < STILL_SPEED and core == Core.READY and not skidding))
+	var height := 17.0 if crouching or skidding else 26.0
 	var shape: RectangleShape2D = _body_shape.shape
 	if shape.size.y != height:
 		shape.size.y = height
 		_body_shape.position.y = -height / 2.0
 
 
-## Turns the melee sheets into animations called <attack>_near and <attack>_far.
-func _add_melee_sprites() -> void:
-	var frames := sprite.sprite_frames
+## Turns sheets into animations. Attacks become <attack>_near and <attack>_far.
+func _add_sprites() -> void:
+	var sheets := {&"dash": "dash", &"skid": "skid"}
 	for attack: StringName in melee.ATTACKS.keys() + [&"crouch"]:
 		for side: String in ["near", "far"]:
 			var animation := StringName("%s_%s" % [attack, side])
-			if frames.has_animation(animation):
-				continue
-			var sheet: Texture2D = load("res://assets/hero/melee/%s.png" % animation)
-			frames.add_animation(animation)
-			for i in sheet.get_width() / 48:
-				var cell := AtlasTexture.new()
-				cell.atlas = sheet
-				cell.region = Rect2(i * 48, 0, 48, 48)
-				frames.add_frame(animation, cell)
+			sheets[animation] = "melee/%s" % animation
+	var frames := sprite.sprite_frames
+	for animation: StringName in sheets:
+		if frames.has_animation(animation):
+			continue
+		var sheet: Texture2D = load("res://assets/hero/%s.png" % sheets[animation])
+		frames.add_animation(animation)
+		for i in sheet.get_width() / 48:
+			var cell := AtlasTexture.new()
+			cell.atlas = sheet
+			cell.region = Rect2(i * 48, 0, 48, 48)
+			frames.add_frame(animation, cell)
+
+
+## Core speed's trail, and dust from his heel while he skids.
+func _leave_specks(delta: float) -> void:
+	_speck_timer -= delta
+	if _speck_timer > 0.0:
+		return
+	var back := -signf(velocity.x)
+	if core_speed.active:
+		_speck_timer = 0.02
+		# Most start low, near his feet.
+		var height := randf() * randf() * 18.0
+		specks.add(global_position + Vector2(back * 4.0, -2.0 - height), Vector2(back * randf_range(5.0, 30.0), 0.0), TRAIL_COLOR, 0.55, height, 2.0 if height < 9.0 else 1.0)
+	elif skidding:
+		_speck_timer = 0.02
+		for i in 2:
+			specks.add(global_position + Vector2(-back * randf_range(6.0, 12.0), -3.0), Vector2(-back * randf_range(20.0, 110.0), randf_range(-80.0, -15.0)), DUST_COLOR, 0.55, 0.0, 3.0 if i == 0 else 2.0)
 
 
 ## Charged swings glow.
@@ -493,7 +546,8 @@ func _core_step(delta: float) -> void:
 
 func _animate(direction: float) -> void:
 	sprite.modulate = Color.WHITE
-	sprite.position.x = 0.0
+	sprite.position = Vector2.ZERO
+	legs.visible = false
 	if _hurt > 0.0:
 		sprite.modulate = Color(1.0, 0.4, 0.4)
 	elif is_invulnerable():
@@ -503,6 +557,21 @@ func _animate(direction: float) -> void:
 		_show(&"airtwist", mini(int((1.0 - _dodge / dodge_time) * TWIST_FRAMES), TWIST_FRAMES - 1))
 		return
 	var side := "far" if facing < 0 else "near"
+	_stride = fmod(_stride + STRIDE_RATE * clampf(absf(velocity.x) / run_speed, 0.45, 1.5) * get_physics_process_delta_time(), 8.0)
+	if melee.active and melee.on_the_move():
+		# His legs keep running on their own layer while his upper body swings.
+		sprite.flip_h = facing < 0
+		_show(StringName("%s_%s" % [melee.attack, side]), melee.frame)
+		sprite.position.y = STRIDE_BOB[int(_stride)]
+		legs.visible = true
+		legs.frame = int(_stride)
+		legs.flip_h = facing < 0
+		return
+	if skidding:
+		sprite.flip_h = facing < 0
+		var left := absf(velocity.x) / run_speed
+		_show(&"skid", 2 if left < 0.35 else int(left < 0.95))
+		return
 	if melee.active:
 		sprite.flip_h = facing < 0
 		_show(StringName("%s_%s" % [melee.attack, side]), melee.frame)
@@ -534,11 +603,11 @@ func _animate(direction: float) -> void:
 		# Frame 5 lands, frame 6 recovers. Skipped if his input no longer fits.
 		_show(&"runjump" if travelling else &"jump", 5 if _land_time > LAND_FRAME_TIME else 6)
 	elif absf(velocity.x) > 12.0 and not is_on_wall():
-		if sprite.animation != &"run" or not sprite.is_playing():
-			var from_leap := sprite.animation == &"runjump"
-			sprite.play(&"run")
-			sprite.frame = 7 if from_leap else 0
-		sprite.speed_scale = clampf(absf(velocity.x) / run_speed, 0.45, 1.5)
+		if sprite.animation == &"runjump":
+			_stride = 7.0
+		elif sprite.animation == &"idle":
+			_stride = 0.0
+		_show(&"dash" if core_speed.active and absf(velocity.x) > run_speed * 1.05 else &"run", int(_stride))
 	else:
 		sprite.speed_scale = 1.0
 		if sprite.animation != &"idle" or not sprite.is_playing():
