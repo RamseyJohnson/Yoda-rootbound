@@ -12,7 +12,7 @@ const FALL_LIMIT := 260.0
 func _ready() -> void:
 	var camera: Camera2D = player.get_node("Camera")
 	camera.limit_left = -40
-	camera.limit_right = 2030
+	camera.limit_right = 2640
 	camera.limit_bottom = 120
 
 

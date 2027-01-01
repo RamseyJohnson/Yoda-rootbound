@@ -107,9 +107,6 @@ def sprint(n,dash=False):
     return i
 run=[sprint(n) for n in range(8)]
 dash=[sprint(n,True) for n in range(8)]
-# skid to a halt: leaning back on his heel, then sinking towards a crouch
-skid=[pose((-3.4,9.6),-20,(-5,0,0),(10,.9,-24),(-74,20),(62,34),12),pose((-3.8,8.6),-16,(-5.5,0,0),(10.5,.7,-20),(-82,18),(70,30),10),
- pose((-1.8,7.6),16,(-5.5,0,0),(8,.2,-8),(-30,46),(38,56),-10)]
 jump=[pose((-1,9.3),30,(-4,0,0),(4,0,0),(-58,25),(-46,25),-14),      # 1 crouch
  pose((1,17),8,(-3.5,3.6,55),(1.5,4.4,45),(120,20),(138,15),-4),    # 2 launch
  pose((0,16.4),8,(-5,3,60),(6,8.5,10),(70,55),(-35,50),-4),           # 3 rise
@@ -358,6 +355,8 @@ def stride(n):
     i=Image.new("RGBA",(W,H)); h=STRIDE_HIP; fkleg(i,(h[0]+.7,h[1]),LEG[(n+4)%8],'f'); cap(i,h,h,2.7,2.7,C['pelvis']); fkleg(i,(h[0]-.5,h[1]),LEG[n],'n'); return i
 legs=[stride(n) for n in range(8)]
 RUN_SMEARS=dict(run_fore={1:(148,-14,7),2:(54,-140,5.5)},run_back={1:(-150,16,7),2:(-50,140,5.5)})
+# Each frame: hip x and height, lean, shoulder yaw, folded leg, front leg, planted hand, trailing arm, stick.
+SKID=[(16,5,47,36,(64,130,168),(0,-22),(0,-74),(158,16),(174,0)),(15.5,4.8,49,46,(70,134,172),(0,-21),(0,-76),(154,24),(176,-4)),(16.5,4.8,49,40,(66,134,172),(0,-21),(0,-76),(158,18),(176,-4))]
 MELEE,SWINGS={},{}   # drawings, and for each frame (hand, stick direction, front, back, smear centre)
 for side in ("near","far"):
     mir=side=="far"; flip_z=lambda d:(d[0],d[1],d[2]*(-1 if mir else 1))
@@ -389,10 +388,15 @@ for side in ("near","far"):
             hip,lean,d=STRIDE_HIP,41+more,arc.at(phi); img,at=figure(mir,hip,lean,sy*.25,sy,hd,None,(d,reach),counter(d))
             rows.append((img,at,flip_z(arc.at(phi+lag)),18,4,(hip[0]+math.sin(math.radians(lean))*7.5,hip[1]-math.cos(math.radians(lean))*7.5)))
         store(name,rows)
+    # Skid: one knee folded under him, front leg stretched ahead, left hand on the floor, right arm trailing with the weapon.
+    rows=[]
+    for x,y,lean,yaw,knee,front_leg,plant,back_arm,stickd in SKID:
+        img,at=figure(mir,(x,G-1.2-y),lean,yaw*.4,yaw,6,dict(w=('bend',*knee),o=('kick',vec(*front_leg),1.42)),(vec(*back_arm),.93),(vec(*plant),1)); rows.append((img,at,flip_z(vec(*stickd)),11,9,(x,30)))
+    store('skid',rows)
     store('crouch',[(*figure(mir,(24,G-1.2-(5.6-o)*K),45,0,4,0,dict(w=('foot',-4.7,0,0),o=('foot',5,0,0)),FRONT_REST,(unit((.7,.6,-.1)),.8)),flip_z(vec(0,14)),10.5,10.5,(24,30)) for o in (0,.7)])
 import os
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","assets","hero")
-for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=corejump,somersault=somersault,fall=fall,airtwist=airtwist,corepush=corepush,corefly=corefly,dash=dash,skid=skid,run_legs=legs).items():
+for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=corejump,somersault=somersault,fall=fall,airtwist=airtwist,corepush=corepush,corefly=corefly,dash=dash,run_legs=legs).items():
     strip=Image.new("RGBA",(W*len(frames),H))
     for n,f in enumerate(frames): strip.paste(f,(W*n,0))
     strip.save(os.path.join(OUT,name+".png"))
@@ -429,8 +433,8 @@ def swoosh(layers,path,centre,radius,a0,a1,thick,mirror,floor=None):
             last=now
         for k in (0,1):
             if quads[k]: solid_quads(layers[k],quads[k],colour)
-HOLD=dict(idle=(24,0),run=(12,.3),dash=(16,.15),skid=(150,0),jump=(42,.22),runjump=(18,.22),fall=(38,0),airtwist=(74,0))   # stick angle, and how much it follows his forearm
-SETS=dict(idle=idle,run=run,dash=dash,skid=skid,jump=jump,runjump=runjump,fall=fall,airtwist=airtwist)
+HOLD=dict(idle=(24,0),run=(12,.3),dash=(16,.15),jump=(42,.22),runjump=(18,.22),fall=(38,0),airtwist=(74,0))   # stick angle, and how much it follows his forearm
+SETS=dict(idle=idle,run=run,dash=dash,jump=jump,runjump=runjump,fall=fall,airtwist=airtwist)
 WOUT=os.path.join(OUT,"..","weapons","stick"); os.makedirs(WOUT,exist_ok=True)
 def weapon_sheet(name,side,count,draw):
     """draw(layers, n) paints frame n, where layers[0] is in front of his body and layers[1] behind it."""

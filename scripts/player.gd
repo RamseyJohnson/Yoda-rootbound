@@ -63,6 +63,8 @@ extends CharacterBody2D
 @export var skid_friction := 430.0
 ## He must be going at least this much faster than a normal run to skid.
 @export var skid_speed_share := 1.1
+## Under a low ceiling he keeps sliding at least this fast, so he always comes out the other side.
+@export var low_gap_speed := 110.0
 
 @export_group("Air dodge")
 @export var dodge_distance := 54.0
@@ -95,6 +97,9 @@ const STRIDE_BOB := [0, 1, 0, -1, 0, 1, 0, -1]
 const STRIDE_RATE := 18.0
 const TRAIL_COLOR := Color(1.0, 0.76, 0.34, 0.9)
 const DUST_COLOR := Color(0.8, 0.86, 0.8, 0.85)
+## How tall he is standing, and crouching or skidding.
+const FULL_HEIGHT := 26.0
+const LOW_HEIGHT := 17.0
 const TWIST_FRAMES := 6
 const GHOST_INTERVAL := 0.09
 const SOMERSAULT_FRAMES := 6
@@ -120,6 +125,8 @@ var armed := false
 var crouching := false
 ## Sliding to a halt after pressing down at core speed. Moves that start from a skid can check this.
 var skidding := false
+## Ducked under something too low to stand up in.
+var cramped := false
 var _down_held := false
 var _stride := 0.0
 var _speck_timer := 0.0
@@ -162,7 +169,8 @@ func _physics_process(delta: float) -> void:
 	_core_buffer = jump_buffer if Input.is_action_just_pressed(&"core") else maxf(_core_buffer - delta, 0.0)
 
 	melee.tick(direction, was_on_floor, delta)
-	_skid(was_on_floor)
+	cramped = _is_low() and test_move(global_transform, Vector2(0.0, LOW_HEIGHT - FULL_HEIGHT))
+	_skid(direction, was_on_floor)
 	_crouch(direction, was_on_floor)
 
 	var free: bool = not melee.roots_him() and _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH
@@ -178,7 +186,9 @@ func _physics_process(delta: float) -> void:
 		_move(direction, was_on_floor, delta)
 		if not was_on_floor:
 			_fall(delta * melee.gravity_share())
-		if _buffer > 0.0 and _coyote > 0.0:
+		if cramped:
+			pass
+		elif _buffer > 0.0 and _coyote > 0.0:
 			_jump(direction)
 		elif not melee.can_cancel():
 			pass
@@ -219,7 +229,11 @@ func _physics_process(delta: float) -> void:
 func _move(direction: float, on_floor: bool, delta: float) -> void:
 	# In the air he keeps facing the same way, so attacks can go behind him.
 	if skidding:
-		velocity.x = move_toward(velocity.x, 0.0, skid_friction * delta)
+		var slowest := facing * low_gap_speed if cramped else 0.0
+		if not cramped or absf(velocity.x) > low_gap_speed:
+			velocity.x = move_toward(velocity.x, slowest, skid_friction * delta)
+		else:
+			velocity.x = slowest
 		return
 	if direction != 0.0 and on_floor and not melee.active:
 		facing = int(direction)
@@ -315,13 +329,22 @@ func pogo(speed: float) -> void:
 		_air_animation = &"jump"
 
 
+func _is_low() -> bool:
+	return (_body_shape.shape as RectangleShape2D).size.y < FULL_HEIGHT
+
+
 ## Pressing down at core speed starts a skid, which carries on until he stops, jumps or leaves the floor.
-func _skid(on_floor: bool) -> void:
+## If he ends up still under a low ceiling, pressing a direction slides him out.
+func _skid(direction: float, on_floor: bool) -> void:
 	var down := Input.get_axis(&"aim_up", &"aim_down") > 0.72
 	var pressed := down and not _down_held
 	_down_held = down
 	if skidding:
-		skidding = on_floor and absf(velocity.x) >= STILL_SPEED and not is_on_wall() and not wants_to_jump()
+		skidding = on_floor and absf(velocity.x) >= STILL_SPEED and not is_on_wall() and (cramped or not wants_to_jump())
+	elif cramped and on_floor and direction != 0.0 and not melee.active and not test_move(global_transform, Vector2(direction * 2.0, 0.0)):
+		skidding = true
+		facing = int(direction)
+		velocity.x = direction * low_gap_speed
 	elif pressed and on_floor and absf(velocity.x) > run_speed * skid_speed_share and not melee.roots_him():
 		skidding = true
 		facing = int(signf(velocity.x))
@@ -331,8 +354,8 @@ func _skid(on_floor: bool) -> void:
 func _crouch(direction: float, on_floor: bool) -> void:
 	var low_attack: bool = melee.active and melee.attack == &"low"
 	var holding := Input.get_axis(&"aim_up", &"aim_down") > 0.7 and absf(Input.get_axis(&"move_left", &"move_right")) < 0.4
-	crouching = on_floor and (low_attack or (holding and not melee.active and absf(velocity.x) < STILL_SPEED and core == Core.READY and not skidding))
-	var height := 17.0 if crouching or skidding else 26.0
+	crouching = on_floor and not skidding and (low_attack or cramped or (holding and not melee.active and absf(velocity.x) < STILL_SPEED and core == Core.READY))
+	var height := LOW_HEIGHT if crouching or skidding or cramped else FULL_HEIGHT
 	var shape: RectangleShape2D = _body_shape.shape
 	if shape.size.y != height:
 		shape.size.y = height
@@ -341,8 +364,8 @@ func _crouch(direction: float, on_floor: bool) -> void:
 
 ## Turns sheets into animations. Attacks become <attack>_near and <attack>_far.
 func _add_sprites() -> void:
-	var sheets := {&"dash": "dash", &"skid": "skid"}
-	for attack: StringName in melee.ATTACKS.keys() + [&"crouch"]:
+	var sheets := {&"dash": "dash"}
+	for attack: StringName in melee.ATTACKS.keys() + [&"crouch", &"skid"]:
 		for side: String in ["near", "far"]:
 			var animation := StringName("%s_%s" % [attack, side])
 			sheets[animation] = "melee/%s" % animation
@@ -373,7 +396,7 @@ func _leave_specks(delta: float) -> void:
 	elif skidding:
 		_speck_timer = 0.02
 		for i in 2:
-			specks.add(global_position + Vector2(-back * randf_range(6.0, 12.0), -3.0), Vector2(-back * randf_range(20.0, 110.0), randf_range(-80.0, -15.0)), DUST_COLOR, 0.55, 0.0, 3.0 if i == 0 else 2.0)
+			specks.add(global_position + Vector2(-back * randf_range(8.0, 14.0), -3.0), Vector2(-back * randf_range(20.0, 110.0), randf_range(-80.0, -15.0)), DUST_COLOR, 0.55, 0.0, 3.0 if i == 0 else 2.0)
 
 
 ## Charged swings glow.
@@ -570,7 +593,7 @@ func _animate(direction: float) -> void:
 	if skidding:
 		sprite.flip_h = facing < 0
 		var left := absf(velocity.x) / run_speed
-		_show(&"skid", 2 if left < 0.35 else int(left < 0.95))
+		_show(StringName("skid_%s" % side), 2 if left < 0.35 else int(left < 1.35))
 		return
 	if melee.active:
 		sprite.flip_h = facing < 0

@@ -415,7 +415,7 @@ func _run() -> void:
 	Input.action_press("aim_down")
 	await steps(2)
 	var slid_from := player.position.x
-	check("down at core speed starts a skid", player.skidding and player.sprite.animation == &"skid" and not boost.active)
+	check("down at core speed starts a skid", player.skidding and player.sprite.animation == &"skid_near" and not boost.active)
 	var slide := 0
 	while player.skidding and slide < 120:
 		await physics_frame
@@ -426,6 +426,55 @@ func _run() -> void:
 	Input.action_release("core_speed")
 	await steps(60)
 	check("the trail fades away", player.specks.count() == 0)
+
+	# Low gaps.
+	var body: RectangleShape2D = player.get_node("Collision").shape
+	await place(2120)
+	Input.action_press("move_right")
+	await steps(90)
+	check("he cannot run through a low gap", player.position.x < 2230.0, "%.0f" % player.position.x)
+	Input.action_release("move_right")
+	for gap in [["wall", 2060.0, 2200.0, 2254.0], ["tunnel", 2262.0, 2372.0, 2510.0]]:
+		await place(gap[1])
+		boost.refill()
+		Input.action_press("core_speed")
+		Input.action_press("move_right")
+		while player.position.x < gap[2]:
+			await physics_frame
+		Input.action_press("aim_down")
+		await steps(2)
+		Input.action_release("aim_down")
+		Input.action_release("move_right")
+		Input.action_release("core_speed")
+		var tallest := 0.0
+		for i in 200:
+			await physics_frame
+			if player.cramped:
+				tallest = maxf(tallest, body.size.y)
+			if i == 10:
+				Input.action_press("jump")
+			elif i == 12:
+				Input.action_release("jump")
+			if not player.skidding:
+				break
+		await steps(10)
+		check("he skids right through the low %s" % gap[0], player.position.x > gap[3] and tallest == 17.0 and body.size.y == 26.0 and player.is_on_floor(), "stopped at %.0f, %.0f past it" % [player.position.x, player.position.x - gap[3]])
+	# Put down in the middle of the tunnel, he stays low and can slide out either way.
+	for way in ["move_left", "move_right"]:
+		await place(2300)
+		Input.action_press("aim_down")
+		await steps(4)
+		player.position.x = 2455.0
+		await steps(2)
+		Input.action_release("aim_down")
+		await steps(10)
+		var stuck_low: bool = player.cramped and player.crouching and body.size.y == 17.0
+		Input.action_press(way)
+		await steps(3)
+		Input.action_release(way)
+		await steps(90)
+		check("caught in the tunnel, %s slides him out" % way, stuck_low and not player.cramped and body.size.y == 26.0, "%.0f" % player.position.x)
+
 	await place(1400)
 	Input.action_press("move_right")
 	await steps(30)
