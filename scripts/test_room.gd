@@ -19,6 +19,7 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	if Input.is_action_just_pressed(&"restart"):
 		respawn(_spawn)
+		player.core_speed.refill()
 		for thing in $Pushables.get_children():
 			if not thing.has_method(&"reset"):
 				continue

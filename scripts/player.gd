@@ -125,6 +125,8 @@ var _land_time := 0.0
 @onready var sprite: AnimatedSprite2D = $Sprite
 @onready var weapon: Node2D = $Weapon
 @onready var melee: Node = $Melee
+@onready var core_speed: Node = $CoreSpeed
+@onready var core_sparks: CPUParticles2D = $CoreSparks
 @onready var _body_shape: CollisionShape2D = $Collision
 
 
@@ -144,6 +146,9 @@ func _physics_process(delta: float) -> void:
 
 	melee.tick(direction, was_on_floor, delta)
 	_crouch(direction, was_on_floor)
+
+	var free: bool = not melee.roots_him() and _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH
+	core_speed.tick(free and direction != 0.0 and not is_on_wall(), delta)
 
 	if melee.roots_him():
 		velocity.x = move_toward(velocity.x, 0.0, friction * 0.5 * delta)
@@ -189,6 +194,8 @@ func _physics_process(delta: float) -> void:
 	_hurt = maxf(_hurt - delta, 0.0)
 	_push_hold = maxf(_push_hold - delta, 0.0)
 	_animate(direction)
+	core_sparks.emitting = core_speed.active
+	core_sparks.direction.x = -signf(velocity.x)
 	weapon.follow(sprite, armed, _weapon_tint())
 
 
@@ -205,11 +212,12 @@ func _move(direction: float, on_floor: bool, delta: float) -> void:
 		else:
 			rate = acceleration
 	# Keep the running jump boost while he holds forward in the air.
-	if not on_floor and velocity.x * direction > run_speed:
-		if core == Core.FREEFALL:
-			velocity.x = move_toward(velocity.x, direction * run_speed, core_drag * delta)
+	var top_speed: float = run_speed * core_speed.multiplier()
+	if not on_floor and velocity.x * direction > top_speed:
+		if core == Core.FREEFALL or velocity.x * direction > run_speed + running_jump_boost:
+			velocity.x = move_toward(velocity.x, direction * top_speed, core_drag * delta)
 		return
-	velocity.x = move_toward(velocity.x, direction * run_speed, rate * delta)
+	velocity.x = move_toward(velocity.x, direction * top_speed, rate * delta)
 
 
 func _gravity() -> float:
@@ -530,7 +538,7 @@ func _animate(direction: float) -> void:
 			var from_leap := sprite.animation == &"runjump"
 			sprite.play(&"run")
 			sprite.frame = 7 if from_leap else 0
-		sprite.speed_scale = clampf(absf(velocity.x) / run_speed, 0.45, 1.2)
+		sprite.speed_scale = clampf(absf(velocity.x) / run_speed, 0.45, 1.5)
 	else:
 		sprite.speed_scale = 1.0
 		if sprite.animation != &"idle" or not sprite.is_playing():
