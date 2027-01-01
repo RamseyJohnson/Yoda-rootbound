@@ -28,7 +28,9 @@ signal died
 ## How long it pants afterwards.
 @export var tired_time := 0.6
 @export_group("Being hit")
-## How easily it is knocked about. Lower is heavier.
+## How long a hit stuns it. It can't move or attack meanwhile.
+@export var stun_time := 0.34
+## How easily the core knocks it about. Lower is heavier. His weapon only stuns it.
 @export var knock_share := 1.0
 ## Hits in quick succession before it springs away.
 @export var patience := 3
@@ -169,7 +171,7 @@ func _physics_process(delta: float) -> void:
 		State.STAGGER:
 			if is_on_floor():
 				_slow(500.0, delta)
-			if _time > 0.24 and is_on_floor():
+			if _time > stun_time and is_on_floor():
 				_recover()
 		State.HELD:
 			var wanted := ((_goal + Vector2(0, sin(_time * 3.0) * 2.0) - global_position) * 8.0).limit_length(200.0)
@@ -298,14 +300,15 @@ func _slow(rate: float, delta: float) -> void:
 # --- What happens to it
 
 func struck(direction: Vector2, power: float) -> void:
-	_lose(power, direction * (100.0 + 42.0 * power) + Vector2(0, -60.0 - 14.0 * power))
+	_lose(power, Vector2.ZERO, direction)
 
 
 func core_hurt(power: float, direction: Vector2) -> void:
-	_lose(power, direction * (90.0 + 30.0 * power) + Vector2(0, -60.0))
+	_lose(power, direction * (90.0 + 30.0 * power) + Vector2(0, -60.0), direction)
 
 
-func _lose(power: float, knock: Vector2) -> void:
+## `knock` throws it. Zero stops it where it is. `spray` is the way the specks fly.
+func _lose(power: float, knock: Vector2, spray: Vector2) -> void:
 	if state == State.DEAD:
 		return
 	health -= power
@@ -314,14 +317,17 @@ func _lose(power: float, knock: Vector2) -> void:
 	_calm = 1.4
 	HitNumber.pop(self, power, 26.0)
 	for i in 6:
-		_specks.add(global_position + Vector2(0, -9), (knock.normalized() + Vector2.from_angle(randf() * TAU) * 0.7) * randf_range(30, 110), BLOOD, 0.4, 0.0, 2.0)
-	if state != State.HELD:
+		_specks.add(global_position + Vector2(0, -9), (spray + Vector2.from_angle(randf() * TAU) * 0.7) * randf_range(30, 110), BLOOD, 0.4, 0.0, 2.0)
+	if knock != Vector2.ZERO and state != State.HELD:
 		velocity = knock * knock_share
 	if is_instance_valid(_player):
 		facing = int(signf(_player.global_position.x - global_position.x + 0.01))
 	if health <= 0.0:
 		_die()
-	elif state != State.HELD and state != State.THROWN:
+	elif state != State.HELD and state != State.THROWN and state != State.SPRING and _hits <= patience:
+		# Past its patience, more hits still hurt but no longer hold it there.
+		if knock == Vector2.ZERO:
+			velocity = Vector2(0.0, maxf(velocity.y, 0.0))
 		_go(State.STAGGER)
 
 
@@ -371,7 +377,7 @@ func _crash(speed: Vector2) -> void:
 		if into > CRASH_SPEED and not _crashed:
 			_crashed = true
 			_dust(8)
-			_lose(clampf(roundf(into / 90.0), 1.0, 6.0), hit.get_normal() * into * 0.35 + Vector2(0, -60.0))
+			_lose(clampf(roundf(into / 90.0), 1.0, 6.0), hit.get_normal() * into * 0.35 + Vector2(0, -60.0), hit.get_normal())
 			return
 
 
@@ -441,7 +447,8 @@ func _show(delta: float) -> void:
 			frame = 0 if not is_on_floor() and _time < 0.5 else clampi(int(_time / 0.13), 0, 3)
 	var texture: Texture2D = _textures[sheet]
 	# It shivers as it gathers itself to pounce.
-	var shiver := float(int(_time * 40.0) % 2) if state == State.WINDUP and not _biting and _time > 0.15 else 0.0
+	# It trembles on the spot while it is stunned, too.
+	var shiver := float(int(_time * 40.0) % 2) if (state == State.WINDUP and not _biting and _time > 0.15) or state == State.STAGGER else 0.0
 	for sprite: Sprite2D in _edges + [_sprite]:
 		sprite.texture = texture
 		sprite.hframes = texture.get_width() / 48

@@ -89,7 +89,7 @@ var _air: CoreWarble
 
 
 func _ready() -> void:
-	_air = CoreWarble.around(player, 34.0, self)
+	_air = CoreWarble.around(player, 62.0, self)
 	_air.keep_still(0.0)
 	_air.strength = 0.5
 
@@ -145,8 +145,9 @@ func _end() -> void:
 
 
 func tick(on_floor: bool, delta: float) -> void:
-	# Just ahead of his hand, so it doesn't bend his face.
-	_air.at = Vector2(player.facing * 32.0, -17.0)
+	# It starts at his palm and only spreads outwards, so none of it is on him.
+	_air.at = Vector2(player.facing * 19.0, -17.0)
+	_air.only_side(player.facing)
 	_air.pull = 1.6 + impact * 7.0
 	_air.show_for(mode == Mode.ABSORB, delta)
 	if mode == Mode.NONE:
@@ -431,7 +432,7 @@ func take_in(colour: Color) -> void:
 	impact = 0.2
 	player.gimer.gain(player.gimer.absorb_gain)
 	for i in 9:
-		player.specks.add(hand(), Vector2.from_angle(randf() * TAU) * randf_range(15, 70), player.gimer.LEAF if i % 2 else colour, 0.4)
+		player.specks.add(hand(), Vector2.from_angle(randf_range(-1.3, 1.3) + (0.0 if player.facing > 0 else PI)) * randf_range(15, 70), player.gimer.LEAF if i % 2 else colour, 0.4)
 
 
 ## Specks stream in to his palm from in front.

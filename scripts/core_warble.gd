@@ -43,6 +43,11 @@ func keep_still(share: float) -> void:
 	material.set_shader_parameter("still", share)
 
 
+## Cuts it off sharply at its middle, leaving only the right (1) or left (-1) half.
+func only_side(side: int) -> void:
+	material.set_shader_parameter("only_side", float(side))
+
+
 func show_for(moving: bool, delta: float) -> void:
 	_wobble = move_toward(_wobble, 1.0 if moving else 0.0, delta * (6.0 if moving else 2.5))
 
