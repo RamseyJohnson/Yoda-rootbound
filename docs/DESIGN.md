@@ -24,12 +24,12 @@ Private fan project for friends and family. Not for publication.
   - He leans much further forward than in a normal run. His air poses stay the same.
   - X makes quick swipes without slowing him. They alternate forehand and backhand, even after a break.
   - Pressing down makes him skid to a halt and then crouch. He skids as low as he crouches: one knee folded under, front leg stretched ahead, one hand on the floor and the weapon arm trailing. Later, some moves will only work from a skid, like Mario's long jump.
-  - He cannot crawl, so a skid is how he gets through low gaps. Under a low ceiling he keeps sliding until he can stand, and if he ends up stopped there, pressing a direction slides him out.
+  - He cannot crawl or creep while crouched, so a skid is how he gets through low gaps, and it needs a run-up. Under a low ceiling he keeps sliding until he can stand, and if he ends up stopped there, pressing a direction slides him out.
   - The skid may be made faster later, possibly as a power-up.
 - Walls:
   - On the ground, holding towards a wall makes him push it, straining slowly.
   - In the air, holding straight at a wall makes him cling and slide down slowly. Down and towards it slides faster.
-  - Up and towards it runs up the wall for about a second, then he clings. It is timed, so core speed takes him further. There is no bar for it.
+  - Up and towards it runs up the wall for about half a second, then he clings. It is timed, so core speed takes him further. There is no bar for it.
   - He can only start a wall run while rising or nearly level. Falling any faster, he clings instead, and a cling never turns into a run.
   - He scrambles up with his hands on the wall, looking up.
 - Ledges: reaching the top of a wall, from a jump, a fall or a wall run, makes him pull himself up onto it automatically while he holds towards it. Holding down lets it go by.

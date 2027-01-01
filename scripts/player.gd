@@ -64,7 +64,7 @@ extends CharacterBody2D
 ## He must be going at least this much faster than a normal run to skid.
 @export var skid_speed_share := 1.1
 ## Under a low ceiling he keeps sliding at least this fast, so he always comes out the other side.
-@export var low_gap_speed := 110.0
+@export var low_gap_speed := 170.0
 
 @export_group("Air dodge")
 @export var dodge_distance := 54.0
@@ -275,6 +275,9 @@ func _move(direction: float, on_floor: bool, delta: float) -> void:
 		return
 	if direction != 0.0 and on_floor and not melee.active:
 		facing = int(direction)
+	if crouching:
+		# He can turn, but not creep along. That would let him into low gaps without a skid.
+		direction = 0.0
 	var rate := air_acceleration
 	if on_floor:
 		if direction == 0.0:

@@ -22,8 +22,8 @@ enum Mode { NONE, PUSH, CLING, RUN, LEDGE }
 
 @export_group("Wall run")
 ## Measured in time, not distance, so core speed takes him further.
-@export var run_time := 1.0
-@export var run_speed := 125.0
+@export var run_time := 0.5
+@export var run_speed := 155.0
 ## He can only start running up a wall if he is falling slower than this. Any faster and he clings.
 @export var run_max_fall := 40.0
 
