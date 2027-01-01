@@ -127,8 +127,23 @@ func _run() -> void:
 	burr._go(Burr.State.TIRED)
 	await tap("attack")
 	await steps(6)
-	check("a hit hurts it and knocks it back", burr.health == 13.0 and burr.velocity.x > 60.0 and burr.state == Burr.State.STAGGER, str(burr.velocity))
+	var hit_at := burr.position.x
+	check("a hit hurts it and stuns it", burr.health == 13.0 and burr.state == Burr.State.STAGGER, "%.0f left" % burr.health)
 	check("  with a flash", burr._flash > 0.0)
+	await steps(14)
+	check("  without knocking it back, and it can't move", absf(burr.position.x - hit_at) < 1.0 and burr.state == Burr.State.STAGGER, "%.1f px" % (burr.position.x - hit_at))
+	await steps(20)
+	check("  only for a moment", burr.state != Burr.State.STAGGER)
+	# Hit in mid-pounce, it drops.
+	await place(250, 320)
+	while burr.state != Burr.State.POUNCE:
+		await physics_frame
+	await steps(6)
+	hit_at = burr.position.x
+	burr.struck(Vector2.RIGHT, 1.0)
+	await steps(15)
+	check("a hit stops a pounce dead", absf(burr.position.x - hit_at) < 1.0 and health.health == 5.0)
+	await place(250, 274)
 	# Keep hitting: it springs away and can't be held there.
 	var sprang := false
 	var swings := 0
@@ -244,6 +259,8 @@ func _run() -> void:
 		await physics_frame
 		deaths += int(player.dead and player.dead_for < 0.02)
 	let_go()
+	# Take the Burr away, or it goes on attacking him while he stands there.
+	burr.set_physics_process(false)
 	await steps(200)
 	check("a minute of random input leaves nothing stuck", not player.dead and player.is_on_floor() and not player.power.busy() and not gimer.busy() and player.position.y > -240.0 and absf(burr.position.x) < 1100.0, "%d deaths" % deaths)
 
