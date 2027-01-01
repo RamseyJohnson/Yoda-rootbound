@@ -5,7 +5,7 @@ import math
 W=H=48; S=8; G=47.0            # canvas, supersample, ground line
 K=.78
 UL,LL,UA,FA,TO=6.9*K,6.9*K,4.6,4.5,9.6
-C=dict(head=236,face=178,torso=126,pelvis=112,nua=182,nfa=207,nul=158,nll=182,nft=206,fua=84,ffa=100,ful=64,fll=80,fft=96)
+C=dict(chest=146,head=236,face=178,torso=126,pelvis=112,nua=182,nfa=207,nul=158,nll=182,nft=206,fua=84,ffa=100,ful=64,fll=80,fft=96)
 HANDS={}   # where each frame's hands are: {image id: {'near': (elbow, hand), 'far': (elbow, hand)}}
 def cap(img,a,b,r0,r1,g):
     if g==C['nfa']: HANDS.setdefault(id(img),{})['near']=(a,b)
@@ -214,102 +214,158 @@ def fly(n):
     return i
 corepush=[push(n) for n in range(9)]
 corefly=[fly(n) for n in range(9)]
-# --- melee. He is right-handed: facing right he swings the near arm, facing left the far arm.
-# Arms are (upper angle, elbow), 0 down, 90 ahead, 180 up. Sticks are (angle, front, back), 0 ahead, 90 up.
-# Smears are (centre x, y, radius x, y, from angle, to angle, thickness).
-def airpose(hip,lean,near,far,na,fa,head=0,reach=1.0):
-    """Free pose with leg angles (thigh, knee bend). `reach` stretches the near leg for kicks."""
-    i=Image.new("RGBA",(W,H)); sh=pol(hip,180-lean,TO)
-    def leg_(o,l,n,k):
-        a=pol(o,l[0],UL*k); b=pol(a,l[0]-l[1],LL*k); cap(i,o,a,2.3,1.8,C[n+'ul']); cap(i,a,b,1.8,1.35,C[n+'ll']); cap(i,b,pol(b,l[0]-l[1]+(35 if k>1 else 62),2.5),1.3,1.0,C[n+'ft'])
-    arm(i,(sh[0]+.9,sh[1]+.6),*fa,'f'); leg_((hip[0]+.7,hip[1]),far,'f',1)
-    cap(i,hip,sh,2.7,3.1,C['torso']); cap(i,hip,hip,2.7,2.7,C['pelvis']); head_(i,pol(sh,180-lean-head-16,5.2))
-    leg_((hip[0]-.5,hip[1]),near,'n',reach); arm(i,(sh[0]-.6,sh[1]+.6),*na,'n')
-    return i
-REST=(18,14,8)
-GROUND=dict(   # each frame: hip, lean, near foot, far foot, head, weapon arm, other arm, stick
- jab1=[((-1.6,12.9),8,(-6,0,0),(5.5,0,0),-4,(-96,-40),(48,40),(140,16,5)),
-  ((-2.6,12.5),2,(-6.5,0,0),(5.5,1,-10),0,(-108,-36),(62,34),(160,17,5)),
-  ((1.6,11.9),24,(-7.5,.6,18),(8,0,0),-14,(92,4),(-38,30),(-8,18,4)),
-  ((2.4,11.4),29,(-8,1,24),(8.5,0,0),-18,(58,4),(-54,24),(-34,18,4)),
-  ((2.2,11.5),27,(-8,1,22),(8.5,0,0),-17,(50,6),(-50,26),(-42,18,4)),
-  ((.4,12.5),20,(-6.5,0,0),(6.5,0,0),-9,(14,46),(-8,50),REST)],
- jab2=[((.5,12.2),22,(-7,0,0),(7,0,0),-12,(8,6),(-10,50),(-76,15,6)),
-  ((-.4,11.8),26,(-7,0,0),(7,0,0),-14,(-30,4),(22,50),(-128,16,5)),
-  ((2,12.6),12,(-7.5,.4,14),(8,0,0),-6,(84,6),(-30,40),(14,18,4)),
-  ((2.2,13.1),3,(-7.5,.6,18),(8,0,0),3,(132,6),(-44,30),(62,18,4)),
-  ((2,13),5,(-7.5,.5,16),(8,0,0),1,(138,4),(-42,30),(72,18,4)),
-  ((.6,12.7),15,(-6.5,0,0),(6.5,0,0),-7,(40,44),(-10,52),(24,14,8))],
- jab3=[((-1,13),0,(-6,0,0),(6,0,0),0,(140,14),(50,40),(92,18,4)),
-  ((-2.2,13.6),-9,(-6.5,0,0),(6,2,-12),7,(176,16),(70,30),(128,19,3)),
-  ((3.4,11),33,(-9,1.2,26),(10,0,0),-20,(86,4),(-46,26),(-6,20,3)),
-  ((4,10.3),40,(-9.5,1.4,30),(10,0,0),-26,(46,2),(-62,20),(-40,20,3)),
-  ((3.8,10.4),38,(-9.5,1.4,28),(10,0,0),-25,(42,2),(-58,22),(-44,20,3)),
-  ((1,12.2),24,(-7,0,0),(7,0,0),-12,(16,44),(-8,50),REST)],
- side=[((-2.4,12.4),6,(-7,0,0),(6,0,0),-4,(-64,-24),(50,40),(168,17,5)),
-  ((-3.8,11.6),-7,(-7,0,0),(6.5,1.2,-14),6,(-84,-10),(68,28),(180,18,4)),
-  ((4,10.6),34,(-11,1.6,32),(11,0,0),-22,(90,2),(-50,24),(0,21,2)),
-  ((5,10.1),39,(-11.5,1.8,34),(11,0,0),-25,(84,2),(-64,20),(-6,21,2)),
-  ((4.6,10.3),37,(-11.5,1.7,32),(11,0,0),-24,(78,4),(-58,22),(-12,20,3)),
-  ((1.2,12),23,(-7,0,0),(7,0,0),-11,(14,46),(-8,50),REST)],
- up=[((0,10.6),27,(-6,0,0),(6,0,0),-14,(34,4),(-10,60),(-30,16,6)),
-  ((0,8.6),36,(-6.5,0,0),(6.5,0,0),-22,(6,-8),(-30,60),(-64,16,5)),
-  ((0,14.8),-2,(-4,.6,24),(4.5,.6,16),4,(154,8),(-30,30),(74,20,3)),
-  ((0,15.4),-8,(-4,1.2,34),(4,1,28),10,(184,8),(-44,20),(108,20,3)),
-  ((0,14.8),-6,(-4,.6,20),(4.5,0,0),8,(192,6),(-40,24),(118,19,4)),
-  ((0,12.6),15,(-6,0,0),(6,0,0),-7,(34,46),(-8,50),(24,14,8))],
- down=[((-.4,9.8),30,(-6,0,0),(6.5,0,0),-16,(-44,-16),(50,50),(192,15,6)),
-  ((-1.2,7.8),36,(-7,0,0),(7,0,0),-22,(-72,-8),(70,30),(184,17,5)),
-  ((1.4,7),38,(-9,0,0),(9.5,0,0),-24,(66,6),(-50,10),(-12,20,3)),
-  ((-.6,7),24,(-9.5,0,0),(8.5,0,0),-12,(-44,-16),(60,30),(192,19,4)),
-  ((-.6,7.2),24,(-9.5,0,0),(8.5,0,0),-12,(-50,-16),(56,34),(194,18,5)),
-  ((0,11),27,(-6.5,0,0),(6.5,0,0),-13,(10,46),(0,54),(16,14,8))],
- low=[((-.8,6.6),46,(-6,0,0),(6.5,0,0),-30,(-36,76),(24,70),(-2,13,8)),
-  ((1.2,6.2),54,(-7.5,.4,14),(8,0,0),-36,(74,6),(-30,40),(-8,20,2)),
-  ((1.4,6.2),55,(-7.5,.4,14),(8,0,0),-37,(70,6),(-34,40),(-10,20,2)),
-  ((0,6.6),48,(-6,0,0),(6.5,0,0),-32,(8,66),(14,70),(6,12,9))],
- crouch=[((0,6.8-b),46,(-6,0,0),(6.5,0,0),-30,(6+2*b,62),(24+2*b,66),(14,10.5,10.5)) for b in (0,.7)])
-AIR=dict(      # each frame: hip, lean, near leg, far leg, head, weapon arm, other arm, stick, kick reach
- air_f=[((23,34),-6,(20,70),(64,96),4,(-112,-32),(50,40),(146,17,5),1),((23.5,34),20,(-30,40),(44,64),-10,(92,4),(-40,30),(-4,18,4),1),
-  ((23.5,34),27,(-38,34),(36,54),-14,(58,4),(-56,20),(-36,18,4),1),((23.5,34),22,(-28,48),(42,70),-12,(50,8),(-46,26),(-42,17,5),1),((23,34),12,(-8,52),(46,84),-6,(24,46),(-10,50),(24,12,9),1)],
- air_uf=[((23,34),16,(10,70),(60,96),-6,(6,0),(-20,50),(-70,16,5),1),((23.5,34),6,(-22,44),(50,80),6,(112,6),(-44,26),(38,18,4),1),
-  ((23.5,34),-2,(-30,40),(54,84),10,(150,6),(-56,20),(76,18,4),1),((23.5,34),0,(-24,48),(54,86),8,(156,4),(-50,24),(84,17,5),1),((23,34),10,(-8,52),(46,84),-4,(50,46),(-10,50),(30,12,9),1)],
- air_u=[((23.5,34),12,(20,70),(66,100),-2,(74,8),(-20,50),(-6,16,5),1),((23.5,34),-2,(-8,40),(40,80),12,(170,8),(-50,20),(86,19,4),1),
-  ((23.5,34),-9,(0,50),(50,90),16,(198,6),(-34,30),(132,19,4),1),((23.5,34),-7,(0,54),(50,90),14,(204,4),(-34,30),(140,18,5),1),((23,34),8,(-4,54),(46,86),0,(70,56),(-10,50),(34,12,9),1)],
- air_ub=[((25,33),30,(50,110),(70,110),-14,(40,50),(20,60),(20,12,9),1),((26,31),66,(-122,6),(58,104),-40,(40,40),(20,50),(6,12,9),1.25),
-  ((26,31),72,(-142,4),(50,100),-44,(44,40),(24,50),(4,12,9),1.3),((26,31),66,(-130,24),(50,100),-40,(40,44),(20,54),(8,12,9),1.15),((24,33),24,(-20,70),(56,96),-12,(30,50),(0,54),(20,12,9),1)],
- air_b=[((25,34),24,(56,118),(74,112),-10,(50,50),(20,60),(24,12,9),1),((26,33),46,(-84,6),(62,108),-28,(64,40),(36,50),(14,12,9),1.28),
-  ((26,33),50,(-96,2),(56,104),-30,(66,40),(40,50),(12,12,9),1.34),((26,33),46,(-88,26),(56,104),-28,(60,44),(34,54),(14,12,9),1.15),((24,34),20,(-20,66),(52,92),-10,(30,50),(0,54),(20,12,9),1)],
- air_db=[((24.5,33),16,(66,122),(78,116),-8,(60,50),(30,60),(30,12,9),1),((25.5,32.5),26,(-34,4),(84,116),-16,(96,40),(70,40),(34,12,9),1.28),
-  ((25.5,32.5),30,(-50,2),(80,114),-18,(104,36),(78,38),(36,12,9),1.34),((25.5,32.5),26,(-44,24),(76,112),-16,(90,42),(64,44),(32,12,9),1.15),((24,34),14,(-10,62),(52,92),-7,(36,50),(0,54),(22,12,9),1)],
- air_d=[((23,32),8,(60,120),(92,120),-4,(-70,-26),(50,50),(196,16,5),1),((23,31.5),24,(74,128),(104,122),-18,(6,0),(-60,20),(-88,19,4),1),
-  ((23,31.5),28,(72,128),(102,122),-20,(38,0),(-70,16),(-48,19,4),1),((23,31.5),24,(66,120),(96,118),-18,(42,4),(-60,20),(-42,18,5),1),((23,33),14,(20,80),(60,100),-8,(24,46),(-10,50),(20,12,9),1)],
- air_df=[((23,33),-8,(30,90),(80,112),4,(144,12),(50,40),(96,17,5),1),((24,33),28,(-44,44),(84,112),-16,(60,4),(-50,24),(-34,19,4),1),
-  ((24,33),34,(-52,38),(80,110),-20,(24,2),(-66,18),(-70,19,4),1),((24,33),30,(-44,46),(76,108),-18,(20,4),(-56,24),(-74,18,5),1),((23,34),14,(-12,56),(52,92),-8,(22,46),(-10,50),(20,12,9),1)])
-SMEARS=dict(   # {frame: smears}. The first is the full crescent, the next a thin tail.
- jab1={2:[(26.5,27,27,27,154,-22,8)],3:[(27,27.5,27,27,48,-44,3)]},
- jab2={2:[(26.5,28,28,18,-150,32,8)],3:[(27,27,27,25,-6,76,3)]},
- jab3={2:[(27,27,31,31,150,-32,11)],3:[(28,28,31,29,46,-40,4.5)]},
- side={2:[(29,29,37,15,176,-24,10)],3:[(30,30,37,15,60,-34,4)]},
- up={2:[(25,24,26,31,-24,150,11)],3:[(24,24,26,31,62,170,4)]},
- down={2:[(25,38,35,9,172,-14,9)],3:[(23,37.5,35,9,-4,-188,9)]},
- low={1:[(28,38,28,7,140,-16,6)]},
- air_f={1:[(25,26,27,27,152,-24,8)],2:[(25.5,26,27,27,44,-46,3)]},
- air_uf={1:[(25,26,27,27,-48,92,8)],2:[(25,26,27,27,34,104,3)]},
- air_u={1:[(24,24,26,28,6,164,8)],2:[(24,24,26,28,92,178,3)]},
- air_ub={1:[(26,31,19,19,236,136,6)],2:[(26,31,20,20,180,120,2.5)]},
- air_b={1:[(26,33,20,18,262,178,6)],2:[(26,33,21,18,214,166,2.5)]},
- air_db={1:[(25.5,32.5,19,19,318,232,6)],2:[(25.5,32.5,20,20,268,214,2.5)]},
- air_d={1:[(24.5,31,25,25,192,336,8)],2:[(24.5,31,25,25,272,344,3)]},
- air_df={1:[(25,29,26,26,66,-72,8)],2:[(25,29,26,26,-22,-92,3)]})
-def melee(name,side):
-    out=[]
-    for f in GROUND.get(name,[]):
-        h,l,n,fa,hd,w,o,_=f; out.append(pose(h,l,n,fa,*((w,o) if side=='near' else (o,w)),hd))
-    for f in AIR.get(name,[]):
-        h,l,n,fa,hd,w,o,_,k=f; out.append(airpose(h,l,n,fa,*((w,o) if side=='near' else (o,w)),hd,k))
-    return out
-MELEE={(n,side):melee(n,side) for n in [*GROUND,*AIR] for side in ("near","far")}
+# --- melee, posed on a 3D skeleton so his hips and shoulders can turn.
+# x is ahead, y is down, z is towards the camera. Directions are (azimuth, elevation): azimuth 0 is ahead,
+# 90 towards the camera, 180 behind. Yaw turns him the same way. Everything is posed once, for his right
+# hand facing right, and mirrored in z for facing left.
+PITCH=.26                                       # the camera looks down slightly, which opens up flat swings
+def vec(az,el): a,e=math.radians(az),math.radians(el); return (math.cos(e)*math.cos(a),-math.sin(e),math.cos(e)*math.sin(a))
+def add(p,d,l=1.0): return tuple(a+b*l for a,b in zip(p,d))
+def unit(v): n=math.sqrt(sum(a*a for a in v)) or 1; return tuple(a/n for a in v)
+class Arc:
+    """A swing path. Angles run along it, and at(0) is its first direction."""
+    def __init__(self,u,v): self.u=vec(*u); w=vec(*v); d=sum(a*b for a,b in zip(self.u,w)); self.v=unit(tuple(b-a*d for a,b in zip(self.u,w)))
+    def at(self,phi): c,n=math.cos(math.radians(phi)),math.sin(math.radians(phi)); return tuple(a*c+b*n for a,b in zip(self.u,self.v))
+class Cone:
+    """A turn round his own axis, with its height changing from `ahead` to `behind`."""
+    def __init__(self,ahead,behind): self.a,self.b=ahead,behind
+    def at(self,phi): c=math.cos(math.radians(phi)); return vec(phi,(self.a+self.b)/2+(self.a-self.b)/2*c)
+HEAD_BACK="""...XXXXX...
+.XXXXXXXXX.
+XXXXXXXXXXX
+XXXXXXXXXXX
+XXXXXXXXXXX
+XXXXXXXXXXX
+XXXXXXXXXXX
+.XXXXXXXXX.
+..XXXXXXX..
+....XXX....""".split("\n")
+def head_rows(yaw):
+    y=(yaw+180)%360-180
+    if -28<=y<=28: return HEAD
+    if y>=152 or y<=-152: return [r[::-1] for r in HEAD]
+    if y>0: return HEAD34 if y<=95 else [r[::-1] for r in HEAD34]
+    return HEAD_BACK
+class Figure:
+    def __init__(self,mirror): self.m=-1 if mirror else 1; self.parts=[]; self.key={'w':'f','o':'n'} if mirror else {'w':'n','o':'f'}
+    def flat(self,p): return (p[0],p[1]+p[2]*self.m*PITCH,p[2]*self.m)
+    def limb(self,a,b,r0,r1,c,bias=0): u,v=self.flat(a),self.flat(b); self.parts.append(((u[2]+v[2])/2+bias,'cap',u,v,r0,r1,C[c]))
+    def draw(self):
+        i=Image.new("RGBA",(W,H))
+        for part in sorted(self.parts,key=lambda q:q[0]):
+            if part[1]=='cap': cap(i,part[2][:2],part[3][:2],*part[4:])
+            else:
+                cx,cy=round(part[2][0]),round(part[2][1])
+                for y,row in enumerate(head_rows(part[3])):
+                    for x,c in enumerate(row):
+                        if c!='.' and 0<=cx-5+x<W and 0<=cy-5+y<H: i.putpixel((cx-5+x,cy-5+y),({'X':C['head'],'f':C['face'],'s':138}[c],)*3+(255,))
+        return i
+def figure(mirror,hip,lean,hy,sy,hd,legs,hand=None,other=None):
+    """hip: x and y. hy, sy, hd: yaw of hips, shoulders and head. legs: {'w': ..., 'o': ...}, each
+    ('foot', x, height, pitch), ('bend', thigh, knee) or ('kick', direction, stretch).
+    hand: direction and reach of his right hand. Returns the drawing and where that hand is."""
+    f=Figure(mirror); l=math.radians(lean)
+    def turn(yaw,side,ahead=0,up=0): a=math.radians(yaw); return (ahead*math.cos(a)-side*math.sin(a),-up,ahead*math.sin(a)+side*math.cos(a))
+    h=(hip[0],hip[1],0); chest=add(h,(math.sin(l),-math.cos(l),0),TO-1); top=add(h,(math.sin(l),-math.cos(l),0),TO)
+    for k,s_ in (('w',1),('o',-1)):
+        n=f.key[k]; j=add(h,turn(hy,1.7*s_)); g=legs[k]
+        if g[0]=='foot':
+            a2=(24+g[1],G-1.2-g[2]); kn,an=ik((j[0],j[1]),a2); z=j[2]; t=math.radians(g[3])
+            f.limb(j,(*kn,z+s_*.6),2.3,1.8,n+'ul'); f.limb((*kn,z+s_*.6),(*an,z+s_*.8),1.8,1.35,n+'ll'); f.limb((an[0]-.4,an[1]+.3,z+s_*.9),(an[0]+3*math.cos(t),an[1]+.3+3*math.sin(t),z+s_*.9),1.2,1.0,n+'ft')
+        elif g[0]=='bend':
+            def sag(d): a=math.radians(d); return turn(hy,0,math.sin(a),-math.cos(a))
+            kn=add(j,sag(g[1]),UL); an=add(kn,sag(g[1]-g[2]),LL); f.limb(j,kn,2.3,1.8,n+'ul'); f.limb(kn,an,1.8,1.35,n+'ll'); f.limb(an,add(an,sag(g[1]-g[2]+62),2.4),1.2,1.0,n+'ft')
+        else:
+            kn=add(j,g[1],UL*g[2]); an=add(kn,g[1],LL*g[2]); f.limb(j,kn,2.3,1.8,n+'ul'); f.limb(kn,an,1.8,1.5,n+'ll'); f.limb(an,add(an,unit(add(g[1],(0,-.7,0))),2.6),1.5,1.1,n+'ft')
+    f.limb(add(h,turn(hy,-1.3)),add(chest,turn(sy,-1.9)),2.5,2.5,'torso'); f.limb(add(h,turn(hy,1.3)),add(chest,turn(sy,1.9)),2.5,2.5,'torso')
+    f.limb(add(top,turn(sy,-2.4)),add(top,turn(sy,2.4)),2.1,2.1,'torso'); f.limb(add(h,turn(hy,-1)),add(h,turn(hy,1)),2.5,2.5,'pelvis')
+    front=turn(sy,0,1.9)
+    if front[2]*f.m>.9: f.limb(add(add(chest,front),(0,1,0)),add(add(chest,front),(0,3,0)),1.9,1.5,'chest',.6)
+    at=None
+    for k,s_ in (('w',1),('o',-1)):
+        n=f.key[k]; j=add(top,turn(sy,3.3*s_,0,-.8)); d,r=(hand if k=='w' else other); span=(UA+FA)*min(r,.995); w=add(j,d,span)
+        mid=add(j,d,span/2); off=math.sqrt(max(0,(UA+FA)**2/4-span*span/4)); out=turn(sy,s_*.8,-.4,-.7); dot=sum(a*b for a,b in zip(out,d)); e=add(mid,unit(add(out,d,-dot)),off)
+        f.limb(j,e,1.75,1.45,n+'ua',s_*.3*math.cos(math.radians(sy))*f.m); f.limb(e,w,1.45,1.6,n+'fa',.4 if w[2]*f.m>0 else -.4)
+        if k=='w': at=f.flat(w)
+    hp=add(top,(math.sin(l*.45)*1.0+.9,-math.cos(l*.45),0),4.9); f.parts.append((.1,'head',f.flat(hp),hd*f.m))
+    return f.draw(),at
+def counter(d): return (unit((-d[0]*.8,.55,-d[2]*.8)),.72)   # his free arm balances the swing
+FRONT_REST=(unit((.62,.78,.1)),.86)
+# Ground frames: hip x, hip height, lean, hip yaw, shoulder yaw, head yaw, right foot, left foot, swing angle, how far the
+# stick runs past his arm, reach. None for the angle means the resting hold.
+GROUND=dict(
+ jab1=(Arc((0,4),(90,45)),[(-1.2,12.8,5,20,42,12,(-6,0,0),(5.5,0,0),122,25,.8),(-2.6,12.3,-3,34,66,20,(-6.5,0,0),(5.5,.8,-10),146,48,.72),
+  (1.8,11.9,18,0,-8,0,(-7.5,.8,20),(8,0,0),8,8,1),(3.2,11.3,27,-28,-54,-10,(-8,1.6,36),(8.5,0,0),-82,-24,1),
+  (3.7,11.5,25,-40,-80,-20,(-7.5,2,44),(8.5,0,0),-124,-50,.84),(3.3,11.8,21,-34,-70,-14,(-7.5,1.8,40),(8.5,0,0),-130,-52,.8),(.8,12.5,16,-6,-16,0,(-6.5,0,0),(6.5,0,0),None,0,0)]),
+ jab2=(Arc((0,2),(90,46)),[(2.4,11.8,22,-34,-72,-14,(-7.5,1,26),(8.5,0,0),-122,-46,.82),(1.4,11.6,24,-40,-88,-20,(-7.5,.6,18),(8.5,0,0),-142,-52,.76),
+  (1.4,12.2,13,0,0,0,(-7.5,0,0),(8,0,0),-6,-8,1),(.2,12.8,2,24,48,10,(-7.5,0,0),(7.5,.4,-8),84,24,1),
+  (-.8,13,-6,34,72,18,(-7,0,0),(7,.9,-14),126,50,.84),(-.4,12.9,-3,28,62,14,(-7,0,0),(7,.6,-10),130,50,.8),(.5,12.6,14,0,4,0,(-6.5,0,0),(6.5,0,0),None,0,0)]),
+ jab3=(Arc((0,-2),(90,70)),[(-1.4,13.2,-4,30,58,14,(-6.5,0,0),(6,1,-12),112,24,.9),(-3,13.9,-12,42,86,24,(-7,0,0),(6,3.4,-18),138,52,.84),
+  (3.4,11,28,-4,-10,0,(-9,1.2,26),(10,0,0),10,8,1),(4.8,9.9,42,-34,-62,-10,(-9.5,2,44),(10.5,0,0),-74,-20,1),
+  (5.4,9.6,45,-50,-96,-24,(-9,2.8,54),(10.5,0,0),-130,-66,.86),(5.2,9.8,42,-46,-88,-20,(-9,2.6,50),(10.5,0,0),-134,-68,.82),(1.6,12,24,-8,-20,0,(-7,.4,10),(7.5,0,0),None,0,0)]),
+ side=(Cone(0,14),[(-2.6,12.2,2,40,74,16,(-7,0,0),(6,0,0),140,26,.85),(-4.2,11.4,-9,56,106,30,(-7.5,0,0),(6.5,1.4,-14),168,46,.8),
+  (4.2,10.5,28,-8,-16,0,(-11,1.6,34),(11,0,0),4,8,1),(5.8,9.9,36,-44,-88,-10,(-11,2.6,52),(11.5,0,0),-106,-28,1),
+  (6.4,9.9,34,-62,-128,-28,(-10.5,3.4,60),(11.5,0,0),-158,-56,.86),(6.2,10.1,31,-58,-120,-24,(-10.5,3.2,56),(11.5,0,0),-164,-56,.82),(1.8,12,20,-10,-26,0,(-7.5,.5,12),(8,0,0),None,0,0)]),
+ up=(Arc((0,0),(78,-70)),[(-1,10.8,22,24,48,10,(-6.5,0,0),(6,0,0),112,20,.95),(-2,8.8,30,38,74,18,(-7,0,0),(6.5,0,0),142,44,.9),
+  (1,14.2,2,-4,-14,0,(-5,1,30),(5,0,0),-36,-8,1),(.8,15.6,-12,-30,-56,-10,(-4.5,2.2,48),(4.5,.8,24),-112,-22,1),
+  (.4,15.5,-18,-42,-84,-20,(-4.5,2.6,54),(4.5,.6,18),-146,-46,.9),(.4,14.8,-14,-36,-74,-16,(-4.5,1.8,44),(4.5,0,0),-150,-48,.86),(.2,12.6,13,-6,-14,0,(-6,0,0),(6,0,0),None,0,0)]),
+ down=(Cone(-14,-16),[(-1,9.8,24,34,62,10,(-6.5,0,0),(6.5,0,0),136,20,.9),(-2,7.8,30,50,92,20,(-7,0,0),(7,0,0),162,40,.85),
+  (1.2,7.2,28,-10,-18,0,(-8.5,.6,18),(9,0,0),2,8,1),(.4,7,16,-96,-128,-100,(8,0,0),(-8.5,0,0),-134,-16,1),
+  (-.4,7.4,10,-196,-226,-190,(8.5,0,0),(-8,0,0),-228,-36,.95),(-.2,8.6,14,-286,-306,-290,(-4,1,20),(5.5,0,0),-300,-46,.88),(0,11,22,-356,-364,-360,(-6.5,0,0),(6.5,0,0),None,0,0)]),
+ low=(Cone(-6,0),[(-1.6,6.8,40,30,62,10,(-6,0,0),(6.5,0,0),150,14,.62),(1.6,6.2,52,-14,-34,0,(-7.5,.5,16),(8,0,0),0,0,1),
+  (2.2,6.1,54,-20,-46,0,(-7.5,.7,20),(8,0,0),-6,-4,1),(1,6.5,48,-10,-24,0,(-6.5,.2,6),(7,0,0),-20,-12,.84),(0,6.7,45,0,0,0,(-6,0,0),(6.5,0,0),None,0,0)]))
+# Air frames: hip x and y, lean, hip yaw, shoulder yaw, head yaw, right leg, left leg, then as above.
+def b(t,k): return ('bend',t,k)
+AIR=dict(
+ air_f=(Arc((0,-2),(90,52)),[(23,34,-10,32,66,18,b(-6,60),b(66,104),142,46,.8),(23.5,34,18,-4,-10,0,b(-32,40),b(48,60),6,8,1),(23.8,34,28,-30,-58,-10,b(-46,34),b(30,46),-84,-24,1),
+  (23.8,34,26,-44,-86,-20,b(-48,44),b(30,60),-126,-50,.86),(23.6,34,20,-36,-72,-14,b(-34,56),b(38,74),-130,-52,.82),(23,34,11,-4,-10,0,b(-8,52),b(46,84),None,0,0)]),
+ air_uf=(Arc((0,46),(90,-34)),[(23,34,18,30,60,14,b(4,76),b(62,100),136,44,.82),(23.5,34,4,-4,-12,0,b(-24,40),b(46,66),2,6,1),(23.5,34,-8,-30,-58,-8,b(-38,34),b(40,60),-84,-22,1),
+  (23.3,34,-14,-44,-86,-18,b(-36,46),b(50,80),-128,-48,.86),(23.2,34,-10,-36,-72,-14,b(-26,56),b(50,84),-132,-50,.82),(23,34,9,-4,-10,0,b(-8,52),b(46,84),None,0,0)]),
+ air_u=(Arc((0,88),(16,0)),[(23.5,34,22,10,22,4,b(26,90),b(70,112),112,30,.86),(23.5,34,-2,0,0,0,b(-12,40),b(34,60),12,8,1),(23.8,33.5,-20,-14,-28,-4,b(20,30),b(52,50),-72,-22,1),
+  (24,33.5,-30,-22,-44,-8,b(44,40),b(72,60),-112,-46,.88),(23.8,33.8,-22,-16,-34,-6,b(30,56),b(64,80),-116,-48,.84),(23,34,7,0,0,0,b(-4,54),b(46,86),None,0,0)]),
+ air_d=(Arc((0,-88),(160,8)),[(23,32,-10,30,58,12,b(56,118),b(88,120),116,40,.86),(23,31.5,20,4,8,0,b(80,128),b(106,122),8,8,1),(23.2,31.5,26,-24,-46,-6,b(70,128),b(100,122),-66,-20,1),
+  (23.4,31.8,14,-38,-74,-14,b(52,116),b(88,116),-122,-46,.88),(23.2,32.2,12,-30,-60,-10,b(40,100),b(76,108),-126,-48,.84),(23,33.4,13,-4,-8,0,b(10,76),b(56,96),None,0,0)]),
+ air_df=(Arc((0,-46),(90,50)),[(23,33,-14,32,66,18,b(24,90),b(80,114),142,46,.82),(24,33,26,-4,-10,0,b(-42,44),b(82,110),4,8,1),(24,33,36,-30,-58,-10,b(-58,36),b(76,106),-84,-24,1),
+  (24,33,34,-46,-88,-20,b(-58,48),b(70,104),-126,-50,.86),(23.8,33.4,26,-36,-72,-14,b(-40,58),b(62,98),-130,-52,.82),(23,34,13,-4,-10,0,b(-10,54),b(50,90),None,0,0)]))
+# Roundhouse kicks: he turns right round and his leg sweeps behind him. Hip, lean, body yaw, head yaw, right leg angle (None when tucked), left leg.
+SPIN_UP,SPIN_DOWN=Cone(-20,42),Cone(-4,-44)
+KICKS=dict(
+ air_ub=(SPIN_UP,[(23.5,33,14,46,30,None,b(40,90)),(25,32,34,118,96,138,b(20,80)),(26,31.5,46,196,168,204,b(14,84)),(25.4,32,36,264,250,268,b(26,96)),(24.2,33,20,322,320,None,b(44,100)),(23,34,10,360,360,None,b(46,84))]),
+ air_db=(SPIN_DOWN,[(23.5,32,-6,46,30,None,b(70,118)),(24.4,31.5,2,118,96,138,b(78,124)),(25,31,8,196,168,204,b(84,126)),(24.6,31.5,10,264,250,268,b(76,122)),(24,32.6,10,322,320,None,b(60,108)),(23,34,10,360,360,None,b(46,84))]))
+# Karate side kick straight behind: chamber, snap, hold, retract. Hip, lean, yaw, right leg, left leg.
+SIDE_KICK=[(25,33,20,56,b(70,138),b(60,118)),(24.4,33,44,78,('kick',vec(180,0),1.16),b(66,122)),(23.4,33,50,84,('kick',vec(180,2),1.4),b(70,124)),
+ (23.6,33,48,82,('kick',vec(180,1),1.34),b(68,122)),(24.4,33.4,30,54,b(-40,96),b(58,108)),(23,34,12,8,b(-8,56),b(48,86))]
+# {frame: (from angle, to angle, thickness)} for each crescent.
+SMEARS=dict(jab1={2:(150,-14,8),3:(58,-142,6)},jab2={2:(-158,16,8),3:(-50,140,6)},jab3={2:(150,-14,11),3:(62,-138,8)},side={2:(186,-18,10),3:(40,-186,8)},
+ up={2:(146,-62,11),3:(6,-164,8)},down={2:(180,-18,9),3:(20,-160,8),4:(-90,-262,5)},low={1:(64,-6,5)},
+ air_f={1:(146,-14,8),2:(56,-140,6)},air_uf={1:(140,-18,8),2:(56,-142,6)},air_u={1:(116,-12,8),2:(50,-130,6)},air_d={1:(120,-12,8),2:(56,-138,6)},air_df={1:(146,-16,8),2:(56,-142,6)},
+ air_ub={1:(44,146,5),2:(98,214,7),3:(170,276,4)},air_db={1:(44,146,5),2:(98,214,7),3:(170,276,4)})
+MELEE,SWINGS={},{}   # drawings, and for each frame (hand, stick direction, front, back, smear centre)
+for side in ("near","far"):
+    mir=side=="far"; flip_z=lambda d:(d[0],d[1],d[2]*(-1 if mir else 1))
+    def store(name,rows): MELEE[name,side]=[r[0] for r in rows]; SWINGS[name,side]=[r[1:] for r in rows]
+    for name,(arc,frames) in [*GROUND.items(),*AIR.items()]:
+        rows=[]
+        for fr in frames:
+            x,y,lean,hy,sy,hd,lw,lo,phi,lag,reach=fr; ground=name in GROUND
+            hip=(24+x,G-1.2-(y-1.2)*K) if ground else (x,y)
+            fix=lambda t:('foot',t[0]*.78,t[1]*K,t[2]) if ground else t
+            if phi is None: hand,stickd,front,back=FRONT_REST,vec(0,20),12,9
+            else: d=arc.at(phi); hand=(d,reach); stickd=arc.at(phi+lag); front,back=(20 if name in('side','jab3','up') else 18),4
+            img,at=figure(mir,hip,lean,hy,sy,hd,dict(w=fix(lw),o=fix(lo)),hand,counter(hand[0]))
+            rows.append((img,at,flip_z(stickd),front,back,(hip[0]+math.sin(math.radians(lean))*7.5,hip[1]-math.cos(math.radians(lean))*7.5)))
+        store(name,rows)
+    for name,(arc,frames) in KICKS.items():
+        rows=[]
+        for x,y,lean,yaw,hd,phi,lo in frames:
+            d=vec(yaw+10,-30); leg_=b(64,120) if phi is None else ('kick',arc.at(phi),1.42)
+            img,at=figure(mir,(x,y),lean,yaw,yaw,hd,dict(w=leg_,o=lo),(d,.74),(vec(yaw-30,-30),.7)); rows.append((img,at,flip_z(vec(yaw,14)),11,9,(x,y)))
+        store(name,rows)
+    rows=[]
+    for x,y,lean,yaw,lw,lo in SIDE_KICK:
+        img,at=figure(mir,(x,y),lean,yaw,yaw*.9,min(yaw,30)*.5,dict(w=lw,o=lo),(vec(14,-24),.76),(vec(30,-10),.62)); rows.append((img,at,flip_z(vec(8,18)),11,9,(x,y)))
+    store('air_b',rows)
+    store('crouch',[(*figure(mir,(24,G-1.2-(5.6-o)*K),45,0,4,0,dict(w=('foot',-4.7,0,0),o=('foot',5,0,0)),FRONT_REST,(unit((.7,.6,-.1)),.8)),flip_z(vec(0,14)),10.5,10.5,(24,30)) for o in (0,.7)])
 import os
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","assets","hero")
 for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=corejump,somersault=somersault,fall=fall,airtwist=airtwist,corepush=corepush,corefly=corefly).items():
@@ -331,36 +387,57 @@ def stick(img,hand,angle,front,back,fist):
     def bar(w,ox=0,oy=0): return lambda d:d.line([((butt[0]+ox)*S,(butt[1]+oy)*S),((tip[0]+ox)*S,(tip[1]+oy)*S)],fill=255,width=int(w*S))
     solid(img,bar(2.1),WOOD_D); solid(img,bar(1.25,0,-.35),WOOD)
     if fist: solid(img,lambda d:d.ellipse([(x-1.7)*S,(y-1.7)*S,(x+1.7)*S,(y+1.7)*S],fill=255),(C['nfa'],)*3+(255,))
-def smear(img,cx,cy,rx,ry,a0,a1,thick,colour):
-    """One crescent from angle a0 to a1, growing towards its leading end."""
-    x,y=shift((cx,cy)); outer,inner=[],[]
-    for k in range(49):
-        t=k/48; a=math.radians(a0+(a1-a0)*t); w=thick*(t**.8)*min(1,(1-t)*7); ix=max(rx-w,1); iy=max(ry-w*(.4+.6*min(1,ry/rx)),.5)
-        outer.append(((x+math.cos(a)*rx)*S,(y-math.sin(a)*ry)*S)); inner.append(((x+math.cos(a)*ix)*S,(y-math.sin(a)*iy)*S))
-    solid(img,lambda d:d.polygon(outer+inner[::-1],fill=255),colour)
+def solid_quads(img,quads,colour):
+    solid(img,lambda d:[d.polygon([(x*S,y*S) for x,y in q],fill=255) for q in quads],colour)
+def swoosh(layers,path,centre,radius,a0,a1,thick,mirror,floor=None):
+    """One crescent along a swing path, growing towards its leading end. Whatever is beyond him goes on the back layer.
+    Its thickness is measured on screen, so flat swings stay bold. Swings on the ground flatten against the floor."""
+    cx,cy=shift(centre); low=floor if floor else 1e9
+    def spot(t): d=path.at(a0+(a1-a0)*t); z=d[2]*(-1 if mirror else 1); return cx+d[0]*radius,min(cy+d[1]*radius+z*radius*PITCH,low),z
+    for share,colour in ((1,SMEAR_D),(.6,SMEAR)) if thick>5 else ((1,SMEAR),):
+        quads={0:[],1:[]}; last=None
+        for n in range(97):
+            t=n/96; x,y,z=spot(t); x0,y0,_=spot(max(0,t-.01)); x1,y1,_=spot(min(1,t+.01))
+            nx,ny=-(y1-y0),x1-x0; l=math.hypot(nx,ny) or 1; nx/=l; ny/=l
+            if nx*(cx-x)+ny*(cy-y)<0: nx,ny=-nx,-ny
+            w=max(thick*share*.9*(t**.9)*min(1,(1-t)*9),.02); now=((x,y),(x+nx*w,min(y+ny*w,low)),z)
+            if last: quads[0 if z>=-.05 else 1].append([last[0],now[0],now[1],last[1]])
+            last=now
+        for k in (0,1):
+            if quads[k]: solid_quads(layers[k],quads[k],colour)
 HOLD=dict(idle=(24,0),run=(12,.3),jump=(42,.22),runjump=(18,.22),fall=(38,0),airtwist=(74,0))   # stick angle, and how much it follows his forearm
 SETS=dict(idle=idle,run=run,jump=jump,runjump=runjump,fall=fall,airtwist=airtwist)
 WOUT=os.path.join(OUT,"..","weapons","stick"); os.makedirs(WOUT,exist_ok=True)
-def weapon_sheet(name,side,frames,draw):
-    strip=Image.new("RGBA",(WW*len(frames),WH))
-    for n,f in enumerate(frames):
-        i=Image.new("RGBA",(WW,WH)); draw(i,n,*HANDS[id(f)][side]); strip.paste(i,(WW*n,0))
-    strip.save(os.path.join(WOUT,f"{name}_{side}.png"))
+def weapon_sheet(name,side,count,draw):
+    """draw(layers, n) paints frame n, where layers[0] is in front of his body and layers[1] behind it."""
+    strips=[Image.new("RGBA",(WW*count,WH)) for _ in range(2)]
+    for n in range(count):
+        layers=[Image.new("RGBA",(WW,WH)) for _ in range(2)]; draw(layers,n)
+        for strip,i in zip(strips,layers): strip.paste(i,(WW*n,0))
+    for strip,part in zip(strips,("front","back")): strip.save(os.path.join(WOUT,f"{name}_{side}_{part}.png"))
 for side in ("near","far"):
     for name,frames in SETS.items():
-        def held(i,n,elbow,hand):
-            base,gain=HOLD[name]; base=58 if name=='idle' and side=='far' else base; fore=math.degrees(math.atan2(hand[0]-elbow[0],hand[1]-elbow[1]))
-            stick(i,hand,base+gain*((fore-60+180)%360-180),10.5,10.5,side=="near")
-        weapon_sheet(name,side,frames,held)
+        def held(layers,n):
+            elbow,hand=HANDS[id(frames[n])][side]; base,gain=HOLD[name]; base=58 if name=='idle' and side=='far' else base; fore=math.degrees(math.atan2(hand[0]-elbow[0],hand[1]-elbow[1]))
+            stick(layers[0 if side=="near" else 1],hand,base+gain*((fore-60+180)%360-180),10.5,10.5,side=="near")
+        weapon_sheet(name,side,len(frames),held)
+def stick3(layers,hand,d,front,back,fist,floor):
+    """A stick pointing along a 3D direction, so it shortens as it turns towards or away from the camera."""
+    sx,sy=d[0],d[1]+d[2]*PITCH; l=math.hypot(sx,sy); near=hand[2]+d[2]*front*.5>-.5
+    room=floor-shift(hand[:2])[1] if floor else 99
+    if sy*front>room>0:   # lay it along the floor when it would go through
+        sy=room/front; l=math.hypot(sx,sy)
+    stick(layers[0 if near else 1],hand[:2],math.degrees(math.atan2(-sy,sx)),front*l,back*l,False)
+    if near and fist: x,y=shift(hand[:2]); solid(layers[0],lambda q:q.ellipse([(x-1.7)*S,(y-1.7)*S,(x+1.7)*S,(y+1.7)*S],fill=255),(fist,)*3+(255,))
 MOUT=os.path.join(OUT,"melee"); os.makedirs(MOUT,exist_ok=True)
+REACH=dict(jab3=30,side=31,up=30,air_ub=22,air_db=22,low=28)
 for (name,side),frames in MELEE.items():
     strip=Image.new("RGBA",(W*len(frames),H))
     for n,f in enumerate(frames): strip.paste(f,(W*n,0))
     strip.save(os.path.join(MOUT,f"{name}_{side}.png"))
-    def swung(i,n,elbow,hand):
-        for m in SMEARS.get(name,{}).get(n,[]):
-            full=m[-1]>5
-            if full: smear(i,*m,SMEAR_D)
-            smear(i,*m[:6],m[6]*(.62 if full else 1),SMEAR)
-        stick(i,hand,*(GROUND.get(name) or AIR[name])[n][7],side=="near")
-    weapon_sheet(name,side,frames,swung)
+    def swung(layers,n):
+        hand,d,front,back,centre=SWINGS[name,side][n]; sm=SMEARS.get(name,{}).get(n)
+        floor=AY-.6 if name in GROUND else None
+        if sm: swoosh(layers,(GROUND.get(name) or AIR.get(name) or KICKS.get(name))[0],centre,REACH.get(name,28),*sm,side=="far",floor)
+        stick3(layers,hand,d,front,back,C['nfa'] if side=="near" else C['ffa'],floor)
+    weapon_sheet(name,side,len(frames),swung)

@@ -11,6 +11,6 @@
 - After changing movement or the test room, run `godot --headless --path . --fixed-fps 60 -s tests/test_movement.gd`.
 - `scenes/test_room.tscn` is the main scene. Movement values are exported on `scenes/player.tscn`.
 - The placeholder hero is called Shades. He is drawn by `tools/hero_template.py`. Frames are 48x48, facing right, feet on row 47.
-- Weapon sheets live in `assets/weapons/<name>/` and are drawn over or behind his body by `scripts/weapon.gd`. `near` is for facing right, `far` for facing left. A new held pose needs both sheets, drawn by the same tool.
+- Weapon sheets live in `assets/weapons/<name>/` and are drawn over or behind his body by `scripts/weapon.gd`. Sheets are `<pose>_<near|far>_<front|back>.png`: `near` is for facing right, `far` for facing left, and front and back are the layers either side of his body. The same tool draws them all.
 - Anything hittable has a `struck(direction, power)` method. Anything the core push can move has `core_pushed(direction, speed)`.
-- Attacks are data in `scripts/melee.gd` (`ATTACKS`), and their poses are in `GROUND` and `AIR` in `tools/hero_template.py`. The frame counts must match. After changing them, run `godot --headless --path . --fixed-fps 60 -s tests/test_melee.gd`.
+- Attacks are data in `scripts/melee.gd` (`ATTACKS`), and their poses are in `GROUND`, `AIR`, `KICKS` and `SIDE_KICK` in `tools/hero_template.py`. The frame counts must match. After changing them, run `godot --headless --path . --fixed-fps 60 -s tests/test_melee.gd`.

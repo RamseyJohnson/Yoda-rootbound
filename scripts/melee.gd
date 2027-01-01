@@ -33,21 +33,21 @@ const AIR := {
 ## power and full: damage, and damage at full charge (0 means it cannot be charged).
 ## cancel: first frame he can move, jump or attack out of. 99 means he is committed.
 const ATTACKS := {
-	&"jab1": {times = [0.04, 0.05, 0.035, 0.05, 0.08, 0.06], windup = 2, cancel = 4, power = 1.0, full = 3.0, area = Rect2(4, -40, 40, 40), push = Vector2(1, 0), step = 0.0},
-	&"jab2": {times = [0.035, 0.045, 0.035, 0.05, 0.08, 0.06], windup = 2, cancel = 4, power = 1.0, full = 3.0, area = Rect2(2, -46, 42, 46), push = Vector2(1, -0.2), step = 0.0},
-	&"jab3": {times = [0.07, 0.1, 0.04, 0.07, 0.14, 0.1], windup = 2, cancel = 5, power = 2.0, full = 4.0, area = Rect2(4, -46, 46, 46), push = Vector2(1, -0.4), step = 60.0},
-	&"side": {times = [0.07, 0.14, 0.04, 0.07, 0.17, 0.13], windup = 2, cancel = 99, power = 3.0, full = 6.0, area = Rect2(2, -34, 52, 28), push = Vector2(1, -0.4), step = 110.0},
-	&"up": {times = [0.06, 0.13, 0.04, 0.07, 0.16, 0.12], windup = 2, cancel = 99, power = 3.0, full = 6.0, area = Rect2(-26, -66, 54, 52), push = Vector2(0, -1), step = 0.0},
-	&"down": {times = [0.07, 0.12, 0.04, 0.05, 0.17, 0.12], windup = 2, cancel = 99, power = 3.0, full = 6.0, area = Rect2(-36, -18, 72, 18), push = Vector2(1, -0.6), step = 0.0},
-	&"low": {times = [0.03, 0.03, 0.04, 0.06], windup = 1, cancel = 3, power = 0.5, full = 0.0, area = Rect2(2, -18, 42, 18), push = Vector2(1, 0), step = 0.0},
-	&"air_f": {times = [0.05, 0.035, 0.055, 0.08, 0.06], windup = 1, cancel = 3, power = 1.0, full = 0.0, area = Rect2(0, -44, 42, 42), push = Vector2(1, 0)},
-	&"air_uf": {times = [0.05, 0.035, 0.055, 0.08, 0.06], windup = 1, cancel = 3, power = 1.0, full = 0.0, area = Rect2(-2, -60, 42, 48), push = Vector2(1, -1)},
-	&"air_u": {times = [0.05, 0.035, 0.055, 0.08, 0.06], windup = 1, cancel = 3, power = 1.0, full = 0.0, area = Rect2(-28, -60, 54, 36), push = Vector2(0, -1)},
-	&"air_ub": {times = [0.05, 0.035, 0.055, 0.08, 0.06], windup = 1, cancel = 3, power = 1.0, full = 0.0, area = Rect2(-32, -42, 32, 32), push = Vector2(-1, -1)},
-	&"air_b": {times = [0.05, 0.035, 0.055, 0.08, 0.06], windup = 1, cancel = 3, power = 1.0, full = 0.0, area = Rect2(-34, -30, 34, 26), push = Vector2(-1, 0)},
-	&"air_db": {times = [0.05, 0.035, 0.055, 0.08, 0.06], windup = 1, cancel = 3, power = 1.0, full = 0.0, area = Rect2(-30, -18, 32, 28), push = Vector2(-1, 1), pogo = true},
-	&"air_d": {times = [0.05, 0.035, 0.055, 0.08, 0.06], windup = 1, cancel = 3, power = 1.0, full = 0.0, area = Rect2(-24, -16, 50, 30), push = Vector2(0, 1), pogo = true},
-	&"air_df": {times = [0.05, 0.035, 0.055, 0.08, 0.06], windup = 1, cancel = 3, power = 1.0, full = 0.0, area = Rect2(-2, -24, 42, 36), push = Vector2(1, 1), pogo = true},
+	&"jab1": {times = [0.04, 0.05, 0.03, 0.04, 0.06, 0.05, 0.05], windup = 2, cancel = 5, power = 1.0, full = 3.0, area = Rect2(4, -40, 40, 40), push = Vector2(1, 0), step = 0.0},
+	&"jab2": {times = [0.035, 0.045, 0.03, 0.04, 0.06, 0.05, 0.05], windup = 2, cancel = 5, power = 1.0, full = 3.0, area = Rect2(2, -46, 42, 46), push = Vector2(1, -0.2), step = 0.0},
+	&"jab3": {times = [0.07, 0.1, 0.035, 0.05, 0.1, 0.09, 0.07], windup = 2, cancel = 6, power = 2.0, full = 4.0, area = Rect2(4, -46, 46, 46), push = Vector2(1, -0.4), step = 60.0},
+	&"side": {times = [0.07, 0.14, 0.035, 0.05, 0.11, 0.1, 0.09], windup = 2, cancel = 99, power = 3.0, full = 6.0, area = Rect2(2, -34, 52, 28), push = Vector2(1, -0.4), step = 110.0},
+	&"up": {times = [0.06, 0.13, 0.035, 0.05, 0.11, 0.09, 0.08], windup = 2, cancel = 99, power = 3.0, full = 6.0, area = Rect2(-26, -66, 54, 52), push = Vector2(0, -1), step = 0.0},
+	&"down": {times = [0.07, 0.12, 0.035, 0.045, 0.05, 0.07, 0.13], windup = 2, cancel = 99, power = 3.0, full = 6.0, area = Rect2(-36, -18, 72, 18), push = Vector2(1, -0.6), step = 0.0},
+	&"low": {times = [0.03, 0.03, 0.035, 0.04, 0.04], windup = 1, cancel = 4, power = 0.5, full = 0.0, area = Rect2(2, -18, 42, 18), push = Vector2(1, 0), step = 0.0},
+	&"air_f": {times = [0.045, 0.03, 0.05, 0.06, 0.05, 0.05], windup = 1, cancel = 4, power = 1.0, full = 0.0, area = Rect2(0, -44, 42, 42), push = Vector2(1, 0)},
+	&"air_uf": {times = [0.045, 0.03, 0.05, 0.06, 0.05, 0.05], windup = 1, cancel = 4, power = 1.0, full = 0.0, area = Rect2(-2, -60, 42, 48), push = Vector2(1, -1)},
+	&"air_u": {times = [0.045, 0.03, 0.05, 0.06, 0.05, 0.05], windup = 1, cancel = 4, power = 1.0, full = 0.0, area = Rect2(-28, -60, 54, 36), push = Vector2(0, -1)},
+	&"air_ub": {times = [0.045, 0.03, 0.05, 0.06, 0.05, 0.05], windup = 1, cancel = 4, power = 1.0, full = 0.0, area = Rect2(-32, -42, 32, 32), push = Vector2(-1, -1)},
+	&"air_b": {times = [0.05, 0.03, 0.05, 0.05, 0.045, 0.05], windup = 1, cancel = 4, power = 1.0, full = 0.0, area = Rect2(-34, -30, 34, 26), push = Vector2(-1, 0)},
+	&"air_db": {times = [0.045, 0.03, 0.05, 0.06, 0.05, 0.05], windup = 1, cancel = 4, power = 1.0, full = 0.0, area = Rect2(-32, -18, 34, 32), push = Vector2(-1, 1), pogo = true},
+	&"air_d": {times = [0.045, 0.03, 0.05, 0.06, 0.05, 0.05], windup = 1, cancel = 4, power = 1.0, full = 0.0, area = Rect2(-24, -16, 50, 30), push = Vector2(0, 1), pogo = true},
+	&"air_df": {times = [0.045, 0.03, 0.05, 0.06, 0.05, 0.05], windup = 1, cancel = 4, power = 1.0, full = 0.0, area = Rect2(-2, -24, 42, 36), push = Vector2(1, 1), pogo = true},
 }
 
 var active := false

@@ -31,7 +31,8 @@ Private fan project for friends and family. Not for publication.
   - Ground: tapping loops a three-hit combo, and the third hit is slower and stronger. Holding X charges any of them.
   - Flicking a direction together with X gives a strong side, up or down attack. These hit harder, can be charged, and leave him open for longer before and after.
   - Crouch: hold down while standing still. X then does a single fast, weak, low attack.
-  - Air: eight directions. Ahead, above and below use the stick. Behind (back, up-back, down-back) are kicks.
+  - Air: eight directions. Ahead, above and below use the stick. Straight back is a karate side kick with no smear. Up-back and down-back are roundhouse kicks where he spins right round.
+  - Swings start and end with the stick behind him, like a golf swing. His hips and shoulders wind up, unwind and carry on through.
   - He keeps his facing in the air, so "behind" always means something.
   - One air attack per airtime, given back when it hits something. Each one makes him float briefly.
   - Pogo: a downward air attack that connects bounces him up and gives back his air dodge and core push too.

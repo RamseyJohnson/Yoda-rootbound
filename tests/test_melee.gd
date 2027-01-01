@@ -61,6 +61,14 @@ func tap(action := "attack", hold := 2) -> void:
 	Input.action_release(action)
 
 
+## Whether a weapon layer has anything drawn on its current frame.
+func shown(layer: Sprite2D) -> bool:
+	if not layer.visible:
+		return false
+	var cell := Rect2i(layer.frame * 96, 0, 96, 80)
+	return not layer.texture.get_image().get_region(cell).is_invisible()
+
+
 func finish() -> int:
 	var frames := 0
 	while melee.active and frames < 200:
@@ -100,9 +108,9 @@ func _run() -> void:
 	Input.action_release("attack")
 	await finish()
 	check("a full charge hits for three times as much", is_equal_approx(post.last_power, 3.0), "%.1f" % post.last_power)
-	check("leaves the stick in his right hand", player.armed and player.weapon.in_front.visible and not player.weapon.behind.visible)
+	check("leaves the stick in his right hand", player.armed and shown(player.weapon.in_front) and not shown(player.weapon.behind))
 	await place(178, -1)
-	check("and when he faces left", player.weapon.behind.visible and not player.weapon.in_front.visible)
+	check("and when he faces left", shown(player.weapon.behind) and not shown(player.weapon.in_front))
 
 	# Strong attacks.
 	await place(122)
@@ -265,11 +273,23 @@ func _run() -> void:
 	release_all()
 	check("crosses the gap by pogo", player.is_on_floor() and player.position.x > 965.0 and bounces == 3, "%d bounces, %s" % [bounces, player.position.round()])
 
+	# Every drawing has as many frames as its timing.
+	var matched := true
+	for attack: StringName in melee.ATTACKS:
+		for side: String in ["near", "far"]:
+			var count: int = melee.ATTACKS[attack].times.size()
+			var body: int = player.sprite.sprite_frames.get_frame_count(StringName("%s_%s" % [attack, side]))
+			var held: int = player.weapon._sheets["%s_%s_front" % [attack, side]].get_width() / 96
+			if body != count or held != count:
+				matched = false
+				print("      %s %s: %d timings, %d body, %d weapon" % [attack, side, count, body, held])
+	check("drawings match their timings", matched)
+
 	# Core and weapon.
 	await place(1420)
 	await tap("jump", 8)
 	await tap("core", 3)
-	check("the core puts the stick away", not player.armed and not player.weapon.in_front.visible)
+	check("the core puts the stick away", not player.armed and not shown(player.weapon.in_front) and not shown(player.weapon.behind))
 	await steps(60)
 	check("taking a hit interrupts an attack", await _interrupts())
 
