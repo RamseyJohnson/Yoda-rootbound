@@ -31,11 +31,11 @@ Private fan project for friends and family. Not for publication.
   - In the air, holding straight at a wall makes him cling and slide down slowly. Down and towards it slides faster.
   - Up and towards it runs up the wall for about a second, then he clings. It is timed, so core speed takes him further. There is no bar for it.
   - He can only start a wall run while rising or nearly level. Falling any faster, he clings instead, and a cling never turns into a run.
-  - Two wall runs are on trial: scrambling up with his hands on the wall, or running up it closer in. He looks up in both. `hands_on_wall` on the WallMoves node chooses. In the test room, Y or T swaps them.
+  - He scrambles up with his hands on the wall, looking up.
 - Ledges: reaching the top of a wall, from a jump, a fall or a wall run, makes him pull himself up onto it automatically while he holds towards it. Holding down lets it go by.
-- Thin floors: he can jump up through them. Down and jump slips him down through one with a body roll: a wave that passes up from his hips to his head.
-  - Jumping from a wall throws him away from it. He can't steer for a moment, then he has full control. It gives back his air attack, air dodge and core push.
-  - He can't climb one wall by jumping off it repeatedly. Each wall gives one real jump until he lands or jumps off a different wall. A second jump only drops him, and gives nothing back.
+- Thin floors: he can jump up through them. Down and jump slips him down through one by tipping flat and rolling sideways over its front edge, towards the camera, then swinging his feet down.
+  - Jumping from a wall throws him away from it. He can't steer for a moment, then he has full control. The first kick off a wall gives back his air attack, air dodge and core push.
+  - He can cling, slide and kick off the same wall as often as he likes, but never climb it that way. Until he lands or kicks off a different wall, later kicks can't carry him above the top of his first one, they don't give back his air moves, and he can't run up that wall again.
   - He can climb between two facing walls for as long as he likes.
 - Aiming where he pushes is on trial. `aim_where_he_pushes` on the player switches it back to aiming where he wants to go.
 - B will do something different on the ground. Not decided yet.

@@ -80,7 +80,9 @@ extends CharacterBody2D
 ## Falling speed as he slips through a thin floor.
 @export var drop_speed := 50.0
 ## How long the roll through the floor takes to play.
-@export var drop_time := 0.36
+@export var drop_time := 0.26
+## Share of normal gravity while he rolls, so he finishes before he lands on the next floor down.
+@export_range(0.0, 1.0) var drop_gravity := 0.5
 
 @export_group("Forgiveness")
 ## Time after leaving a ledge when he can still jump.
@@ -109,7 +111,7 @@ const LOW_HEIGHT := 17.0
 const TWIST_FRAMES := 6
 const GHOST_INTERVAL := 0.09
 const SOMERSAULT_FRAMES := 6
-const DROP_FRAMES := 6
+const DROP_FRAMES := 8
 ## Sideways speed above which he falls and lands as if travelling.
 const TRAVEL_SPEED := 60.0
 ## He counts as standing still below this speed.
@@ -213,7 +215,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			_move(direction, was_on_floor, delta)
 		if not was_on_floor and not wall.on_wall():
-			_fall(delta * melee.gravity_share())
+			_fall(delta * melee.gravity_share() * (drop_gravity if _drop > 0.0 else 1.0))
 		if _buffer > 0.0 and was_on_floor and Input.get_axis(&"aim_up", &"aim_down") > 0.6 and melee.can_cancel() and _drop_through():
 			pass
 		elif cramped:
@@ -465,12 +467,12 @@ func _crouch(direction: float, on_floor: bool) -> void:
 
 ## Turns sheets into animations. Attacks become <attack>_near and <attack>_far.
 func _add_sprites() -> void:
-	var sheets := {&"dash": "dash"}
-	for attack: StringName in melee.ATTACKS.keys() + [&"crouch", &"skid", &"droproll"]:
+	var sheets := {&"dash": "dash", &"droproll": "droproll"}
+	for attack: StringName in melee.ATTACKS.keys() + [&"crouch", &"skid"]:
 		for side: String in ["near", "far"]:
 			var animation := StringName("%s_%s" % [attack, side])
 			sheets[animation] = "melee/%s" % animation
-	for pose: String in ["wallpush", "cling", "wallrun", "wallclimb", "walljump", "ledge"]:
+	for pose: String in ["wallpush", "cling", "wallclimb", "walljump", "ledge"]:
 		for side: String in ["near", "far"]:
 			sheets[StringName("%s_%s" % [pose, side])] = "wall/%s_%s" % [pose, side]
 	var frames := sprite.sprite_frames
@@ -731,7 +733,7 @@ func _animate(direction: float) -> void:
 		return
 	if _drop > 0.0:
 		sprite.flip_h = facing < 0
-		_show(StringName("droproll_%s" % side), mini(int((1.0 - _drop / drop_time) * DROP_FRAMES), DROP_FRAMES - 1))
+		_show(&"droproll", mini(int((1.0 - _drop / drop_time) * DROP_FRAMES), DROP_FRAMES - 1))
 		return
 	if core == Core.WINDUP or core == Core.LAUNCH or (core == Core.FREEFALL and _push_hold > 0.0):
 		_animate_core()
@@ -776,7 +778,7 @@ func _animate_wall(side: String) -> bool:
 			_show(StringName("cling_%s" % side), 2 if wall.fast else int(Time.get_ticks_msec() / 380) % 2)
 		wall.Mode.RUN:
 			_wall_stride = fmod(_wall_stride + STRIDE_RATE * wall.run_speed_now() / wall.run_speed * 0.95 * get_physics_process_delta_time(), 8.0)
-			_show(StringName("%s_%s" % ["wallclimb" if wall.hands_on_wall else "wallrun", side]), int(_wall_stride))
+			_show(StringName("wallclimb_%s" % side), int(_wall_stride))
 		wall.Mode.LEDGE:
 			var frame: int = wall.climb_frame()
 			_show(StringName("ledge_%s" % side), frame)

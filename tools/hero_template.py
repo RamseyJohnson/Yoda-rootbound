@@ -166,8 +166,9 @@ somersault=[flip(25,.25),flip(95,0),flip(165,0),flip(230,.3),flip(288,.65,18),fl
 # falling while travelling forward: front leg reaching for the landing, back leg trailing for balance, arms up
 fall=[pose((-.5,17),0,(-3.5,6.8,40),(9.5,9.6,-10),(-104,-14),(128,14),4),
  pose((-1,17),-5,(-4.5,4.6,32),(11.5,7.4,-16),(-122,-12),(142,10),8)]
-def twist(yaw,tilt=14):
-    """Air dodge: arms wrapped in, body spun about its long axis. yaw 0 faces right, -90 faces the camera."""
+def twist(yaw,tilt=14,reach=None):
+    """Arms wrapped in, body spun about its long axis. yaw 0 faces right, -90 faces the camera. tilt tips him forward.
+    reach: how far up the screen his far arm stretches, for holding on to something above him."""
     i=Image.new("RGBA",(W,H)); a=math.radians(yaw); t=math.radians(tilt)
     def q(p):   # x forward, y down, z towards the camera
         x=p[0]*math.cos(a)+p[2]*math.sin(a); z=-p[0]*math.sin(a)+p[2]*math.cos(a); y=p[1]
@@ -178,14 +179,19 @@ def twist(yaw,tilt=14):
     for n,s,k,f in (('n',1,(3.4,4.2),(.6,8.8)),('f',-1,(1.2,5),(-2.8,9.2))):
         kn=(k[0],k[1],s*1.7); an=(f[0],f[1],s*.7)
         limb((0,.6,s*1.6),kn,2.2,1.8,n+'ul'); limb(kn,an,1.7,1.35,n+'ll'); limb(an,(an[0]+2.2,an[1]+1,an[2]),1.2,1.0,n+'ft')
+        if s<0 and reach: continue
         el=(2.8,-4.6,s*4); limb((.6,-8.6,s*3.4),el,1.6,1.4,n+'ua'); limb(el,(4.4,-7,-s*.8),1.4,1.5,n+'fa',.6)
     parts.append((.2,q((1.4,-14,0)),q((1.8,-13.8,0)),4.2,4.1,C['head']))
     for _,u,v,r0,r1,c in sorted(parts,key=lambda p:p[0]): cap(i,u[:2],v[:2],r0,r1,c)
+    if reach: a_=q((.6,-8.6,0)); cap(i,(a_[0],a_[1]-1),(a_[0]-.8,a_[1]-reach*.55),1.6,1.4,C['fua']); cap(i,(a_[0]-.8,a_[1]-reach*.55),(a_[0]+.4,a_[1]-reach),1.4,1.5,C['ffa'])
     f=q((3.9,-13.2,0)); towards=q((1,0,0))[2]-q((0,0,0))[2]
     if towards>-.3: cap(i,f[:2],(f[0],f[1]+.8),2.1+max(towards,0),2.0+max(towards,0),C['face'])
     if towards>.6:
         for s in (-1.5,1.5): e=q((4.6,-13.6,s)); i.putpixel((round(e[0]),round(e[1])),(138,)*3+(255,))
     return i
+# Dropping through a thin floor: he tips flat and rolls sideways over its front edge, towards the camera, holding on
+# to it for a moment as he passes, then his feet swing down. Turn, tilt, reach.
+droproll=[twist(*f) for f in ((20,38),(60,70),(105,86),(150,92,11),(205,90,12),(260,76),(312,48),(352,18))]
 airtwist=[twist(y) for y in (-35,-95,-155,-215,-275,-335)]
 # core push, one frame per 22.5 degrees from straight down (0) through ahead (4) to straight up (8)
 PUSH_LEAN=[0,20,34,26,13,5,-3,-6,-7]
@@ -386,24 +392,6 @@ PUSH=[(13.6,10,29,(-17.5,1,26),(-6.5,0,0),9,0),(14.3,9.4,33,(-18,1.4,34),(-7,0,0
 CLING=[(20.5,36.5,-8,3,10.5,(8,40),(196,-38),(206,-34)),(20.5,37,-10,2.6,10,(8,37),(194,-42),(208,-38)),(19,38.5,-20,1,6.5,(6,62),(176,8),(168,26))]
 # Kicking off, already facing away from the wall: hip, lean, yaw, back leg, front leg, right arm, left arm, stick.
 KICK_OFF=[(25,34,26,20,('kick',vec(184,-26),1.2),('bend',86,112),(20,34),(-20,-10),(20,38)),(25.5,33.5,16,8,('bend',-44,18),('bend',70,96),(14,62),(-24,14),(16,60))]
-def wall_run(n,mirror):
-    """A stride of the run turned on its side and held close: the ground is the wall and ahead is up. He looks where he is going."""
-    f=Figure(mirror); one,two=LEG[n],LEG[(n+4)%8]; st=one if n<4 else two; drop=fk((0,0),st[0],st[1])[1][1]
-    up=lambda x,y,z=0:(WALL_X-.4-y,37-x,z)   # x along the wall, y out from it
-    hx,hy=0,.8+LIFT[n%4]*.5+drop*CLOSE; l=math.radians(74+[1,3,1,-2][n%4]); sx,sy=hx+math.sin(l)*TO,hy+math.cos(l)*TO
-    for leg_,n_,z in ((one,'n',1),(two,'f',-1)):
-        foot=fk((0,0),leg_[0],leg_[1])[1]; k,e=ik((0,0),(foot[0],foot[1]*CLOSE)); k,e=(hx+k[0],max(hy-k[1],1.6)),(hx+e[0],max(hy-e[1],1)); t=math.radians(leg_[2])
-        zz=z*1.4*f.m; f.limb(up(hx,hy,zz),up(*k,zz),2.3,1.8,n_+'ul'); f.limb(up(*k,zz),up(*e,zz),1.8,1.35,n_+'ll'); f.limb(up(*e,zz),up(e[0]+2.6*math.cos(t),max(e[1]-2.6*math.sin(t),.6),zz),1.2,1.0,n_+'ft')
-    f.limb(up(hx,hy),up(sx,sy),2.7,3.1,'torso'); f.limb(up(hx,hy),up(hx,hy),2.7,2.7,'pelvis')
-    f.parts.append((.1,'head',f.flat(add(up(sx,sy),(-.2,-4.9,0))),LOOK_UP))
-    swing=math.cos(2*math.pi*(n-7)/8); at=None
-    for n_,z,s_ in (('n',1,-1),('f',-1,1)):   # arms pump up and down the wall
-        a=math.radians(64+52*swing*s_); zz=z*2.6*f.m; j=add(up(sx,sy,zz),(0,.8,0)); e=add(j,(math.cos(a)*.6-.2,-math.sin(a)+.35,0),UA); w=add(e,(math.cos(a+.9)*.9+.15,-math.sin(a+.9),0),FA)
-        e=(min(e[0],WALL_X-1.4),e[1],e[2]); w=(min(w[0],WALL_X-1.2),w[1],w[2]); f.limb(j,e,1.75,1.45,n_+'ua',z*.4); f.limb(e,w,1.45,1.6,n_+'fa',z*.4)
-        if n_==('f' if mirror else 'n'): at=f.flat(w)
-    return f.draw(),at
-# How much his legs are squashed to keep him near the wall while he runs up it.
-CLOSE=.64
 # Reaching for the next hold stretches his arms, or they would vanish against his head.
 CLIMB_ARMS=1.45
 def wall_climb(n,mirror):
@@ -429,12 +417,7 @@ def ledge(n,mirror):
     leg_=lambda g:('foot',WALL_X-25.4,g[1],-82) if g[0]=='wall' else g
     hands=(to(right),to(left)) if right else (FRONT_REST,(unit((.7,.6,-.1)),.8))
     return figure(mirror,hip,lean,4,10,LOOK_UP if look else 0,dict(w=leg_(lw),o=leg_(lo)),*hands,arms=1.15,curve=curve)
-# Slipping down through a thin floor: a wave runs up his body as it goes through, hips first, then chest, then head.
-# hip, lean, curve of his back (positive pushes his belly forward), head yaw, right leg, left leg, right arm, left arm, stick.
-DROP=[((23,39.4),38,-2.4,0,('bend',74,120),('bend',92,124),(-30,-40),(10,-40),(20,40)),((26.2,35.5),-26,2.6,0,('bend',40,92),('bend',66,104),(10,30),(20,10),(0,70)),
- ((26,34),-16,4,0,('bend',-16,58),('bend',12,66),(30,74),(20,62),(160,66)),((23,33.5),14,3,0,('bend',-46,40),('bend',-28,46),(20,82),(10,70),(170,50)),
- ((21.8,34),34,-1.6,0,('bend',-14,62),('bend',20,80),(16,14),(6,22),(30,40)),((23,34),12,-1,0,('bend',-6,52),('bend',34,66),(40,20),(-20,24),(20,40))]
-WALL=("wallpush","cling","wallrun","wallclimb","walljump","ledge")
+WALL=("wallpush","cling","wallclimb","walljump","ledge")
 MELEE,SWINGS={},{}   # drawings, and for each frame (hand, stick direction, front, back, smear centre)
 for side in ("near","far"):
     mir=side=="far"; flip_z=lambda d:(d[0],d[1],d[2]*(-1 if mir else 1))
@@ -476,12 +459,8 @@ for side in ("near","far"):
     for x,y,lean,low_foot,high_foot,plant,arm_,stickd in CLING:
         img,at=figure(mir,(x,y),lean,10,26,10,dict(w=at_wall(low_foot),o=at_wall(high_foot)),(vec(*arm_),.9),(vec(*plant),.86)); rows.append((img,at,flip_z(vec(*stickd)),11,9,(x,30)))
     store('cling',rows)
-    rows=[]
-    for n in range(8): img,at=wall_run(n,mir); rows.append((img,at,flip_z(vec(0,64)),11,9,(20,30)))
-    store('wallrun',rows)
     store('wallclimb',[(*wall_climb(n,mir),flip_z(vec(0,70)),11,9,(20,30)) for n in range(8)])
     store('ledge',[(*ledge(n,mir),flip_z(vec(0,[80,70,30,8,14][n])),11,9,(20,30)) for n in range(5)])
-    store('droproll',[(*figure(mir,hip,lean,4,10,hd,dict(w=lw,o=lo),(vec(*ra),.92),(vec(*la),.9),curve=curve),flip_z(vec(*st_)),11,9,(24,30)) for hip,lean,curve,hd,lw,lo,ra,la,st_ in DROP])
     rows=[]
     for x,y,lean,yaw,back_leg,front_leg,arm_,other_,stickd in KICK_OFF:
         img,at=figure(mir,(x,y),lean,yaw,yaw,0,dict(w=back_leg,o=front_leg),(vec(*arm_),.95),(vec(*other_),.9)); rows.append((img,at,flip_z(vec(*stickd)),11,9,(x,30)))
@@ -494,7 +473,7 @@ for side in ("near","far"):
     store('crouch',[(*figure(mir,(24,G-1.2-(5.6-o)*K),45,0,4,0,dict(w=('foot',-4.7,0,0),o=('foot',5,0,0)),FRONT_REST,(unit((.7,.6,-.1)),.8)),flip_z(vec(0,14)),10.5,10.5,(24,30)) for o in (0,.7)])
 import os
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","assets","hero")
-for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=corejump,somersault=somersault,fall=fall,airtwist=airtwist,corepush=corepush,corefly=corefly,dash=dash,run_legs=legs).items():
+for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=corejump,somersault=somersault,fall=fall,airtwist=airtwist,droproll=droproll,corepush=corepush,corefly=corefly,dash=dash,run_legs=legs).items():
     strip=Image.new("RGBA",(W*len(frames),H))
     for n,f in enumerate(frames): strip.paste(f,(W*n,0))
     strip.save(os.path.join(OUT,name+".png"))
@@ -531,8 +510,8 @@ def swoosh(layers,path,centre,radius,a0,a1,thick,mirror,floor=None):
             last=now
         for k in (0,1):
             if quads[k]: solid_quads(layers[k],quads[k],colour)
-HOLD=dict(idle=(24,0),run=(12,.3),dash=(16,.15),jump=(42,.22),runjump=(18,.22),fall=(38,0),airtwist=(74,0))   # stick angle, and how much it follows his forearm
-SETS=dict(idle=idle,run=run,dash=dash,jump=jump,runjump=runjump,fall=fall,airtwist=airtwist)
+HOLD=dict(idle=(24,0),run=(12,.3),dash=(16,.15),jump=(42,.22),runjump=(18,.22),fall=(38,0),airtwist=(74,0),droproll=(8,0))   # stick angle, and how much it follows his forearm
+SETS=dict(idle=idle,run=run,dash=dash,jump=jump,runjump=runjump,fall=fall,airtwist=airtwist,droproll=droproll)
 WOUT=os.path.join(OUT,"..","weapons","stick"); os.makedirs(WOUT,exist_ok=True)
 def weapon_sheet(name,side,count,draw):
     """draw(layers, n) paints frame n, where layers[0] is in front of his body and layers[1] behind it."""

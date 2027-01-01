@@ -8,8 +8,9 @@ extends Node
 ## - reaching the top of it, he pulls himself up
 ## - jump kicks him away from it, with no control for a moment
 ##
-## He cannot climb one wall by jumping off it again and again. Each wall gives one real jump,
-## until he lands or jumps off a different wall. After that, jump only drops him off it.
+## He can kick off the same wall as often as he likes, but he cannot climb it that way. Until he lands or
+## kicks off a different wall: his later kicks never carry him above the top of the first one, they don't
+## give back his air moves, and he can't run up that wall again.
 
 enum Mode { NONE, PUSH, CLING, RUN, LEDGE }
 
@@ -25,8 +26,6 @@ enum Mode { NONE, PUSH, CLING, RUN, LEDGE }
 @export var run_speed := 125.0
 ## He can only start running up a wall if he is falling slower than this. Any faster and he clings.
 @export var run_max_fall := 40.0
-## On: he scrambles up with his hands on the wall. Off: he runs up it, pumping his arms.
-@export var hands_on_wall := true
 
 @export_group("Ledge")
 ## How long he hangs before pulling himself up.
@@ -41,8 +40,6 @@ enum Mode { NONE, PUSH, CLING, RUN, LEDGE }
 @export var forced_time := 0.18
 ## Jump still works for this long after he lets go of the wall.
 @export var late_jump := 0.1
-## Sideways speed when he drops off a wall he has already used.
-@export var drop_push := 110.0
 
 const REACH := 2.0
 ## Heights above his feet that must be against the wall, so he ignores low steps and ledges.
@@ -68,6 +65,8 @@ var _hang := 0.0
 ## Walls are told apart by which way they face and where their surface is.
 var _wall := Vector2i.ZERO
 var _used := Vector2i.ZERO
+## The top of his first kick off that wall.
+var _highest := 0.0
 var _run_wall := Vector2i.ZERO
 
 @onready var player: CharacterBody2D = get_parent()
@@ -158,20 +157,23 @@ func move(delta: float) -> void:
 		player.velocity.y = move_toward(player.velocity.y, fast_slide_speed if fast else slide_speed, grip * delta)
 
 
-## Kicks away from the wall. The first jump off each wall is a real one and gives back his air moves.
-## Returns false if this wall was already used, when he only drops off it.
+## Kicks away from the wall. Returns true if this is his first kick off it, which gives back his air moves.
 func jump() -> bool:
 	var away := -side
 	var fresh := _wall != _used
-	mode = Mode.NONE
-	_late = 0.0
-	_forced = forced_time if fresh else forced_time * 0.7
-	player.facing = away
+	var top: float = player.global_position.y - jump_height
 	if fresh:
 		_used = _wall
-		player.velocity = Vector2(away * jump_push, -sqrt(2.0 * player._gravity() * jump_height))
+		_highest = top
 	else:
-		player.velocity = Vector2(away * drop_push, maxf(player.velocity.y, 0.0))
+		top = maxf(top, _highest)
+	mode = Mode.NONE
+	_late = 0.0
+	_forced = forced_time
+	run_left = 0.0
+	player.facing = away
+	var rise := maxf(player.global_position.y - top, 0.0)
+	player.velocity = Vector2(away * jump_push, -sqrt(2.0 * player._gravity() * rise))
 	return fresh
 
 

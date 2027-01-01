@@ -20,7 +20,6 @@
 | Run up a wall | Hold up and towards it | Same |
 | Pull up onto a ledge | Hold towards it in the air | Same |
 | Drop through a thin floor | Down and A | Down and Space |
-| Swap wall run (test room) | Y | T |
 | Wall jump | A on a wall | Space on a wall |
 | Attack combo | Tap X | Tap K or X |
 | Charged attack | Hold X | Hold K or X |
