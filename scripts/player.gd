@@ -164,6 +164,8 @@ var _land_time := 0.0
 @onready var core_speed: Node = $CoreSpeed
 @onready var wall: Node = $WallMoves
 @onready var specks: Specks = $Specks
+@onready var power: Node = $CorePower
+@onready var energy: Node = $CoreEnergy
 @onready var legs: Sprite2D = $Legs
 @onready var _body_shape: CollisionShape2D = $Collision
 
@@ -171,6 +173,8 @@ var _land_time := 0.0
 func _ready() -> void:
 	_body_shape.shape = _body_shape.shape.duplicate()
 	_add_sprites()
+	# Loose objects are on a layer of their own.
+	collision_mask |= 4
 
 
 func _physics_process(delta: float) -> void:
@@ -183,12 +187,16 @@ func _physics_process(delta: float) -> void:
 	_core_buffer = jump_buffer if Input.is_action_just_pressed(&"core") else maxf(_core_buffer - delta, 0.0)
 
 	_stop_passing()
+	if power.mode == power.Mode.CHARGE and _buffer > 0.0:
+		# Jumping gets him out of it.
+		power.cancel()
+	power.tick(was_on_floor, delta)
 	melee.tick(direction, was_on_floor, delta)
 	cramped = _is_low() and test_move(global_transform, Vector2(0.0, LOW_HEIGHT - FULL_HEIGHT))
 	_skid(direction, was_on_floor)
 	_crouch(direction, was_on_floor)
 
-	var free: bool = not melee.roots_him() and _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH
+	var free: bool = not melee.roots_him() and not power.busy() and _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH
 	wall.tick(was_on_floor, free and not melee.active and not skidding and not crouching, delta)
 	core_speed.tick(free and direction != 0.0 and not skidding and (not is_on_wall() or wall.mode == wall.Mode.RUN) and wall.mode != wall.Mode.CLING, delta)
 
@@ -198,6 +206,10 @@ func _physics_process(delta: float) -> void:
 		_drop = 0.0
 		_rising_jump = false
 		wall.climb(delta)
+	elif power.busy():
+		velocity.x = move_toward(velocity.x, 0.0, friction * delta)
+		if not was_on_floor:
+			_fall(delta)
 	elif melee.dashing():
 		velocity.x = facing * melee.dash_speed()
 	elif melee.roots_him():
@@ -226,8 +238,14 @@ func _physics_process(delta: float) -> void:
 			_wall_jump()
 		elif not melee.can_cancel():
 			pass
+		elif _core_buffer > 0.0 and was_on_floor:
+			_core_buffer = 0.0
+			if not skidding:
+				power.start(crouching)
 		elif _core_buffer > 0.0 and core == Core.READY and not was_on_floor:
-			_core_start()
+			_core_buffer = 0.0
+			if energy.spend(power.air_push_cost):
+				_core_start()
 		elif _buffer > 0.0 and dodge_ready and not was_on_floor and not _about_to_land():
 			_dodge_start()
 	if _rising_jump and velocity.y < 0.0 and not Input.is_action_pressed(&"jump"):
@@ -408,7 +426,7 @@ func put_weapon_away() -> void:
 
 
 func can_attack() -> bool:
-	return not skidding and wall.mode != wall.Mode.LEDGE and _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH
+	return not skidding and not power.busy() and wall.mode != wall.Mode.LEDGE and _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH
 
 
 func wants_to_jump() -> bool:
@@ -460,7 +478,7 @@ func _skid(direction: float, on_floor: bool) -> void:
 func _crouch(direction: float, on_floor: bool) -> void:
 	var low_attack: bool = melee.active and melee.attack == &"low"
 	var holding := Input.get_axis(&"aim_up", &"aim_down") > 0.7 and absf(Input.get_axis(&"move_left", &"move_right")) < 0.4
-	crouching = on_floor and not skidding and (low_attack or cramped or (holding and not melee.active and absf(velocity.x) < STILL_SPEED and core == Core.READY))
+	crouching = on_floor and not skidding and not power.busy() and (low_attack or cramped or (holding and not melee.active and absf(velocity.x) < STILL_SPEED and core == Core.READY))
 	var height := LOW_HEIGHT if crouching or skidding or cramped else FULL_HEIGHT
 	var shape: RectangleShape2D = _body_shape.shape
 	if shape.size.y != height:
@@ -478,6 +496,9 @@ func _add_sprites() -> void:
 	for pose: String in ["wallpush", "cling", "wallclimb", "walljump", "ledge"]:
 		for side: String in ["near", "far"]:
 			sheets[StringName("%s_%s" % [pose, side])] = "wall/%s_%s" % [pose, side]
+	for pose: String in ["corecharge", "corelift", "corethrow", "corepull", "coreslam", "coretap", "coreshield"]:
+		for side: String in ["near", "far"]:
+			sheets[StringName("%s_%s" % [pose, side])] = "core/%s_%s" % [pose, side]
 	var frames := sprite.sprite_frames
 	for animation: StringName in sheets:
 		if frames.has_animation(animation):
@@ -532,11 +553,13 @@ func is_invulnerable() -> bool:
 
 
 ## Called by anything that hurts him. Returns false if he dodged it.
+## Things his shield can stop should ask power.absorb() first.
 func take_hit() -> bool:
 	if is_invulnerable():
 		return false
 	_hurt = 0.25
 	melee.cancel()
+	power.cancel()
 	wall.let_go()
 	return true
 
@@ -713,6 +736,11 @@ func _animate(direction: float) -> void:
 		legs.visible = true
 		legs.frame = int(_stride)
 		legs.flip_h = facing < 0
+		return
+	if power.busy():
+		var pose: Array = power.pose()
+		sprite.flip_h = facing < 0
+		_show(StringName("%s_%s" % [pose[0], side]), pose[1])
 		return
 	if _animate_wall(side):
 		return

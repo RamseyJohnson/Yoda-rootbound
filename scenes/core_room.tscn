@@ -1,0 +1,249 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="p"]
+[ext_resource type="Script" path="res://scripts/block.gd" id="b"]
+[ext_resource type="Script" path="res://scripts/test_room.gd" id="r"]
+[ext_resource type="Script" path="res://scripts/shot_emitter.gd" id="e"]
+[ext_resource type="Script" path="res://scripts/practice_post.gd" id="post"]
+[ext_resource type="Script" path="res://scripts/practice_target.gd" id="t"]
+[ext_resource type="Script" path="res://scripts/core_object.gd" id="c"]
+[ext_resource type="Script" path="res://scripts/dropper.gd" id="d"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="hud"]
+[ext_resource type="Texture2D" path="res://assets/backdrops/stone.png" id="stone"]
+
+[node name="CoreRoom" type="Node2D"]
+script = ExtResource("r")
+camera_right = 1400
+other_room = "res://scenes/test_room.tscn"
+
+[node name="Backdrop" type="TextureRect" parent="."]
+z_index = -10
+texture_repeat = 2
+offset_left = -40.0
+offset_top = -512.0
+offset_right = 1400.0
+offset_bottom = 128.0
+mouse_filter = 2
+texture = ExtResource("stone")
+stretch_mode = 1
+
+[node name="Blocks" type="Node2D" parent="."]
+
+[node name="WallLeft" type="StaticBody2D" parent="Blocks"]
+position = Vector2(-40, -500)
+script = ExtResource("b")
+size = Vector2(40, 620)
+
+[node name="Floor" type="StaticBody2D" parent="Blocks"]
+position = Vector2(0, 0)
+script = ExtResource("b")
+size = Vector2(1360, 120)
+
+[node name="Ceiling" type="StaticBody2D" parent="Blocks"]
+position = Vector2(0, -260)
+script = ExtResource("b")
+size = Vector2(1360, 24)
+
+[node name="ThinWall" type="StaticBody2D" parent="Blocks"]
+position = Vector2(440, -46)
+script = ExtResource("b")
+size = Vector2(12, 46)
+
+[node name="Step" type="StaticBody2D" parent="Blocks"]
+position = Vector2(906, -26)
+script = ExtResource("b")
+size = Vector2(24, 26)
+
+[node name="ThinFloor" type="StaticBody2D" parent="Blocks"]
+position = Vector2(930, -52)
+script = ExtResource("b")
+size = Vector2(110, 8)
+one_way = true
+
+[node name="WallRight" type="StaticBody2D" parent="Blocks"]
+position = Vector2(1360, -500)
+script = ExtResource("b")
+size = Vector2(40, 620)
+
+[node name="Labels" type="Node2D" parent="."]
+
+[node name="Label1" type="Label" parent="Labels"]
+offset_left = 150.0
+offset_top = -62.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Hold B, then up: lift.
+Then aim and let go: throw"
+
+[node name="Label2" type="Label" parent="Labels"]
+offset_left = 280.0
+offset_top = -62.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Heavy"
+
+[node name="Label3" type="Label" parent="Labels"]
+offset_left = 420.0
+offset_top = -76.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Through a thin wall"
+
+[node name="Label4" type="Label" parent="Labels"]
+offset_left = 560.0
+offset_top = -62.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Hold B, and flick up
+as one falls: catch it"
+
+[node name="Label5" type="Label" parent="Labels"]
+offset_left = 930.0
+offset_top = -86.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Stand here. Hold B, let go:
+slam through the floor"
+
+[node name="Label6" type="Label" parent="Labels"]
+offset_left = 1080.0
+offset_top = -76.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Throw things at these"
+
+[node name="Label7" type="Label" parent="Labels"]
+offset_left = 1190.0
+offset_top = -62.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Crouch and hold B:
+shield"
+
+[node name="Pushables" type="Node2D" parent="."]
+
+[node name="Crate1" type="RigidBody2D" parent="Pushables"]
+position = Vector2(170, -7)
+script = ExtResource("c")
+kind = 0
+size = 14.0
+weight = 1.0
+
+[node name="Crate2" type="RigidBody2D" parent="Pushables"]
+position = Vector2(186, -7)
+script = ExtResource("c")
+kind = 0
+size = 14.0
+weight = 1.0
+
+[node name="Crate3" type="RigidBody2D" parent="Pushables"]
+position = Vector2(178, -21)
+script = ExtResource("c")
+kind = 0
+size = 14.0
+weight = 1.0
+
+[node name="LightBall" type="RigidBody2D" parent="Pushables"]
+position = Vector2(212, -6)
+script = ExtResource("c")
+kind = 1
+size = 12.0
+weight = 0.5
+
+[node name="Ball" type="RigidBody2D" parent="Pushables"]
+position = Vector2(236, -8)
+script = ExtResource("c")
+kind = 1
+size = 16.0
+weight = 1.5
+
+[node name="HeavyBox" type="RigidBody2D" parent="Pushables"]
+position = Vector2(290, -12)
+script = ExtResource("c")
+kind = 0
+size = 24.0
+weight = 4.0
+
+[node name="IronBall" type="RigidBody2D" parent="Pushables"]
+position = Vector2(336, -11)
+script = ExtResource("c")
+kind = 1
+size = 22.0
+weight = 6.0
+
+[node name="BehindCrate" type="RigidBody2D" parent="Pushables"]
+position = Vector2(472, -7)
+script = ExtResource("c")
+kind = 0
+size = 14.0
+weight = 1.0
+
+[node name="BehindBall" type="RigidBody2D" parent="Pushables"]
+position = Vector2(494, -6)
+script = ExtResource("c")
+kind = 1
+size = 12.0
+weight = 0.5
+
+[node name="Under1" type="RigidBody2D" parent="Pushables"]
+position = Vector2(965, -7)
+script = ExtResource("c")
+kind = 0
+size = 14.0
+weight = 1.0
+
+[node name="Under2" type="RigidBody2D" parent="Pushables"]
+position = Vector2(990, -8)
+script = ExtResource("c")
+kind = 1
+size = 16.0
+weight = 1.5
+
+[node name="Post" type="StaticBody2D" parent="Pushables"]
+position = Vector2(1100, 0)
+script = ExtResource("post")
+
+[node name="Target" type="CharacterBody2D" parent="Pushables"]
+position = Vector2(1140, -44)
+script = ExtResource("t")
+
+[node name="Dropper" type="Node2D" parent="."]
+position = Vector2(620, -226)
+script = ExtResource("d")
+
+[node name="Lobber" type="Node2D" parent="."]
+position = Vector2(850, -12)
+script = ExtResource("d")
+kind = 0
+size = 14.0
+interval = 3.4
+launch = Vector2(-130, -400)
+
+[node name="Player" parent="." instance=ExtResource("p")]
+position = Vector2(100, 0)
+
+[node name="ShotEmitter" type="Node2D" parent="." node_paths=PackedStringArray("player")]
+position = Vector2(1336, -15)
+script = ExtResource("e")
+interval = 1.3
+reach = 160.0
+player = NodePath("../Player")
+
+[node name="GameHUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("hud")]
+player = NodePath("../Player")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Help" type="Label" parent="HUD"]
+offset_left = 8.0
+offset_top = 202.0
+theme_override_font_sizes/font_size = 8
+text = "Y or T: back to the movement room    Restart: R or View    Core: B, C or J
+Tap B: quick push ahead, or up. Crouch and hold B: shield
+Hold B: charge. Flick up to lift or catch, then aim with the stick and let go to throw, or aim behind to pull
+Hold B and let go with the stick centred or down: slam"
+
+[node name="Readout" type="Label" parent="HUD"]
+offset_left = 8.0
+offset_top = 256.0
+theme_override_font_sizes/font_size = 8

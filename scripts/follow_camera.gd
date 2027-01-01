@@ -19,6 +19,7 @@ extends Camera2D
 
 var _focus := Vector2.ZERO
 var _look := 0.0
+var _shake := 0.0
 
 @onready var player: CharacterBody2D = get_parent()
 
@@ -47,8 +48,14 @@ func _physics_process(delta: float) -> void:
 		var goal := clampf(_focus.y, rest, rest + rise_slack)
 		_focus.y = lerpf(_focus.y, goal, 1.0 - exp(-air_rate * delta))
 	_focus.y = clampf(_focus.y, rest - fall_limit, rest + rise_limit)
+	_shake = move_toward(_shake, 0.0, 18.0 * delta)
 	_apply()
 
 
+## Jolts the view by up to this many pixels.
+func shake(amount: float) -> void:
+	_shake = maxf(_shake, amount)
+
+
 func _apply() -> void:
-	global_position = _focus.round()
+	global_position = (_focus + Vector2(0.0, _shake * (1.0 if Engine.get_physics_frames() / 2 % 2 else -1.0))).round()

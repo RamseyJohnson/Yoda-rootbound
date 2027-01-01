@@ -3,6 +3,11 @@ extends Node2D
 
 const FALL_LIMIT := 260.0
 
+@export var camera_left := -40
+@export var camera_right := 2950
+## The room that T on the keyboard, or Y on the controller, goes to.
+@export_file("*.tscn") var other_room := ""
+
 @onready var player: CharacterBody2D = $Player
 @onready var emitter: Node2D = $ShotEmitter
 @onready var readout: Label = $HUD/Readout
@@ -11,8 +16,8 @@ const FALL_LIMIT := 260.0
 
 func _ready() -> void:
 	var camera: Camera2D = player.get_node("Camera")
-	camera.limit_left = -40
-	camera.limit_right = 2950
+	camera.limit_left = camera_left
+	camera.limit_right = camera_right
 	camera.limit_bottom = 120
 
 
@@ -20,6 +25,7 @@ func _physics_process(_delta: float) -> void:
 	if Input.is_action_just_pressed(&"restart"):
 		respawn(_spawn)
 		player.core_speed.refill()
+		player.energy.refill()
 		for thing in $Pushables.get_children():
 			if not thing.has_method(&"reset"):
 				continue
@@ -29,13 +35,21 @@ func _physics_process(_delta: float) -> void:
 	var core_name: String = ["ready", "windup", "launch", "freefall"][player.core]
 	if player.core != player.Core.READY and player.core_pushed_off:
 		core_name += " (push-off)"
-	readout.text = "%s    core %s    dodge %s    hits %d    dodged %d" % [
-		player.sprite.animation, core_name, "ready" if player.dodge_ready else "used", emitter.hits, emitter.dodges
+	readout.text = "%s    core %s    dodge %s    hits %d    dodged %d    shielded %d    energy %d" % [
+		player.sprite.animation, core_name, "ready" if player.dodge_ready else "used", emitter.hits, emitter.dodges, player.power.absorbed, player.energy.energy
 	]
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	var button := event as InputEventJoypadButton
+	if other_room and ((key and key.pressed and not key.echo and key.physical_keycode == KEY_T) or (button and button.pressed and button.button_index == JOY_BUTTON_Y)):
+		get_tree().change_scene_to_file(other_room)
 
 
 func respawn(spot: Vector2) -> void:
 	player.wall.let_go()
+	player.power.cancel()
 	player.position = spot
 	player.velocity = Vector2.ZERO
 	player.core = player.Core.READY
@@ -47,7 +61,7 @@ func respawn(spot: Vector2) -> void:
 func _last_safe_spot() -> Vector2:
 	var best := _spawn
 	for section: StringName in [&"Gap48", &"Gap60", &"GapCore", &"Runway"]:
-		var block: Node2D = $Blocks.get_node(NodePath(section))
-		if block.position.x < player.position.x:
+		var block: Node2D = $Blocks.get_node_or_null(NodePath(section))
+		if block and block.position.x < player.position.x:
 			best = block.position + Vector2(20, 0)
 	return best

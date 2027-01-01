@@ -22,3 +22,8 @@
 - The ledge climb is part of `scripts/wall_moves.gd`. Its drawings are posed round the ledge's corner, so he is drawn at `climb_spot()` and not at his own position. Call `player.wall.let_go()` whenever something else moves him.
 - Thin floors are blocks with `one_way` on. `_drop_through()` in `scripts/player.gd` checks for a `one_way` property on the floor.
 - `tests/same_wall_player.gd` is a simulated player who tries to climb one wall with each air move in turn.
+- The core on the ground is `scripts/core_power.gd` (`CorePower`), its energy is `scripts/core_energy.gd` (`CoreEnergy`), and its sprites are in `assets/hero/core/`, drawn by `core_moves()` in `tools/hero_template.py`. After changing them, run `godot --headless --path . --fixed-fps 60 -s tests/test_core.gd`. Try it in `scenes/core_room.tscn`.
+- `scripts/core_object.gd` (`CoreObject`) is a box or ball for the core to move. Its header lists the methods that anything else needs: `core_outline` and `core_pushed` to be affected, `core_hold`, `core_drop` and `core_thrown` to be lifted, and `core_hurt` to take damage.
+- Physics layers: 1 is solid ground and Shades, 2 is enemies and targets he can walk past, 3 is loose objects.
+- Anything that hurts him should call `player.power.absorb(from)` first, then `player.take_hit()` if that returns false.
+- `scripts/core_warble.gd` and `shaders/core_warble.gdshader` bend the picture behind them. `tools/backdrop.py` draws the core room's wall.

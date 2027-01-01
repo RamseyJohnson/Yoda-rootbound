@@ -18,6 +18,9 @@
 [ext_resource type="Texture2D" path="res://assets/hero/corefly.png" id="corefly"]
 [ext_resource type="Texture2D" path="res://assets/hero/corepush.png" id="corepush"]
 [ext_resource type="Script" path="res://scripts/follow_camera.gd" id="cam"]
+[ext_resource type="Script" path="res://scripts/core_power.gd" id="core_power"]
+[ext_resource type="Script" path="res://scripts/core_energy.gd" id="core_energy"]
+[ext_resource type="Script" path="res://scripts/core_glow.gd" id="core_glow"]
 
 [sub_resource type="AtlasTexture" id="idle_0"]
 atlas = ExtResource("idle")
@@ -572,3 +575,12 @@ shape = SubResource("shape")
 top_level = true
 process_callback = 0
 script = ExtResource("cam")
+
+[node name="CoreEnergy" type="Node" parent="."]
+script = ExtResource("core_energy")
+
+[node name="CorePower" type="Node" parent="."]
+script = ExtResource("core_power")
+
+[node name="CoreGlow" type="Node2D" parent="."]
+script = ExtResource("core_glow")

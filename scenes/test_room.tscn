@@ -7,11 +7,12 @@
 [ext_resource type="Script" path="res://scripts/practice_post.gd" id="post"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="hud"]
 [ext_resource type="Script" path="res://scripts/practice_orb.gd" id="orb"]
-[ext_resource type="Script" path="res://scripts/crate.gd" id="c"]
+[ext_resource type="Script" path="res://scripts/core_object.gd" id="c"]
 [ext_resource type="Script" path="res://scripts/practice_target.gd" id="t"]
 
 [node name="TestRoom" type="Node2D"]
 script = ExtResource("r")
+other_room = "res://scenes/core_room.tscn"
 
 [node name="Blocks" type="Node2D" parent="."]
 
@@ -297,9 +298,10 @@ player = NodePath("../Player")
 
 [node name="Help" type="Label" parent="HUD"]
 offset_left = 8.0
-offset_top = 202.0
+offset_top = 192.0
 theme_override_font_sizes/font_size = 8
-text = "Move and aim: stick or WASD    Jump, or dodge in the air: A or Space    Core speed: hold RT or Shift    Restart: R
+text = "Y or T: go to the core room, with objects to lift and throw
+Move and aim: stick or WASD    Jump, or dodge in the air: A or Space    Core speed: hold RT or Shift    Restart: R
 Walls: hold towards one to cling, up and towards to run up it, jump to kick off. Thin floors: down and jump
 Core push in the air: B or C, aimed where his hands push
 Attack: X or K. Tap for a combo, hold to charge, hold forward or up for a dash slash or upward swing, flick for the strong version. 8 directions in the air."
