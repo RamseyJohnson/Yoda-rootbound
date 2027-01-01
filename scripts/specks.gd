@@ -17,6 +17,18 @@ func add(point: Vector2, velocity: Vector2, color: Color, life: float, height :=
 	_specks.append({point = point, velocity = velocity, color = color, life = life, age = 0.0, size = size})
 
 
+## One that rushes in to a point from `distance` away.
+func draw_in(target: Vector2, distance: float, color: Color) -> void:
+	var from := Vector2.from_angle(randf() * TAU)
+	draw_in_from(target, target + from * distance, color)
+
+
+func draw_in_from(target: Vector2, start: Vector2, color: Color) -> void:
+	var life := 0.42
+	# Specks slow down as they go, so it starts fast enough to arrive.
+	_specks.append({point = start, velocity = (target - start) * 3.0 / (1.0 - exp(-3.0 * life)), color = color, life = life, age = 0.0, size = 2.0 if randf() < 0.4 else 1.0, steady = true})
+
+
 func count() -> int:
 	return _specks.size()
 
@@ -26,7 +38,7 @@ func _process(delta: float) -> void:
 		return
 	for speck in _specks:
 		speck.age += delta
-		speck.velocity = speck.velocity * exp(-3.0 * delta) + Vector2(0.0, -14.0 * delta)
+		speck.velocity = speck.velocity * exp(-3.0 * delta) + Vector2(0.0, 0.0 if speck.get("steady", false) else -14.0 * delta)
 		speck.point += speck.velocity * delta
 	_specks = _specks.filter(func(speck: Dictionary) -> bool: return speck.age < speck.life)
 	queue_redraw()

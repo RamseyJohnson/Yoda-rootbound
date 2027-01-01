@@ -452,9 +452,14 @@ def core_moves(m):
         a=90-22.5*n; rows.append(planted(m,.4+n*.5,12.6-n*.25,-4+5*n,-10,-34,0,(-7.5,0,n*4),(6.5+n*.4,0,0),(vec(0,a),1),(vec(190,-44),.6),(vec(0,min(a+50,110)),vec(180,-40)),1.6))
     rows.append(planted(m,-1,11.6,6,20,40,6,(-7,0,0),(6.5,0,0),(vec(120,-20),.5),(vec(20,-50),.7)))
     moves['coretap']=rows
-    # Braced behind one open hand. The last frame is taking a hit.
-    moves['coreshield']=[planted(m,x,y,lean,-8,-30,0,(-9.5,0,0),(7.5,0,0),(vec(0,2),r),(vec(185,-36),.74),(vec(0,84),vec(180,-30)),1.55) for x,y,lean,r in ((-.6,11.6,8,.98),(-.9,11.4,7,.96),(-2.6,10.6,-4,.84))]
+    # Braced, drawing things in to one open hand. The last frame is taking one in.
+    moves['coreabsorb']=[planted(m,x,y,lean,-8,-30,0,(-9.5,0,0),(7.5,0,0),(vec(0,2),r),(vec(185,-36),.74),(vec(0,84),vec(180,-30)),1.55) for x,y,lean,r in ((-.6,11.6,8,.98),(-.9,11.4,7,.96),(-2.6,10.6,-4,.84))]
     return moves
+# name, hip, lean, shoulder yaw, head yaw, curve of his back, right leg, left leg, right arm, left arm, stick.
+HURT=[('hurt',(21.6,36),-24,12,0,1.6,('foot',-8,0,0),('bend',58,40),(24,34),(-12,20),(40,60)),('hurt',(21.4,36.8),-16,8,0,1,('foot',-8,0,0),('bend',44,46),(20,4),(-10,-8),(30,40)),
+ ('death',(21.6,36),-26,12,0,1.8,('foot',-7,0,0),('bend',52,36),(24,40),(-12,26),(40,60)),('death',(21.5,39.6),-10,10,0,-.6,('foot',-5,0,0),('foot',4,0,0),(30,-40),(0,-50),(20,-10)),
+ ('death',(22,43.2),-34,10,0,-.8,('foot',2,0,-20),('foot',7.5,0,-24),(150,-30),(40,-10),(176,0)),('death',(22.4,45),-66,8,0,-.4,('foot',6,0,-50),('foot',10.5,0,-60),(160,-6),(60,20),(180,0)),
+ ('death',(23,45.4),-86,8,0,0,('bend',88,6,70),('bend',80,-4,60),(172,2),(150,20),(180,0)),('death',(23,45.6),-88,8,0,0,('bend',90,2,80),('bend',87,0,74),(174,0),(165,8),(180,0))]
 WALL=("wallpush","cling","wallclimb","walljump","ledge")
 MELEE,SWINGS={},{}   # drawings, and for each frame (hand, stick direction, front, back, smear centre)
 for side in ("near","far"):
@@ -508,6 +513,11 @@ for side in ("near","far"):
     for x,y,lean,yaw,knee,front_leg,plant,back_arm,stickd in SKID:
         img,at=figure(mir,(x,G-1.2-y),lean,yaw*.4,yaw,6,dict(w=('bend',*knee),o=('kick',vec(*front_leg),1.42)),(vec(*back_arm),.93),(vec(*plant),1)); rows.append((img,at,flip_z(vec(*stickd)),11,9,(x,30)))
     store('skid',rows)
+    # Knocked back: thrown open, head back. Then falling: reeling, knees going, over backwards, flat on his back.
+    rows=[]
+    for name,hip,lean,yaw,hd,curve,lw,lo,ra,la,st_ in HURT:
+        rows.append((name,(*figure(mir,hip,lean,yaw*.5,yaw,hd,dict(w=lw,o=lo),(vec(*ra),.94),(vec(*la),.94),1.15,curve),flip_z(vec(*st_)),11,9,(24,30))))
+    for name in ('hurt','death'): store(name,[r[1] for r in rows if r[0]==name])
     store('crouch',[(*figure(mir,(24,G-1.2-(5.6-o)*K),45,0,4,0,dict(w=('foot',-4.7,0,0),o=('foot',5,0,0)),FRONT_REST,(unit((.7,.6,-.1)),.8)),flip_z(vec(0,14)),10.5,10.5,(24,30)) for o in (0,.7)])
 import os
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","assets","hero")
@@ -522,6 +532,38 @@ for side in ("near","far"):
         strip=Image.new("RGBA",(W*len(frames),H))
         for n,f in enumerate(frames): strip.paste(f,(W*n,0))
         strip.save(os.path.join(OUT,"core",f"{name}_{side}.png"))
+
+# Healing: he faces the screen and bites his stick, a hand on each end of it.
+FRONT="""...XXXXX...
+.XXXXXXXXX.
+XXXXXXXXXXX
+XXfffffffXX
+XfffffffffX
+XfEfffffEfX
+XfffffffffX
+.fffffffff.
+..fffffff..
+....fff....""".split("\n")
+# How far he sinks, height of the stick below the top of his shoulders, how far out his hands are, eyes shut.
+HEAL=[(0,7,8,0),(0,0,8.4,0),(.5,-2.4,8.6,1),(1.1,-2.2,8.2,1),(0,2.6,8.2,0)]
+def facing_us(sink,drop,out,shut):
+    i=Image.new("RGBA",(W,H)); hy=37.2+sink*.8; sy=28.4+sink; hand=sy+drop
+    for s_,n in ((-1,'n'),(1,'f')):
+        kx=24+s_*(4.6+sink*.5); cap(i,(24+s_*2,hy),(kx,41.6+sink*.4),2.3,1.9,C[n+'ul']); cap(i,(kx,41.6+sink*.4),(24+s_*4.6,45.6),1.8,1.4,C[n+'ll']); cap(i,(24+s_*4.7,45.9),(24+s_*6.6,46.1),1.3,1.1,C[n+'ft'])
+    cap(i,(20.6,sy+.6),(27.4,sy+.6),2.3,2.3,C['torso']); cap(i,(24,sy+2),(24,hy-1),4.1,3.1,C['chest']); cap(i,(22.3,hy),(25.7,hy),2.4,2.4,C['pelvis'])
+    cx,cy=24,round(sy-6.6+(1 if shut and sink>1 else 0))
+    for y,row in enumerate(FRONT):
+        for x,c in enumerate(row):
+            if c!='.': i.putpixel((cx-5+x,cy-5+y),({'X':C['head'],'f':C['face'],'E':C['face'] if shut else 120}[c],)*3+(255,))
+    if shut:
+        for x in (-4,-3,3,4): i.putpixel((cx+x,cy),(128,128,128,255))
+    for s_,n in ((-1,'n'),(1,'f')):
+        el=(24+s_*(out+.6),max(sy+5.4,hand+4.6) if drop<5 else sy+4); cap(i,(24+s_*4.4,sy+1),el,1.75,1.5,C[n+'ua']); cap(i,el,(24+s_*(out-1.4),hand),1.45,1.6,C[n+'fa'])
+    return i,hand
+healing=[facing_us(*h) for h in HEAL]
+strip=Image.new("RGBA",(W*len(healing),H))
+for n,(f,_) in enumerate(healing): strip.paste(f,(W*n,0))
+strip.save(os.path.join(OUT,"heal.png"))
 
 # --- weapon layer: drawn on its own so the weapon can change without touching the body.
 # "near" sheets go in front of him (facing right), "far" sheets behind him (facing left, then flipped).
@@ -591,3 +633,8 @@ for (name,side),frames in MELEE.items():
         if sm: swoosh(layers,(GROUND.get(name) or AIR.get(name) or KICKS.get(name) or RUNNING.get(name))[0],centre,REACH.get(name,28),*sm,side=="far",floor)
         stick3(layers,hand,d,front,back,C['nfa'] if side=="near" else C['ffa'],floor)
     weapon_sheet(name,side,len(frames),swung)
+def bitten(layers,n):
+    """The stick lies level across his mouth, with his fists over it."""
+    y=healing[n][1]; stick(layers[0],(24,y),0,11.5,11.5,False)
+    for s_,g in ((-1,C['nfa']),(1,C['ffa'])): x,yy=shift((24+s_*(HEAL[n][2]-1.4),y)); solid(layers[0],lambda q:q.ellipse([(x-1.7)*S,(yy-1.7)*S,(x+1.7)*S,(yy+1.7)*S],fill=255),(g,)*3+(255,))
+for side in ("near","far"): weapon_sheet("heal",side,len(healing),bitten)

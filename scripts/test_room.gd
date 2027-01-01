@@ -5,7 +5,7 @@ const FALL_LIMIT := 260.0
 
 @export var camera_left := -40
 @export var camera_right := 2950
-## The room that T on the keyboard, or Y on the controller, goes to.
+## The room that T on the keyboard, or Menu on the controller, goes to.
 @export_file("*.tscn") var other_room := ""
 
 @onready var player: CharacterBody2D = $Player
@@ -22,20 +22,25 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if player.dead and player.dead_for > 2.0:
+		respawn(_spawn)
+		player.revive()
 	if Input.is_action_just_pressed(&"restart"):
 		respawn(_spawn)
+		player.revive()
+		player.gimer.refill()
 		player.core_speed.refill()
 		player.energy.refill()
 		for thing in $Pushables.get_children():
 			if not thing.has_method(&"reset"):
 				continue
 			thing.reset()
-	elif player.position.y > FALL_LIMIT:
+	elif player.position.y > FALL_LIMIT and not player.dead:
 		respawn(_last_safe_spot())
 	var core_name: String = ["ready", "windup", "launch", "freefall"][player.core]
 	if player.core != player.Core.READY and player.core_pushed_off:
 		core_name += " (push-off)"
-	readout.text = "%s    core %s    dodge %s    hits %d    dodged %d    shielded %d    energy %d" % [
+	readout.text = "%s    core %s    dodge %s    hits %d    dodged %d    absorbed %d    energy %d" % [
 		player.sprite.animation, core_name, "ready" if player.dodge_ready else "used", emitter.hits, emitter.dodges, player.power.absorbed, player.energy.energy
 	]
 
@@ -43,13 +48,14 @@ func _physics_process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	var button := event as InputEventJoypadButton
-	if other_room and ((key and key.pressed and not key.echo and key.physical_keycode == KEY_T) or (button and button.pressed and button.button_index == JOY_BUTTON_Y)):
+	if other_room and ((key and key.pressed and not key.echo and key.physical_keycode == KEY_T) or (button and button.pressed and button.button_index == JOY_BUTTON_START)):
 		get_tree().change_scene_to_file(other_room)
 
 
 func respawn(spot: Vector2) -> void:
 	player.wall.let_go()
 	player.power.cancel()
+	player.gimer.cancel()
 	player.position = spot
 	player.velocity = Vector2.ZERO
 	player.core = player.Core.READY

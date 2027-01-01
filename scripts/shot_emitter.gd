@@ -1,5 +1,5 @@
 extends Node2D
-## Fires harmless test shots to the left, at jumping height, and counts hits and dodges.
+## Fires slow shots to the left, and counts hits and dodges. Each one takes a point of health.
 
 const RADIUS := 4.0
 
@@ -25,11 +25,10 @@ func _physics_process(delta: float) -> void:
 		shot.x -= shot_speed * delta
 		if shot.hit:
 			continue
-		# His open hand meets it a little before it reaches him.
-		if body.grow_individual(10.0, 0.0, 10.0, 0.0).has_point(Vector2(shot.x, 0.0)) and player.power.absorb(to_global(Vector2(shot.x, 0.0))):
+		if player.power.draw_in(to_global(Vector2(shot.x, 0.0)), RADIUS, Color(1.0, 0.45, 0.38)):
 			shot.hit = true
 		elif body.has_point(Vector2(shot.x, 0.0)):
-			if player.take_hit():
+			if player.take_hit(to_global(Vector2(shot.x, 0.0)), 1.0):
 				shot.hit = true
 				hits += 1
 			else:

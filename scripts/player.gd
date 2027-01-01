@@ -84,6 +84,16 @@ extends CharacterBody2D
 ## Share of normal gravity while he rolls, so he finishes before he lands on the next floor down.
 @export_range(0.0, 1.0) var drop_gravity := 0.5
 
+@export_group("Being hurt")
+## How hard a hit throws him back and up.
+@export var knock_back := Vector2(190, -170)
+## He has no control for this long after a hit.
+@export var knock_time := 0.24
+## Nothing else can hurt him for this long after a hit.
+@export var safe_time := 1.0
+## Core energy for dodging through an attack.
+@export var clean_dodge_gain := 20.0
+
 @export_group("Forgiveness")
 ## Time after leaving a ledge when he can still jump.
 @export var coyote_time := 0.09
@@ -127,6 +137,12 @@ var _dodge := 0.0
 var _dodge_length := 0.0
 var _ghost_timer := 0.0
 var _hurt := 0.0
+var _knocked := 0.0
+var _safe := 0.0
+var _dodge_paid := false
+var dead := false
+## Seconds since he died.
+var dead_for := 0.0
 var _drop := 0.0
 ## Thin floors he is passing through.
 var _passing: Array[PhysicsBody2D] = []
@@ -166,12 +182,15 @@ var _land_time := 0.0
 @onready var specks: Specks = $Specks
 @onready var power: Node = $CorePower
 @onready var energy: Node = $CoreEnergy
+@onready var health: Node = $Health
+@onready var gimer: Node = $Gimer
 @onready var legs: Sprite2D = $Legs
 @onready var _body_shape: CollisionShape2D = $Collision
 
 
 func _ready() -> void:
 	_body_shape.shape = _body_shape.shape.duplicate()
+	add_to_group(&"player")
 	_add_sprites()
 	# Loose objects are on a layer of their own.
 	collision_mask |= 4
@@ -180,6 +199,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	var direction := signf(Input.get_axis(&"move_left", &"move_right"))
 	var was_on_floor := is_on_floor()
+	if dead:
+		_lie_dead(delta)
+		return
 
 	_coyote = coyote_time if was_on_floor else maxf(_coyote - delta, 0.0)
 	_buffer = jump_buffer if Input.is_action_just_pressed(&"jump") else maxf(_buffer - delta, 0.0)
@@ -196,11 +218,21 @@ func _physics_process(delta: float) -> void:
 	_skid(direction, was_on_floor)
 	_crouch(direction, was_on_floor)
 
-	var free: bool = not melee.roots_him() and not power.busy() and _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH
+	var free: bool = _knocked <= 0.0 and not melee.roots_him() and not power.busy() and _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH
+	gimer.tick(free and not melee.active and not skidding and not cramped and not wall.on_wall(), was_on_floor, delta)
+	free = free and not gimer.busy()
 	wall.tick(was_on_floor, free and not melee.active and not skidding and not crouching, delta)
 	core_speed.tick(free and direction != 0.0 and not skidding and (not is_on_wall() or wall.mode == wall.Mode.RUN) and wall.mode != wall.Mode.CLING, delta)
 
-	if wall.mode == wall.Mode.LEDGE:
+	if _knocked > 0.0:
+		_knocked -= delta
+		if not was_on_floor:
+			_fall(delta)
+	elif gimer.busy():
+		velocity.x = move_toward(velocity.x, 0.0, friction * delta)
+		if not was_on_floor:
+			_fall(delta)
+	elif wall.mode == wall.Mode.LEDGE:
 		_somersault = 0.0
 		_push_hold = 0.0
 		_drop = 0.0
@@ -273,6 +305,7 @@ func _physics_process(delta: float) -> void:
 	_land_time = maxf(_land_time - delta, 0.0)
 	_somersault = maxf(_somersault - delta, 0.0)
 	_hurt = maxf(_hurt - delta, 0.0)
+	_safe = maxf(_safe - delta, 0.0)
 	_drop = 0.0 if is_on_floor() else maxf(_drop - delta, 0.0)
 	_push_hold = maxf(_push_hold - delta, 0.0)
 	_animate(direction)
@@ -426,7 +459,7 @@ func put_weapon_away() -> void:
 
 
 func can_attack() -> bool:
-	return not skidding and not power.busy() and wall.mode != wall.Mode.LEDGE and _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH
+	return not skidding and _knocked <= 0.0 and not gimer.busy() and not power.busy() and wall.mode != wall.Mode.LEDGE and _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH
 
 
 func wants_to_jump() -> bool:
@@ -478,7 +511,7 @@ func _skid(direction: float, on_floor: bool) -> void:
 func _crouch(direction: float, on_floor: bool) -> void:
 	var low_attack: bool = melee.active and melee.attack == &"low"
 	var holding := Input.get_axis(&"aim_up", &"aim_down") > 0.7 and absf(Input.get_axis(&"move_left", &"move_right")) < 0.4
-	crouching = on_floor and not skidding and not power.busy() and (low_attack or cramped or (holding and not melee.active and absf(velocity.x) < STILL_SPEED and core == Core.READY))
+	crouching = on_floor and not skidding and not power.busy() and not gimer.busy() and _knocked <= 0.0 and (low_attack or cramped or (holding and not melee.active and absf(velocity.x) < STILL_SPEED and core == Core.READY))
 	var height := LOW_HEIGHT if crouching or skidding or cramped else FULL_HEIGHT
 	var shape: RectangleShape2D = _body_shape.shape
 	if shape.size.y != height:
@@ -488,15 +521,15 @@ func _crouch(direction: float, on_floor: bool) -> void:
 
 ## Turns sheets into animations. Attacks become <attack>_near and <attack>_far.
 func _add_sprites() -> void:
-	var sheets := {&"dash": "dash", &"droproll": "droproll"}
-	for attack: StringName in melee.ATTACKS.keys() + [&"crouch", &"skid"]:
+	var sheets := {&"dash": "dash", &"droproll": "droproll", &"heal": "heal"}
+	for attack: StringName in melee.ATTACKS.keys() + [&"crouch", &"skid", &"hurt", &"death"]:
 		for side: String in ["near", "far"]:
 			var animation := StringName("%s_%s" % [attack, side])
 			sheets[animation] = "melee/%s" % animation
 	for pose: String in ["wallpush", "cling", "wallclimb", "walljump", "ledge"]:
 		for side: String in ["near", "far"]:
 			sheets[StringName("%s_%s" % [pose, side])] = "wall/%s_%s" % [pose, side]
-	for pose: String in ["corecharge", "corelift", "corethrow", "corepull", "coreslam", "coretap", "coreshield"]:
+	for pose: String in ["corecharge", "corelift", "corethrow", "corepull", "coreslam", "coretap", "coreabsorb"]:
 		for side: String in ["near", "far"]:
 			sheets[StringName("%s_%s" % [pose, side])] = "core/%s_%s" % [pose, side]
 	var frames := sprite.sprite_frames
@@ -552,16 +585,76 @@ func is_invulnerable() -> bool:
 	return _dodge > 0.0 and dodge_time - _dodge < dodge_invulnerable_time
 
 
-## Called by anything that hurts him. Returns false if he dodged it.
-## Things his shield can stop should ask power.absorb() first.
-func take_hit() -> bool:
-	if is_invulnerable():
+## The space his body takes up, for attacks to check against.
+func body_area() -> Rect2:
+	var height := (_body_shape.shape as RectangleShape2D).size.y
+	return Rect2(global_position + Vector2(-5.0, -height), Vector2(10.0, height))
+
+
+## Called by anything that hurts him. `from` is where it came from, so he is thrown the other way.
+## Returns false if he dodged it, or was still safe from the last one.
+## Shots and electricity should ask power.draw_in() first.
+func take_hit(from := Vector2.INF, damage := 1.0) -> bool:
+	if dead or _safe > 0.0:
 		return false
-	_hurt = 0.25
+	if is_invulnerable():
+		if not _dodge_paid:
+			_dodge_paid = true
+			energy.gain(clean_dodge_gain)
+			for i in 10:
+				specks.add(global_position + BODY_CENTRE, Vector2.from_angle(randf() * TAU) * randf_range(20, 80), Color(0.6, 0.95, 0.9, 0.9), 0.4)
+		return false
+	_hurt = 0.28
+	_safe = safe_time
+	_knocked = knock_time
 	melee.cancel()
 	power.cancel()
+	gimer.cancel()
 	wall.let_go()
+	skidding = false
+	_dodge = 0.0
+	_drop = 0.0
+	_somersault = 0.0
+	_push_hold = 0.0
+	_rising_jump = false
+	if core != Core.READY:
+		core = Core.FREEFALL
+	# He turns to face what hit him, and is thrown away from it.
+	if from != Vector2.INF and absf(from.x - global_position.x) > 1.0:
+		facing = int(signf(from.x - global_position.x))
+	velocity = Vector2(-facing * knock_back.x, knock_back.y)
+	$Camera.shake(2.0)
+	health.lose(damage)
+	if health.health <= 0.0:
+		dead = true
+		dead_for = 0.0
+		armed = true
 	return true
+
+
+func _lie_dead(delta: float) -> void:
+	dead_for += delta
+	if is_on_floor():
+		velocity.x = move_toward(velocity.x, 0.0, friction * 0.4 * delta)
+	else:
+		_fall(delta)
+	move_and_slide()
+	sprite.modulate = Color(1.0, 0.4, 0.4) if dead_for < 0.25 else Color.WHITE
+	sprite.position = Vector2.ZERO
+	sprite.flip_h = facing < 0
+	legs.visible = false
+	# He reels until he lands, then his knees go and he falls back.
+	_show(StringName("death_%s" % ("far" if facing < 0 else "near")), 0 if dead_for < 0.16 or not is_on_floor() and dead_for < 0.6 else clampi(1 + int((dead_for - 0.16) / 0.13), 1, 5))
+	weapon.follow(sprite, armed, sprite.modulate)
+
+
+## Brings him back at full health.
+func revive() -> void:
+	dead = false
+	_hurt = 0.0
+	_knocked = 0.0
+	_safe = safe_time
+	health.refill()
 
 
 ## Always level, to the left or right. With no sideways input he drifts
@@ -573,6 +666,7 @@ func _dodge_start() -> void:
 	_dodge_length = dodge_distance if aimed else dodge_neutral_distance
 	dodge_ready = false
 	_dodge = dodge_time
+	_dodge_paid = false
 	_drop = 0.0
 	_ghost_timer = 0.0
 	_buffer = 0.0
@@ -718,6 +812,8 @@ func _animate(direction: float) -> void:
 	sprite.modulate = Color.WHITE
 	sprite.position = Vector2.ZERO
 	legs.visible = false
+	if _safe > 0.0 and _hurt <= 0.0 and int(_safe * 14.0) % 2 == 0:
+		sprite.modulate = Color(1.0, 1.0, 1.0, 0.45)
 	if _hurt > 0.0:
 		sprite.modulate = Color(1.0, 0.4, 0.4)
 	elif is_invulnerable():
@@ -727,6 +823,15 @@ func _animate(direction: float) -> void:
 		_show(&"airtwist", mini(int((1.0 - _dodge / dodge_time) * TWIST_FRAMES), TWIST_FRAMES - 1))
 		return
 	var side := "far" if facing < 0 else "near"
+	if _knocked > 0.0:
+		sprite.flip_h = facing < 0
+		_show(StringName("hurt_%s" % side), 0 if _knocked > knock_time * 0.4 else 1)
+		return
+	if gimer.busy():
+		# He faces the screen, so the sprite is never flipped.
+		sprite.flip_h = false
+		_show(&"heal", gimer.frame())
+		return
 	_stride = fmod(_stride + STRIDE_RATE * clampf(absf(velocity.x) / run_speed, 0.45, 1.5) * get_physics_process_delta_time(), 8.0)
 	if melee.active and melee.on_the_move():
 		# His legs keep running on their own layer while his upper body swings.

@@ -118,7 +118,7 @@ offset_top = -62.0
 theme_override_font_sizes/font_size = 8
 theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
 text = "Crouch and hold B:
-shield"
+absorb shots"
 
 [node name="Pushables" type="Node2D" parent="."]
 
@@ -238,8 +238,8 @@ player = NodePath("../Player")
 offset_left = 8.0
 offset_top = 202.0
 theme_override_font_sizes/font_size = 8
-text = "Y or T: back to the movement room    Restart: R or View    Core: B, C or J
-Tap B: quick push ahead, or up. Crouch and hold B: shield
+text = "Menu or T: back to the movement room    Restart: R or View    Core: B, C or J
+Tap B: quick push ahead, or up. Crouch and hold B: absorb shots
 Hold B: charge. Flick up to lift or catch, then aim with the stick and let go to throw, or aim behind to pull
 Hold B and let go with the stick centred or down: slam"
 

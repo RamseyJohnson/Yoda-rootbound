@@ -42,6 +42,8 @@ func place(x: float, facing := 1) -> void:
 	player.position = Vector2(x, 0)
 	player.velocity = Vector2.ZERO
 	player.wall.let_go()
+	player.revive()
+	player._safe = 0.0
 	melee.cancel()
 	await steps(40)
 	player.facing = facing

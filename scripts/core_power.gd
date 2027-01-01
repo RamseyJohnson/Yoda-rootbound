@@ -1,7 +1,8 @@
 extends Node
 ## What B does on the ground.
 ## - Tap: a quick push ahead, or up or diagonally up if the stick is held that way.
-## - Crouch, then hold: a shield that soaks up hits from in front.
+## - Crouch, then hold: the core absorb. Shots and electricity from in front are drawn in to his hand and feed
+##   his gimer. It does nothing against teeth and claws.
 ## - Hold: he charges. When he lets go, or after charge_time, it happens:
 ##   - Tilting up lifts whatever is in range, or catches it in mid-air.
 ##   - The stick then throws it in any of 16 directions. Away from his front pulls. Centred drops it.
@@ -15,6 +16,8 @@ extends Node
 @export var reach_angle := 80.0
 @export var tap_reach := 100.0
 @export var slam_reach := 95.0
+## Shots this close to his open hand are drawn in.
+@export var absorb_reach := 52.0
 ## The core works through this much solid wall or floor, in pixels.
 @export var thin_wall := 24.0
 
@@ -39,12 +42,12 @@ extends Node
 ## Extra per second while he holds things up.
 @export var hold_cost := 6.0
 @export var slam_cost := 8.0
-## Per second of holding the shield up.
-@export var shield_cost := 5.0
-## For each hit it soaks up.
-@export var absorb_cost := 15.0
+## Per second of holding the absorb.
+@export var absorb_hold_cost := 5.0
+## For each shot it draws in.
+@export var absorb_cost := 12.0
 
-enum Mode { NONE, CHARGE, SHIELD, ACT }
+enum Mode { NONE, CHARGE, ABSORB, ACT }
 enum Act { TAP, THROW, PULL, SLAM, DROP }
 
 const CENTRE := Vector2(0, -14)
@@ -77,9 +80,27 @@ var _same_tilt := false
 var _catching := 0.0
 var _outlined: Array[Node2D] = []
 var _speck_timer := 0.0
+## Shots on their way to his hand.
+var _incoming := 0
+var _air: CoreWarble
 
 @onready var player: CharacterBody2D = get_parent()
 @onready var energy: Node = $"../CoreEnergy"
+
+
+func _ready() -> void:
+	_air = CoreWarble.around(player, 34.0, self)
+	_air.keep_still(0.0)
+	_air.strength = 0.5
+
+
+func absorbing() -> bool:
+	return mode == Mode.ABSORB
+
+
+## His open hand while he absorbs.
+func hand() -> Vector2:
+	return player.global_position + Vector2(player.facing * 16.0, -17.0)
 
 
 func busy() -> bool:
@@ -92,7 +113,7 @@ func strength_share() -> float:
 
 ## Called when B is pressed on the ground. Returns false if he has not got the energy.
 func start(crouching: bool) -> bool:
-	if not energy.spend(shield_cost if crouching else charge_cost * tap_time):
+	if not energy.spend(absorb_hold_cost if crouching else charge_cost * tap_time):
 		return false
 	player.put_weapon_away()
 	player.melee.cancel()
@@ -105,7 +126,8 @@ func start(crouching: bool) -> bool:
 	_same_tilt = false
 	_catching = 0.0
 	impact = 0.0
-	mode = Mode.SHIELD if crouching else Mode.CHARGE
+	_incoming = 0
+	mode = Mode.ABSORB if crouching else Mode.CHARGE
 	return true
 
 
@@ -123,6 +145,10 @@ func _end() -> void:
 
 
 func tick(on_floor: bool, delta: float) -> void:
+	# Just ahead of his hand, so it doesn't bend his face.
+	_air.at = Vector2(player.facing * 32.0, -17.0)
+	_air.pull = 1.6 + impact * 7.0
+	_air.show_for(mode == Mode.ABSORB, delta)
 	if mode == Mode.NONE:
 		return
 	impact = maxf(impact - delta, 0.0)
@@ -132,9 +158,11 @@ func tick(on_floor: bool, delta: float) -> void:
 	match mode:
 		Mode.CHARGE:
 			_charge_step(delta)
-		Mode.SHIELD:
-			if not Input.is_action_pressed(&"core") or not energy.drain(shield_cost * delta):
+		Mode.ABSORB:
+			if not Input.is_action_pressed(&"core") or (not energy.drain(absorb_hold_cost * delta) and _incoming == 0):
 				_end()
+			else:
+				_suck(delta)
 		Mode.ACT:
 			_act_age += delta
 			if not _fired and _act_age >= MOMENTS[act]:
@@ -383,19 +411,36 @@ func _raise_grit(delta: float) -> void:
 		player.specks.add(player.global_position + Vector2(randf_range(-32, 32), -1), Vector2(0, randf_range(-60, -25)), player.TRAIL_COLOR, 0.7, 0.0, 2.0 if randf() < 0.4 else 1.0)
 
 
-# --- The shield
+# --- Absorbing
 
-## Call this before anything hurts him. Returns true if the shield soaked it up.
-func absorb(from: Vector2, damage := 1.0) -> bool:
-	if mode != Mode.SHIELD or (from.x - player.global_position.x) * player.facing < -4.0:
+## Shots and electricity call this as they travel. Returns true if the absorb has taken hold of them,
+## and then they should remove themselves. Nothing else can be absorbed.
+func draw_in(from: Vector2, size: float, colour: Color) -> bool:
+	if mode != Mode.ABSORB or (from.x - player.global_position.x) * player.facing < 0.0 or from.distance_to(hand()) > absorb_reach:
 		return false
-	energy.drain(absorb_cost * damage)
+	energy.drain(absorb_cost)
+	_incoming += 1
+	player.add_sibling(DrawnShot.catch_at(from, size, colour, self))
+	return true
+
+
+## Called as each one reaches his hand.
+func take_in(colour: Color) -> void:
+	_incoming = maxi(_incoming - 1, 0)
 	absorbed += 1
 	impact = 0.2
-	var hand := player.global_position + Vector2(player.facing * 15.0, -16.0)
-	for i in 8:
-		player.specks.add(hand, Vector2.from_angle(randf() * TAU) * randf_range(20, 90), player.TRAIL_COLOR, 0.4)
-	return true
+	player.gimer.gain(player.gimer.absorb_gain)
+	for i in 9:
+		player.specks.add(hand(), Vector2.from_angle(randf() * TAU) * randf_range(15, 70), player.gimer.LEAF if i % 2 else colour, 0.4)
+
+
+## Specks stream in to his palm from in front.
+func _suck(delta: float) -> void:
+	_speck_timer -= delta
+	if _speck_timer <= 0.0:
+		_speck_timer = 0.018
+		var angle := randf_range(-1.1, 1.1) + (0.0 if player.facing > 0 else PI)
+		player.specks.draw_in_from(hand(), hand() + Vector2.from_angle(angle) * randf_range(18.0, absorb_reach), Color(0.86, 0.95, 0.94, 0.8))
 
 
 # --- His pose
@@ -403,8 +448,8 @@ func absorb(from: Vector2, damage := 1.0) -> bool:
 ## The animation (without its side) and frame to draw.
 func pose() -> Array:
 	match mode:
-		Mode.SHIELD:
-			return ["coreshield", 2 if impact > 0.05 else int(charge_beat(160)) % 2]
+		Mode.ABSORB:
+			return ["coreabsorb", 2 if impact > 0.05 else int(charge_beat(160)) % 2]
 		Mode.CHARGE:
 			if not lifted.is_empty():
 				return ["corelift", int(charge_beat(320)) % 2]

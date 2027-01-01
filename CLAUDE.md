@@ -25,5 +25,9 @@
 - The core on the ground is `scripts/core_power.gd` (`CorePower`), its energy is `scripts/core_energy.gd` (`CoreEnergy`), and its sprites are in `assets/hero/core/`, drawn by `core_moves()` in `tools/hero_template.py`. After changing them, run `godot --headless --path . --fixed-fps 60 -s tests/test_core.gd`. Try it in `scenes/core_room.tscn`.
 - `scripts/core_object.gd` (`CoreObject`) is a box or ball for the core to move. Its header lists the methods that anything else needs: `core_outline` and `core_pushed` to be affected, `core_hold`, `core_drop` and `core_thrown` to be lifted, and `core_hurt` to take damage.
 - Physics layers: 1 is solid ground and Shades, 2 is enemies and targets he can walk past, 3 is loose objects.
-- Anything that hurts him should call `player.power.absorb(from)` first, then `player.take_hit()` if that returns false.
+- Shots and electricity should call `player.power.draw_in(point, size, colour)` as they travel, and remove themselves if it returns true. Anything that hurts him calls `player.take_hit(from, damage)`, which returns false if he dodged it or is still safe from the last hit. `player.body_area()` is the space he takes up.
 - `scripts/core_warble.gd` and `shaders/core_warble.gdshader` bend the picture behind them, faintly, around things the core is moving. `tools/backdrop.py` draws the core room's wall.
+- `scripts/health.gd` (`Health`) and `scripts/gimer.gd` (`Gimer`, the heal) are on the player. `scripts/gauge.gd` draws both bars. `heal.png` faces the screen and is never flipped.
+- The Burr is `scripts/burr.gd`, drawn by `tools/burr.py` into `assets/monsters/burr/` (48x32, facing right, feet on row 31). Try it in `scenes/monster_room.tscn`. After changing it, his health or the heal, run `godot --headless --path . --fixed-fps 60 -s tests/test_fight.gd`.
+- Enemies go on layer 2, call `add_collision_exception_with(player)`, and find him through the `player` group. When one dies it gives him gimer.
+- T or Menu goes round the test rooms: movement, monster, core.
