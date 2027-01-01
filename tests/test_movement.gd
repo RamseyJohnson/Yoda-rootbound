@@ -26,7 +26,7 @@ func steps(count: int) -> void:
 
 
 func place(x: float, y := 0.0) -> void:
-	for action in ["move_left", "move_right", "aim_up", "aim_down", "jump", "core"]:
+	for action in ["move_left", "move_right", "aim_up", "aim_down", "jump", "core", "core_speed"]:
 		Input.action_release(action)
 	player.position = Vector2(x, y)
 	player.velocity = Vector2.ZERO
@@ -369,6 +369,46 @@ func _run() -> void:
 			await jump(20)
 		await steps(40)
 		check("dodge avoids a shot" if dodging else "shot hits without a dodge", emitter.hits == (0 if dodging else 1) and emitter.dodges == (1 if dodging else 0), "%d hits, %d dodges" % [emitter.hits, emitter.dodges])
+
+	# Core speed.
+	var boost: Node = player.core_speed
+	await place(1310)
+	boost.refill()
+	Input.action_press("core_speed")
+	await steps(20)
+	check("core speed uses nothing while he stands still", boost.stamina == boost.max_stamina and not boost.active)
+	Input.action_press("move_right")
+	await steps(25)
+	check("core speed is 60% faster", is_equal_approx(player.velocity.x, player.run_speed * 1.6), "%.0f against %.0f" % [player.velocity.x, player.run_speed])
+	var sprint := await jump(60)
+	check("it carries into a longer jump", sprint.distance > leap.distance + 20.0, "%.0f px against %.0f" % [sprint.distance, leap.distance])
+	for i in 200:
+		player.position.x = 1400.0
+		await physics_frame
+		if boost.exhausted:
+			break
+	check("it runs out", boost.exhausted and not boost.active and boost.stamina == 0.0)
+	player.position.x = 1400.0
+	await steps(20)
+	check("then he slows to a normal run", is_equal_approx(player.velocity.x, player.run_speed), "%.0f" % player.velocity.x)
+	Input.action_release("move_right")
+	var wait := 0
+	while boost.exhausted and wait < 400:
+		await physics_frame
+		wait += 1
+	check("an empty bar needs a rest", wait > 50 and boost.share() >= 0.25, "%.1f seconds" % (wait / 60.0))
+	while boost.stamina < boost.max_stamina and wait < 1000:
+		await physics_frame
+		wait += 1
+	check("it refills slowly", wait > 240 and wait < 420, "%.1f seconds" % (wait / 60.0))
+	Input.action_release("core_speed")
+	boost.max_stamina = 2.4
+	boost.recharge_rate = 1.0
+	await steps(90)
+	check("upgrades raise the bar and the recharge", is_equal_approx(boost.stamina, 2.4), "%.2f" % boost.stamina)
+	boost.max_stamina = 1.2
+	boost.recharge_rate = 0.25
+	boost.refill()
 
 	# Camera.
 	var camera: Camera2D = player.get_node("Camera")

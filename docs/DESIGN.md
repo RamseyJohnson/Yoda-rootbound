@@ -20,6 +20,7 @@ Private fan project for friends and family. Not for publication.
 - Open air: with nothing to push off, he only gets a small kick back. Real height and distance come from surfaces.
   He holds the push pose and drifts back. The flying pose and somersault are only for push-offs.
 - Blast: the same push shoves objects and enemies in front of his hands.
+- Core speed (hold right trigger): he runs faster, on the ground and in the air, while a small stamina bar lasts. It refills slowly. The bar is in the HUD, never over his head. Upgrades will raise the stamina and the recharge speed. It does not put his weapon away.
 - Aiming where he pushes is on trial. `aim_where_he_pushes` on the player switches it back to aiming where he wants to go.
 - B will do something different on the ground. Not decided yet.
 - The launch angles off surfaces may need more work.
@@ -38,7 +39,7 @@ Private fan project for friends and family. Not for publication.
   - Pogo: a downward air attack that connects bounces him up and gives back his air dodge and core push too.
   - X while running slides into the combo.
 - The weapon appears when he attacks and stays in his hand until he uses the core or talks to someone. He holds it halfway along in one hand, always his right, so left-facing and right-facing sprites differ.
-- Controls: X attacks. A jumps, and dodges in the air. B core pushes in the air. Keyboard: Space and Shift.
+- Controls: X attacks. A jumps, and dodges in the air. B core pushes in the air. Right trigger is core speed. Keyboard: Space, C and Shift.
 - The hero is a grey placeholder called Shades for now. His final name and look are undecided.
 
 ## Proposed, not yet decided

@@ -36,7 +36,7 @@ func snap() -> void:
 
 func _physics_process(delta: float) -> void:
 	var feet := player.global_position
-	var share := clampf(player.velocity.x / player.run_speed, -1.0, 1.0)
+	var share := clampf(player.velocity.x / player.run_speed, -1.7, 1.7)
 	_look = move_toward(_look, share * look_ahead, look_ahead_speed * delta)
 	_focus.x = lerpf(_focus.x, feet.x + _look, 1.0 - exp(-side_rate * delta))
 

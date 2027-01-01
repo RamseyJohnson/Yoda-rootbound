@@ -14,3 +14,4 @@
 - Weapon sheets live in `assets/weapons/<name>/` and are drawn over or behind his body by `scripts/weapon.gd`. Sheets are `<pose>_<near|far>_<front|back>.png`: `near` is for facing right, `far` for facing left, and front and back are the layers either side of his body. The same tool draws them all.
 - Anything hittable has a `struck(direction, power)` method. Anything the core push can move has `core_pushed(direction, speed)`.
 - Attacks are data in `scripts/melee.gd` (`ATTACKS`), and their poses are in `GROUND`, `AIR`, `KICKS` and `SIDE_KICK` in `tools/hero_template.py`. The frame counts must match. After changing them, run `godot --headless --path . --fixed-fps 60 -s tests/test_melee.gd`.
+- `scenes/hud.tscn` is the game's HUD. The help text in the test room is separate and only for testing. Core speed's numbers are on the `CoreSpeed` node in `scenes/player.tscn`.

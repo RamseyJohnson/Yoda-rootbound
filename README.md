@@ -13,7 +13,8 @@
 | Move and aim | Left stick | WASD or arrow keys |
 | Jump (hold for higher) | A | Space |
 | Air dodge | A in the air | Space in the air |
-| Core push (aim where he pushes) | B in the air | Shift or J in the air |
+| Core push (aim where he pushes) | B in the air | C or J in the air |
+| Core speed | Hold right trigger | Hold Shift |
 | Attack combo | Tap X | Tap K or X |
 | Charged attack | Hold X | Hold K or X |
 | Strong attack | Flick a direction with X | Direction and K or X together |
