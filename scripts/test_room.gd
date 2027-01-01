@@ -7,7 +7,6 @@ const FALL_LIMIT := 260.0
 @onready var emitter: Node2D = $ShotEmitter
 @onready var readout: Label = $HUD/Readout
 @onready var _spawn := player.position
-@onready var _hands: bool = player.wall.hands_on_wall
 
 
 func _ready() -> void:
@@ -27,21 +26,12 @@ func _physics_process(_delta: float) -> void:
 			thing.reset()
 	elif player.position.y > FALL_LIMIT:
 		respawn(_last_safe_spot())
-	player.wall.hands_on_wall = _hands
 	var core_name: String = ["ready", "windup", "launch", "freefall"][player.core]
 	if player.core != player.Core.READY and player.core_pushed_off:
 		core_name += " (push-off)"
-	readout.text = "%s    core %s    dodge %s    hits %d    dodged %d    wall run %s" % [
-		player.sprite.animation, core_name, "ready" if player.dodge_ready else "used", emitter.hits, emitter.dodges, "1 (hands)" if _hands else "2 (running)"
+	readout.text = "%s    core %s    dodge %s    hits %d    dodged %d" % [
+		player.sprite.animation, core_name, "ready" if player.dodge_ready else "used", emitter.hits, emitter.dodges
 	]
-
-
-## T on the keyboard or Y on the controller swaps between the two wall runs, for comparing them.
-func _unhandled_input(event: InputEvent) -> void:
-	var key := event as InputEventKey
-	var button := event as InputEventJoypadButton
-	if (key and key.pressed and not key.echo and key.physical_keycode == KEY_T) or (button and button.pressed and button.button_index == JOY_BUTTON_Y):
-		_hands = not _hands
 
 
 func respawn(spot: Vector2) -> void:

@@ -176,9 +176,28 @@ func _run() -> void:
 	var back_at := player.position.y
 	check("holding back, he returns to the wall lower down", wall.on_wall() and back_at > from.y + 5.0, "%.0f px lower" % (back_at - from.y))
 	player.dodge_ready = false
+	var second_from := player.position.y
 	await tap("jump")
-	await steps(3)
-	check("a second jump off the same wall only drops him", player.velocity.y >= 0.0 and not player.dodge_ready, str(player.velocity))
+	await steps(5)
+	check("he can kick off the same wall again", player.velocity.x < -150.0 and player.velocity.y < -150.0, str(player.velocity))
+	check("  but it gives nothing back", not player.dodge_ready)
+	await steps(6)
+	check("  and it rises as high as the first when he is lower down", second_from - player.position.y > 25.0, "%.0f px" % (second_from - player.position.y))
+
+	# One run up each wall until he lands or uses another.
+	await place(LONE, -100)
+	stick(Vector2(1, -1).normalized())
+	await steps(15)
+	check("he starts up the wall", wall.mode == wall.Mode.RUN)
+	await tap("jump")
+	await steps(12)
+	player.position = Vector2(LONE, player.position.y)
+	player.velocity = Vector2(0, -150)
+	var ran_again := false
+	for i in 30:
+		await physics_frame
+		ran_again = ran_again or wall.mode == wall.Mode.RUN
+	check("after kicking off it he can't run up it again", not ran_again)
 
 	# Attacking from the wall.
 	await place(LONE, -300)

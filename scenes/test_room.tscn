@@ -300,7 +300,7 @@ offset_left = 8.0
 offset_top = 202.0
 theme_override_font_sizes/font_size = 8
 text = "Move and aim: stick or WASD    Jump, or dodge in the air: A or Space    Core speed: hold RT or Shift    Restart: R
-Walls: hold towards one to cling, up and towards to run up it, jump to kick off. Y or T swaps the wall run. Thin floors: down and jump
+Walls: hold towards one to cling, up and towards to run up it, jump to kick off. Thin floors: down and jump
 Core push in the air: B or C, aimed where his hands push
 Attack: X or K. Tap for a combo, hold to charge, hold forward or up for a dash slash or upward swing, flick for the strong version. 8 directions in the air."
 

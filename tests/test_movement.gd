@@ -536,7 +536,7 @@ func _run() -> void:
 	Input.action_press("jump")
 	await steps(3)
 	Input.action_release("jump")
-	check("down and jump slips him through a thin floor", player.position.y > high + 2.0 and player.sprite.animation == &"droproll_near", "%s" % player.sprite.animation)
+	check("down and jump slips him through a thin floor", player.position.y > high + 2.0 and player.sprite.animation == &"droproll", "%s" % player.sprite.animation)
 	Input.action_release("aim_down")
 	await steps(40)
 	check("  and he lands on the next one down", player.is_on_floor() and absf(player.position.y + 48.0) < 1.0, str(player.position))
