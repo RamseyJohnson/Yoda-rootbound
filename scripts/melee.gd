@@ -129,7 +129,12 @@ func _start_for_input(on_floor: bool) -> void:
 	if not on_floor:
 		if air_ready:
 			air_ready = false
-			_start(AIR[_air_direction()])
+			if player.wall.on_wall():
+				# From a wall he always swings out into the open.
+				player.facing = -player.wall.side
+				_start(&"air_f")
+			else:
+				_start(AIR[_air_direction()])
 		return
 	if player.cramped:
 		_start(&"low")

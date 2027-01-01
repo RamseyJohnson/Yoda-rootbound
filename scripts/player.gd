@@ -129,6 +129,7 @@ var skidding := false
 var cramped := false
 var _down_held := false
 var _stride := 0.0
+var _wall_stride := 0.0
 var _speck_timer := 0.0
 var _push_hold := 0.0
 var _core_speed := 0.0
@@ -149,6 +150,7 @@ var _land_time := 0.0
 @onready var weapon: Node2D = $Weapon
 @onready var melee: Node = $Melee
 @onready var core_speed: Node = $CoreSpeed
+@onready var wall: Node = $WallMoves
 @onready var specks: Specks = $Specks
 @onready var legs: Sprite2D = $Legs
 @onready var _body_shape: CollisionShape2D = $Collision
@@ -174,7 +176,8 @@ func _physics_process(delta: float) -> void:
 	_crouch(direction, was_on_floor)
 
 	var free: bool = not melee.roots_him() and _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH
-	core_speed.tick(free and direction != 0.0 and not skidding and not is_on_wall(), delta)
+	wall.tick(was_on_floor, free and not melee.active and not skidding and not crouching, delta)
+	core_speed.tick(free and direction != 0.0 and not skidding and (not is_on_wall() or wall.mode == wall.Mode.RUN) and wall.mode != wall.Mode.CLING, delta)
 
 	if melee.roots_him():
 		velocity.x = move_toward(velocity.x, 0.0, friction * 0.5 * delta)
@@ -183,13 +186,21 @@ func _physics_process(delta: float) -> void:
 	elif core == Core.WINDUP or core == Core.LAUNCH:
 		_core_step(delta)
 	else:
-		_move(direction, was_on_floor, delta)
-		if not was_on_floor:
+		if wall.on_wall():
+			wall.move(delta)
+			_somersault = 0.0
+			_push_hold = 0.0
+			_rising_jump = false
+		else:
+			_move(direction, was_on_floor, delta)
+		if not was_on_floor and not wall.on_wall():
 			_fall(delta * melee.gravity_share())
 		if cramped:
 			pass
 		elif _buffer > 0.0 and _coyote > 0.0:
 			_jump(direction)
+		elif _buffer > 0.0 and wall.can_jump() and melee.can_cancel():
+			_wall_jump()
 		elif not melee.can_cancel():
 			pass
 		elif _core_buffer > 0.0 and core == Core.READY and not was_on_floor:
@@ -228,6 +239,8 @@ func _physics_process(delta: float) -> void:
 
 func _move(direction: float, on_floor: bool, delta: float) -> void:
 	# In the air he keeps facing the same way, so attacks can go behind him.
+	if wall.forced():
+		return
 	if skidding:
 		var slowest := facing * low_gap_speed if cramped else 0.0
 		if not cramped or absf(velocity.x) > low_gap_speed:
@@ -283,6 +296,25 @@ func _jump(direction: float) -> void:
 	_air_time = 0.0
 	_buffer = 0.0
 	_coyote = 0.0
+
+
+func _wall_jump() -> void:
+	_buffer = 0.0
+	_coyote = 0.0
+	_air_time = 0.0
+	_rising_jump = false
+	_air_animation = &"runjump"
+	melee.cancel()
+	if wall.jump():
+		_refresh_air_moves()
+
+
+## Gives back everything he can do once per airtime.
+func _refresh_air_moves() -> void:
+	dodge_ready = true
+	melee.air_ready = true
+	if core == Core.FREEFALL:
+		core = Core.READY
 
 
 func _about_to_land() -> bool:
@@ -369,6 +401,9 @@ func _add_sprites() -> void:
 		for side: String in ["near", "far"]:
 			var animation := StringName("%s_%s" % [attack, side])
 			sheets[animation] = "melee/%s" % animation
+	for pose: String in ["wallpush", "cling", "wallrun", "walljump"]:
+		for side: String in ["near", "far"]:
+			sheets[StringName("%s_%s" % [pose, side])] = "wall/%s_%s" % [pose, side]
 	var frames := sprite.sprite_frames
 	for animation: StringName in sheets:
 		if frames.has_animation(animation):
@@ -388,7 +423,16 @@ func _leave_specks(delta: float) -> void:
 	if _speck_timer > 0.0:
 		return
 	var back := -signf(velocity.x)
-	if core_speed.active:
+	if wall.on_wall():
+		var foot := global_position + Vector2(wall.side * 4.0, -4.0)
+		if wall.mode == wall.Mode.RUN and core_speed.active:
+			_speck_timer = 0.02
+			var out := randf() * randf() * 16.0
+			specks.add(foot + Vector2(-wall.side * out, 0.0), Vector2(0.0, randf_range(5.0, 30.0)), TRAIL_COLOR, 0.55, out, 2.0 if out < 8.0 else 1.0)
+		elif wall.mode == wall.Mode.CLING and velocity.y > 10.0:
+			_speck_timer = 0.03 if wall.fast else 0.09
+			specks.add(foot + Vector2(0.0, -6.0), Vector2(-wall.side * randf_range(4.0, 26.0), randf_range(-50.0, -10.0)), DUST_COLOR, 0.4)
+	elif core_speed.active:
 		_speck_timer = 0.02
 		# Most start low, near his feet.
 		var height := randf() * randf() * 18.0
@@ -590,6 +634,8 @@ func _animate(direction: float) -> void:
 		legs.frame = int(_stride)
 		legs.flip_h = facing < 0
 		return
+	if _animate_wall(side):
+		return
 	if skidding:
 		sprite.flip_h = facing < 0
 		var left := absf(velocity.x) / run_speed
@@ -635,6 +681,26 @@ func _animate(direction: float) -> void:
 		sprite.speed_scale = 1.0
 		if sprite.animation != &"idle" or not sprite.is_playing():
 			sprite.play(&"idle")
+
+
+func _animate_wall(side: String) -> bool:
+	sprite.flip_h = facing < 0
+	if wall.forced():
+		_show(StringName("walljump_%s" % side), 0 if _air_time < 0.07 else 1)
+		return true
+	match wall.mode:
+		wall.Mode.PUSH:
+			if absf(velocity.x) > 12.0 and not is_on_wall():
+				return false
+			_show(StringName("wallpush_%s" % side), int(Time.get_ticks_msec() / 420) % 2)
+		wall.Mode.CLING:
+			_show(StringName("cling_%s" % side), 2 if wall.fast else int(Time.get_ticks_msec() / 380) % 2)
+		wall.Mode.RUN:
+			_wall_stride = fmod(_wall_stride + STRIDE_RATE * wall.run_speed_now() / wall.run_speed * 0.95 * get_physics_process_delta_time(), 8.0)
+			_show(StringName("wallrun_%s" % side), int(_wall_stride))
+		_:
+			return false
+	return true
 
 
 ## Steps of 22.5 degrees between straight down and his hands, or straight up and his flight.

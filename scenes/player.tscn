@@ -11,6 +11,7 @@
 [ext_resource type="Texture2D" path="res://assets/hero/airtwist.png" id="airtwist"]
 [ext_resource type="Script" path="res://scripts/weapon.gd" id="weapon"]
 [ext_resource type="Script" path="res://scripts/melee.gd" id="melee"]
+[ext_resource type="Script" path="res://scripts/wall_moves.gd" id="wall_moves"]
 [ext_resource type="Script" path="res://scripts/specks.gd" id="specks"]
 [ext_resource type="Texture2D" path="res://assets/hero/run_legs.png" id="run_legs"]
 [ext_resource type="Script" path="res://scripts/core_speed.gd" id="core_speed"]
@@ -532,6 +533,9 @@ script = ExtResource("core_speed")
 [node name="Specks" type="Node2D" parent="."]
 z_index = -1
 script = ExtResource("specks")
+
+[node name="WallMoves" type="Node" parent="."]
+script = ExtResource("wall_moves")
 
 [node name="Melee" type="Node" parent="."]
 script = ExtResource("melee")

@@ -357,6 +357,31 @@ legs=[stride(n) for n in range(8)]
 RUN_SMEARS=dict(run_fore={1:(148,-14,7),2:(54,-140,5.5)},run_back={1:(-150,16,7),2:(-50,140,5.5)})
 # Each frame: hip x and height, lean, shoulder yaw, folded leg, front leg, planted hand, trailing arm, stick.
 SKID=[(16,5,47,36,(64,130,168),(0,-22),(0,-74),(158,16),(174,0)),(15.5,4.8,49,46,(70,134,172),(0,-21),(0,-76),(154,24),(176,-4)),(16.5,4.8,49,40,(66,134,172),(0,-21),(0,-76),(158,18),(176,-4))]
+# Walls. The wall is always ahead of him, 5 pixels from his middle, so its face is at x=29 in the frame.
+WALL_X=29
+# Pushing: hip x and height, lean, back foot, front foot, how high his hands are, head dip.
+PUSH=[(13.6,10,29,(-17.5,1,26),(-6.5,0,0),9,0),(14.3,9.4,33,(-18,1.4,34),(-7,0,0),8,1)]
+# Clinging: hip x and y, lean, right foot and left foot (height up the wall), left hand height, right arm, stick. The last is the fast slide.
+CLING=[(20.5,36.5,-8,3,10.5,(8,40),(196,-38),(206,-34)),(20.5,37,-10,2.6,10,(8,37),(194,-42),(208,-38)),(19,38.5,-20,1,6.5,(6,62),(176,8),(168,26))]
+# Kicking off, already facing away from the wall: hip, lean, yaw, back leg, front leg, right arm, left arm, stick.
+KICK_OFF=[(25,34,26,20,('kick',vec(184,-26),1.2),('bend',86,112),(20,34),(-20,-10),(20,38)),(25.5,33.5,16,8,('bend',-44,18),('bend',70,96),(14,62),(-24,14),(16,60))]
+def wall_run(n,mirror):
+    """A stride of the run turned on its side: the ground is the wall and ahead is up."""
+    f=Figure(mirror); one,two=LEG[n],LEG[(n+4)%8]; st=one if n<4 else two; drop=fk((0,0),st[0],st[1])[1][1]
+    up=lambda x,y,z=0:(WALL_X-.4-y,37-x,z)   # x along the wall, y out from it
+    hx,hy=0,1.2+LIFT[n%4]*.6+drop*.98; l=math.radians(56+[2,4,1,-2][n%4]); sx,sy=hx+math.sin(l)*TO,hy+math.cos(l)*TO
+    for leg_,n_,z in ((one,'n',1),(two,'f',-1)):
+        a,b_=math.radians(leg_[0]),math.radians(leg_[0]-leg_[1]); k=(hx+math.sin(a)*UL,hy-math.cos(a)*UL); e=(k[0]+math.sin(b_)*LL,k[1]-math.cos(b_)*LL); t=math.radians(leg_[2])
+        zz=z*1.4*f.m; f.limb(up(hx,hy,zz),up(*k,zz),2.3,1.8,n_+'ul'); f.limb(up(*k,zz),up(*e,zz),1.8,1.35,n_+'ll'); f.limb(up(*e,zz),up(e[0]+2.6*math.cos(t),max(e[1]-2.6*math.sin(t),.6),zz),1.2,1.0,n_+'ft')
+    f.limb(up(hx,hy),up(sx,sy),2.7,3.1,'torso'); f.limb(up(hx,hy),up(hx,hy),2.7,2.7,'pelvis')
+    f.parts.append((.1,'head',f.flat(add(up(sx,sy),(.9,-4.7,0))),8*f.m))
+    swing=math.cos(2*math.pi*(n-7)/8); at=None
+    for n_,z,s_ in (('n',1,-1),('f',-1,1)):   # arms pump up and down the wall
+        a=math.radians(64+52*swing*s_); zz=z*2.6*f.m; j=add(up(sx,sy,zz),(0,.8,0)); e=add(j,(math.cos(a)*.75,-math.sin(a)+.35,0),UA); w=add(e,(math.cos(a+.9)*.9+.15,-math.sin(a+.9),0),FA)
+        w=(min(w[0],WALL_X-1),w[1],w[2]); f.limb(j,e,1.75,1.45,n_+'ua',z*.4); f.limb(e,w,1.45,1.6,n_+'fa',z*.4)
+        if n_==('f' if mirror else 'n'): at=f.flat(w)
+    return f.draw(),at
+WALL=("wallpush","cling","wallrun","walljump")
 MELEE,SWINGS={},{}   # drawings, and for each frame (hand, stick direction, front, back, smear centre)
 for side in ("near","far"):
     mir=side=="far"; flip_z=lambda d:(d[0],d[1],d[2]*(-1 if mir else 1))
@@ -388,6 +413,23 @@ for side in ("near","far"):
             hip,lean,d=STRIDE_HIP,41+more,arc.at(phi); img,at=figure(mir,hip,lean,sy*.25,sy,hd,None,(d,reach),counter(d))
             rows.append((img,at,flip_z(arc.at(phi+lag)),18,4,(hip[0]+math.sin(math.radians(lean))*7.5,hip[1]-math.cos(math.radians(lean))*7.5)))
         store(name,rows)
+    def at_wall(height,out=0): return ('foot',WALL_X-25.4-out,height,-82)
+    rows=[]
+    for x,y,lean,back_foot,front_foot,hands,dip in PUSH:
+        top=(x+math.sin(math.radians(lean))*TO,G-1.2-y-math.cos(math.radians(lean))*TO); reach_=lambda drop_:unit((WALL_X-1.6-top[0],hands-8+drop_,0)); span=lambda d:min((WALL_X-1.6-top[0])/max(d[0],.2)/(UA+FA),1)
+        r_,l_=reach_(-1),reach_(1.5); img,at=figure(mir,(x,G-1.2-y),lean,4,8,-dip*4,dict(w=('foot',*back_foot),o=('foot',*front_foot)),(r_,span(r_)),(l_,span(l_))); rows.append((img,at,flip_z(vec(0,80)),11,9,(x,30)))
+    store('wallpush',rows)
+    rows=[]
+    for x,y,lean,low_foot,high_foot,plant,arm_,stickd in CLING:
+        img,at=figure(mir,(x,y),lean,10,26,10,dict(w=at_wall(low_foot),o=at_wall(high_foot)),(vec(*arm_),.9),(vec(*plant),.86)); rows.append((img,at,flip_z(vec(*stickd)),11,9,(x,30)))
+    store('cling',rows)
+    rows=[]
+    for n in range(8): img,at=wall_run(n,mir); rows.append((img,at,flip_z(vec(0,64)),11,9,(20,30)))
+    store('wallrun',rows)
+    rows=[]
+    for x,y,lean,yaw,back_leg,front_leg,arm_,other_,stickd in KICK_OFF:
+        img,at=figure(mir,(x,y),lean,yaw,yaw,0,dict(w=back_leg,o=front_leg),(vec(*arm_),.95),(vec(*other_),.9)); rows.append((img,at,flip_z(vec(*stickd)),11,9,(x,30)))
+    store('walljump',rows)
     # Skid: one knee folded under him, front leg stretched ahead, left hand on the floor, right arm trailing with the weapon.
     rows=[]
     for x,y,lean,yaw,knee,front_leg,plant,back_arm,stickd in SKID:
@@ -457,12 +499,12 @@ def stick3(layers,hand,d,front,back,fist,floor):
         sy=room/front; l=math.hypot(sx,sy)
     stick(layers[0 if near else 1],hand[:2],math.degrees(math.atan2(-sy,sx)),front*l,back*l,False)
     if near and fist: x,y=shift(hand[:2]); solid(layers[0],lambda q:q.ellipse([(x-1.7)*S,(y-1.7)*S,(x+1.7)*S,(y+1.7)*S],fill=255),(fist,)*3+(255,))
-MOUT=os.path.join(OUT,"melee"); os.makedirs(MOUT,exist_ok=True)
+MOUT={k:os.path.join(OUT,k) for k in ("melee","wall")}; [os.makedirs(d,exist_ok=True) for d in MOUT.values()]
 REACH=dict(jab3=30,side=31,up=30,air_ub=22,air_db=22,low=28)
 for (name,side),frames in MELEE.items():
     strip=Image.new("RGBA",(W*len(frames),H))
     for n,f in enumerate(frames): strip.paste(f,(W*n,0))
-    strip.save(os.path.join(MOUT,f"{name}_{side}.png"))
+    strip.save(os.path.join(MOUT["wall" if name in WALL else "melee"],f"{name}_{side}.png"))
     def swung(layers,n):
         hand,d,front,back,centre=SWINGS[name,side][n]; sm=RUN_SMEARS[name].get(n) if name in RUNNING else SMEARS.get(name,{}).get(n)
         floor=AY-.6 if name in GROUND or name in RUNNING else None
