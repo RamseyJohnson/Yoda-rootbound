@@ -25,6 +25,14 @@ Private fan project for friends and family. Not for publication.
   - X makes quick swipes without slowing him. They alternate forehand and backhand, even after a break.
   - Pressing down makes him skid to a halt and then crouch. He skids as low as he crouches: one knee folded under, front leg stretched ahead, one hand on the floor and the weapon arm trailing. Later, some moves will only work from a skid, like Mario's long jump.
   - He cannot crawl, so a skid is how he gets through low gaps. Under a low ceiling he keeps sliding until he can stand, and if he ends up stopped there, pressing a direction slides him out.
+  - The skid may be made faster later, possibly as a power-up.
+- Walls:
+  - On the ground, holding towards a wall makes him push it, straining slowly.
+  - In the air, holding straight at a wall makes him cling and slide down slowly. Down and towards it slides faster.
+  - Up and towards it runs up the wall for about a second, then he clings. It is timed, so core speed takes him further. There is no bar for it. If he reaches the top he hops over.
+  - Jumping from a wall throws him away from it. He can't steer for a moment, then he has full control. It gives back his air attack, air dodge and core push.
+  - He can't climb one wall by jumping off it repeatedly. Each wall gives one real jump until he lands or jumps off a different wall. A second jump only drops him, and gives nothing back.
+  - He can climb between two facing walls for as long as he likes.
 - Aiming where he pushes is on trial. `aim_where_he_pushes` on the player switches it back to aiming where he wants to go.
 - B will do something different on the ground. Not decided yet.
 - The launch angles off surfaces may need more work.
@@ -48,7 +56,7 @@ Private fan project for friends and family. Not for publication.
 
 ## Proposed, not yet decided
 
-Starting moves: run, floaty jump with strong air control, wall cling, dodge roll, three-hit staff combo.
+Starting moves: run, floaty jump with strong air control, dodge roll, three-hit staff combo.
 
 | Order | Ability | Use |
 | --- | --- | --- |
@@ -74,6 +82,6 @@ Starting moves: run, floaty jump with strong air control, wall cling, dodge roll
 
 ## Build order
 
-1. Test room, tuned until it feels good. Built: running, both jumps, the air dodge and the core push. To come: wall cling, dodge and Slingshot.
+1. Test room, tuned until it feels good. Built: running, both jumps, the air dodge, the core push and wall moves. To come: dodge and Slingshot.
 2. Combat with one monster and one droid.
 3. First connected area of the map.

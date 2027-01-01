@@ -94,7 +94,7 @@ one_way = true
 [node name="Runway" type="StaticBody2D" parent="Blocks"]
 position = Vector2(1290, 0)
 script = ExtResource("b")
-size = Vector2(1310, 120)
+size = Vector2(1620, 120)
 
 [node name="PushLedge" type="StaticBody2D" parent="Blocks"]
 position = Vector2(1310, -160)
@@ -112,8 +112,18 @@ position = Vector2(2400, -340)
 script = ExtResource("b")
 size = Vector2(110, 318)
 
+[node name="RunWall" type="StaticBody2D" parent="Blocks"]
+position = Vector2(2620, -130)
+script = ExtResource("b")
+size = Vector2(44, 130)
+
+[node name="ShaftWall" type="StaticBody2D" parent="Blocks"]
+position = Vector2(2830, -460)
+script = ExtResource("b")
+size = Vector2(20, 420)
+
 [node name="WallRight" type="StaticBody2D" parent="Blocks"]
-position = Vector2(2600, -500)
+position = Vector2(2910, -500)
 script = ExtResource("b")
 size = Vector2(40, 620)
 
@@ -204,6 +214,30 @@ theme_override_font_sizes/font_size = 8
 theme_override_colors/font_color = Color(0.62, 0.74, 0.72, 1)
 text = "Long low gap"
 
+[node name="Label13" type="Label" parent="Labels"]
+offset_left = 2530.0
+offset_top = -60.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.62, 0.74, 0.72, 1)
+text = "130 high:
+run up it"
+
+[node name="Label14" type="Label" parent="Labels"]
+offset_left = 2720.0
+offset_top = -60.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.62, 0.74, 0.72, 1)
+text = "One wall: no
+endless climb"
+
+[node name="Label15" type="Label" parent="Labels"]
+offset_left = 2853.0
+offset_top = -60.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.62, 0.74, 0.72, 1)
+text = "Jump between
+the two walls"
+
 [node name="Player" parent="." instance=ExtResource("p")]
 position = Vector2(80, 0)
 
@@ -258,9 +292,10 @@ player = NodePath("../Player")
 
 [node name="Help" type="Label" parent="HUD"]
 offset_left = 8.0
-offset_top = 214.0
+offset_top = 202.0
 theme_override_font_sizes/font_size = 8
 text = "Move and aim: stick or WASD    Jump, or dodge in the air: A or Space    Core speed: hold RT or Shift    Restart: R
+Walls: hold towards one to cling, up and towards to run up it, jump to kick off
 Core push in the air: B or C, aimed where his hands push
 Attack: X or K. Tap for a combo, hold to charge, flick a direction with it for a strong hit. 8 directions in the air."
 

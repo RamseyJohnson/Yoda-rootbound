@@ -15,6 +15,10 @@
 | Air dodge | A in the air | Space in the air |
 | Core push (aim where he pushes) | B in the air | C or J in the air |
 | Core speed | Hold right trigger | Hold Shift |
+| Cling to a wall | Hold towards it in the air | Same |
+| Slide down faster | Hold down and towards it | Same |
+| Run up a wall | Hold up and towards it | Same |
+| Wall jump | A on a wall | Space on a wall |
 | Attack combo | Tap X | Tap K or X |
 | Charged attack | Hold X | Hold K or X |
 | Strong attack | Flick a direction with X | Direction and K or X together |
