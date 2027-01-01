@@ -54,6 +54,8 @@ func place(x: float, facing := 1, y := 0.0) -> void:
 	await steps(8)
 	power.cancel()
 	player.wall.let_go()
+	player.revive()
+	player._safe = 0.0
 	player.position = Vector2(x, y)
 	player.velocity = Vector2.ZERO
 	player.facing = facing
@@ -305,27 +307,47 @@ func _run() -> void:
 	check("a thrown object hurts what it hits", post.hits > hits, "power %.1f" % post.last_power)
 
 	# Shield.
+	# Put loose things back, or one may roll into him.
+	thing.queue_free()
+	for node in room.get_node("Pushables").get_children():
+		node.reset() if node.has_method(&"reset") else null
 	await place(1230)
-	await steps(5)
+	emitter._shots.clear()
+	emitter._timer = 0.6
 	stick(Vector2.DOWN)
 	await steps(10)
 	check("he crouches", player.crouching)
 	press()
 	await steps(5)
-	check("crouch and B raises the shield, standing", power.mode == power.Mode.SHIELD and player.sprite.animation == &"coreshield_near" and not player._is_low())
+	check("crouch and B starts the absorb, standing", power.absorbing() and player.sprite.animation == &"coreabsorb_near" and not player._is_low())
 	var stood := player.position.x
 	var hurt: int = emitter.hits
+	player.gimer.gimer = 0.0
 	stick(Vector2.RIGHT)
 	var before: float = energy.energy
-	while power.absorbed < 1 and energy.energy > 10.0:
+	var pulled := 0
+	var smallest := 99.0
+	while power.absorbed < 1 and power.absorbing():
 		await physics_frame
-	check("it soaks up a shot", power.absorbed == 1 and emitter.hits == hurt, "%.0f energy left of %.0f" % [energy.energy, before])
-	check("  and he cannot move behind it", player.position.x == stood)
-	for i in 700:
+		for node in room.get_children():
+			if node is DrawnShot:
+				pulled += 1
+				smallest = minf(smallest, node.global_position.distance_to(power.hand()))
+	check("a shot is drawn in to his hand", power.absorbed == 1 and emitter.hits == hurt and pulled > 4 and smallest < 12.0, "over %d frames, %.0f energy left of %.0f" % [pulled, energy.energy, before])
+	check("  which feeds his gimer", player.gimer.gimer >= 12.0, "%.0f" % player.gimer.gimer)
+	check("  and he cannot move while he does it", absf(player.position.x - stood) < 0.5, "%.2f" % (player.position.x - stood))
+	check("  but it does not stop teeth", player.take_hit(player.position + Vector2(20, 0)) and player.health.health == 4.0 and not power.absorbing())
+	await place(1230)
+	emitter._shots.clear()
+	emitter._timer = 0.6
+	stick(Vector2.DOWN)
+	await steps(10)
+	press()
+	for i in 900:
 		await physics_frame
-		if power.mode != power.Mode.SHIELD:
+		if not power.absorbing() and i > 5:
 			break
-	check("  until his energy runs out", power.mode != power.Mode.SHIELD and energy.energy < 5.0 and power.absorbed > 2, "%d soaked up" % power.absorbed)
+	check("  it ends when his energy runs out", not power.absorbing() and energy.energy < 5.0 and power.absorbed > 3, "%d absorbed" % power.absorbed)
 	await steps(150)
 	check("  and then shots hurt", emitter.hits > hurt)
 	await place(1230, -1)

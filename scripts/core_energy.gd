@@ -28,6 +28,10 @@ func share() -> float:
 	return clampf(energy / max_energy, 0.0, 1.0)
 
 
+func gain(amount: float) -> void:
+	energy = minf(energy + amount, max_energy)
+
+
 ## Takes the whole amount, or nothing. Returns false if there is not enough.
 func spend(amount: float) -> bool:
 	if energy < amount:

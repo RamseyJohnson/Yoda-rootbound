@@ -6,4 +6,6 @@ extends CanvasLayer
 
 func _enter_tree() -> void:
 	$CoreBar.core_speed = player.get_node("CoreSpeed")
+	$HealthBar.player = player
+	$GimerBar.player = player
 	$EnergyBar.energy = player.get_node("CoreEnergy")

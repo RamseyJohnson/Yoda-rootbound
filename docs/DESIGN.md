@@ -40,7 +40,7 @@ Private fan project for friends and family. Not for publication.
 - Aiming where he pushes is on trial. `aim_where_he_pushes` on the player switches it back to aiming where he wants to go.
 - Core on the ground (B). He puts his weapon away for all of these, and every one uses core energy, which has its own bar. Costs and recharge speed are first guesses.
   - Tap: a quick one-handed push the way he faces, or up or diagonally up if the stick is held that way.
-  - Crouch, then hold: a shield. He stands braced with one hand out and can't move. Each hit it soaks up costs energy, and it doesn't cover his back.
+  - Crouch, then hold: the core absorb. He stands braced with one hand out and can't move. Shots and electricity from in front bend in to his hand and shrink as they come. Each costs core energy and feeds his gimer. It does nothing against teeth, claws or other close attacks, and doesn't cover his back.
   - Hold: he charges in a wide stance with his arms low and palms up. It goes off when B is released, or after 2 seconds. Less charge means less power. Jumping or being hurt cancels it.
   - Everything he can reach ahead of him gets a white outline. Upgrades will extend his reach. The core works through thin walls and floors.
   - The first tilt being up lifts everything in range and holds it there, with one hand raised. The tilt is what takes hold, not the press, so he can catch things in mid-air. If he misses, he can centre the stick and try again.
@@ -50,8 +50,15 @@ Private fan project for friends and family. Not for publication.
   - With nothing lifted and the stick centred or down, he slams the ground and blasts everything around him, even through a thin floor. Things only the slam would reach get a fainter outline.
   - If up was already held when B was pressed, that is a weak launch upwards and not a lift.
   - Heavier things rise less, move slower and hit harder. Thrown things hurt enemies.
-  - The air warps faintly around things while the core is moving them, and never around him. Target outlines are thin and quiet. The rings from a push, and the shield, are pale grey-white.
+  - The air warps faintly around things while the core is moving them, and never around him. Target outlines are thin and quiet. The rings from a push are pale grey-white. The exceptions are the heal, where it builds up around him, and the absorb, where it draws in ahead of his hand.
 - The air core push also uses a little core energy.
+- Health: 5 points, in a red bar. A hit knocks him back with no control for a moment, then he can't be hurt for a second. With none left he falls over backwards and starts again.
+- There is no block against close attacks. He is nimble, agile and quick, so fights are about dodging and moving.
+- Gimer: his stick is cut from a gimer bush, whose wood is full of goodness and regrows after it is uprooted. Holding Y for 2 seconds makes him face the screen and bite it, which heals 3 points. It needs a full green gimer gauge and empties it. The gauge regrows slowly. Being hurt or letting go early stops it, and he keeps the gimer.
+- Yoda also eats critters, which will refill some health. To come later.
+- Gauges, top to bottom: health red, gimer green, core energy teal, core speed yellow.
+- Ways to refill them so far, on trial: absorbing shots and defeating enemies give gimer, and a clean dodge through an attack gives core energy.
+- The Burr (placeholder name): a small, aggressive four-legged monster with thorns down its back. It prowls, runs him down, crouches as a warning, then pounces, or bites if he is right next to it. Then it pants for a moment, which is the time to hit it. Quick hits make it spring away. It has 14 points, and no bar. The core can push, lift and throw it, and hitting a wall hard hurts it.
 - The launch angles off surfaces may need more work.
 - Keep a sense of forward travel in the air. When he falls while moving, his front leg reaches ahead to meet the landing, his back leg trails for balance and his arms are up.
 - The camera stays level on small jumps and keeps up with big launches and falls.
@@ -101,5 +108,5 @@ Starting moves: run, floaty jump with strong air control, dodge roll, three-hit 
 ## Build order
 
 1. Test room, tuned until it feels good. Built: running, both jumps, the air dodge, the core push and wall moves. To come: dodge and Slingshot.
-2. Combat with one monster and one droid.
+2. Combat with one monster and one droid. Built: the Burr.
 3. First connected area of the map.

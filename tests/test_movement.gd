@@ -31,6 +31,8 @@ func place(x: float, y := 0.0) -> void:
 	player.position = Vector2(x, y)
 	player.velocity = Vector2.ZERO
 	player.wall.let_go()
+	player.revive()
+	player._safe = 0.0
 	await steps(20)
 
 

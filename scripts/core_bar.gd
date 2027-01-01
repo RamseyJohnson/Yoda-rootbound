@@ -5,8 +5,8 @@ const PIXELS_PER_SECOND := 50.0
 const HEIGHT := 6.0
 const FRAME := Color(0.78, 0.84, 0.8)
 const EMPTY := Color(0.1, 0.14, 0.15)
-const FULL := Color(1.0, 0.76, 0.34)
-const RESTING := Color(0.74, 0.55, 0.3)
+const FULL := Color(0.98, 0.88, 0.22)
+const RESTING := Color(0.74, 0.66, 0.24)
 const SPENT := Color(0.72, 0.28, 0.24)
 
 @export var core_speed: Node
