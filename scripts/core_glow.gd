@@ -2,6 +2,7 @@ extends Node2D
 ## Light on his palms while he charges, and the curved edge of the shield.
 
 const GOLD := Color(1.0, 0.8, 0.4)
+const PALE := Color(0.82, 0.85, 0.85)
 
 @onready var power: Node = $"../CorePower"
 
@@ -19,7 +20,7 @@ func _draw() -> void:
 		for layer in 3:
 			var radius := 21.0 - layer * 2.0 - flare * 2.0
 			var half := 1.0 - layer * 0.16
-			draw_arc(Vector2(0, -14), radius, middle - half, middle + half, 18, Color(GOLD if layer else Color(1, 0.97, 0.85), pulse / (layer + 1.0)), 1.0)
+			draw_arc(Vector2(0, -14), radius, middle - half, middle + half, 18, Color(PALE if layer else Color(0.96, 0.97, 0.97), pulse / (layer + 1.0)), 1.0)
 	elif power.mode == power.Mode.CHARGE:
 		var size := 1.0 + roundf(power.strength_share() * 2.0)
 		var spots: Array = [Vector2(13, -11), Vector2(-12, -10)]

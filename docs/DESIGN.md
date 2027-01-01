@@ -50,7 +50,7 @@ Private fan project for friends and family. Not for publication.
   - With nothing lifted and the stick centred or down, he slams the ground and blasts everything around him, even through a thin floor. Things only the slam would reach get a fainter outline.
   - If up was already held when B was pressed, that is a weak launch upwards and not a lift.
   - Heavier things rise less, move slower and hit harder. Thrown things hurt enemies.
-  - The air warps around him as he charges, and in a wave when it goes off.
+  - The air warps faintly around things while the core is moving them, and never around him. Target outlines are thin and quiet. The rings from a push, and the shield, are pale grey-white.
 - The air core push also uses a little core energy.
 - The launch angles off surfaces may need more work.
 - Keep a sense of forward travel in the air. When he falls while moving, his front leg reaches ahead to meet the landing, his back leg trails for balance and his arms are up.

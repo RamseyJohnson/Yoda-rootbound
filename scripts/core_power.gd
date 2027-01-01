@@ -76,8 +76,6 @@ var _centred := false
 var _same_tilt := false
 var _catching := 0.0
 var _outlined: Array[Node2D] = []
-var _air: CoreWarble
-var _held_air := {}
 var _speck_timer := 0.0
 
 @onready var player: CharacterBody2D = get_parent()
@@ -108,8 +106,6 @@ func start(crouching: bool) -> bool:
 	_catching = 0.0
 	impact = 0.0
 	mode = Mode.SHIELD if crouching else Mode.CHARGE
-	_air = CoreWarble.shimmer(24.0 if crouching else 52.0)
-	player.add_sibling(_air)
 	return true
 
 
@@ -124,7 +120,6 @@ func _end() -> void:
 	mode = Mode.NONE
 	lifted.clear()
 	_outline([], [])
-	_clear_air()
 
 
 func tick(on_floor: bool, delta: float) -> void:
@@ -140,9 +135,6 @@ func tick(on_floor: bool, delta: float) -> void:
 		Mode.SHIELD:
 			if not Input.is_action_pressed(&"core") or not energy.drain(shield_cost * delta):
 				_end()
-			elif _air:
-				_air.global_position = player.global_position + Vector2(player.facing * 15.0, -16.0)
-				_air.wobble = 1.1 + impact * 14.0
 		Mode.ACT:
 			_act_age += delta
 			if not _fired and _act_age >= MOMENTS[act]:
@@ -170,7 +162,7 @@ func _charge_step(delta: float) -> void:
 		_release()
 		return
 	_show_targets()
-	_shimmer(delta)
+	_raise_grit(delta)
 
 
 func _read_stick(delta: float) -> void:
@@ -203,10 +195,6 @@ func _take_hold() -> void:
 		if body.has_method(&"core_hold") and body not in lifted:
 			body.core_hold(player)
 			lifted.append(body)
-			var air := CoreWarble.shimmer(20.0)
-			air.wobble = 1.3
-			player.add_sibling(air)
-			_held_air[body] = air
 
 
 func _tap() -> void:
@@ -246,7 +234,6 @@ func _begin(which: Act) -> void:
 	_act_age = 0.0
 	_fired = false
 	_outline([], [])
-	_clear_air()
 
 
 # --- The moment it goes off
@@ -257,7 +244,7 @@ func _fire() -> void:
 		Act.TAP:
 			for body in _in_cone(direction, tap_reach, 42.0):
 				_shove(body, direction * tap_speed, 1.0)
-			_wave(direction, tap_reach * 0.8, 4.0)
+			_wave(direction)
 		Act.THROW, Act.PULL:
 			var speed := throw_speed * _strength
 			if _was_lifted:
@@ -267,7 +254,8 @@ func _fire() -> void:
 			else:
 				for body in _in_front(reach):
 					_shove(body, direction * speed * unlifted_share, 1.0 + 2.0 * _strength)
-			_wave(direction, 110.0, lerpf(4.0, 8.0, _strength))
+			if act == Act.THROW:
+				_wave(direction)
 		Act.SLAM:
 			var wide := _slam_reach()
 			for body in _around(wide):
@@ -278,7 +266,6 @@ func _fire() -> void:
 				if away.y > 8.0:
 					push = Vector2(0.95 if away.x >= 0.0 else -0.95, -0.3)
 				_shove(body, push * slam_speed * _strength * near, 1.0 + 4.0 * _strength * near)
-			_wave(Vector2.ZERO, wide * 1.15, lerpf(5.0, 10.0, _strength))
 			var burst := CoreBurst.new()
 			burst.against_surface = true
 			burst.position = player.position
@@ -304,19 +291,12 @@ func _shove(body: Node2D, velocity: Vector2, power: float) -> void:
 		body.core_pushed(velocity.normalized(), velocity.length())
 
 
-## The warped air that goes with it, from his hands outwards.
-func _wave(way: Vector2, radius: float, strength: float) -> void:
-	var wave := CoreWarble.burst(radius, strength, way)
-	var pulling := act == Act.PULL
-	wave.global_position = player.global_position + CENTRE + (Vector2(player.facing * 70.0, 0.0) if pulling else way * 6.0)
-	if way == Vector2.ZERO:
-		wave.global_position = player.global_position + Vector2(0, -4)
-	player.add_sibling(wave)
-	if way != Vector2.ZERO and not pulling:
-		var burst := CoreBurst.new()
-		burst.direction = -way
-		burst.position = player.position + CENTRE + way * 8.0
-		player.add_sibling(burst)
+## The rings that fly out from his hands.
+func _wave(way: Vector2) -> void:
+	var burst := CoreBurst.new()
+	burst.direction = -way
+	burst.position = player.position + CENTRE + way * 8.0
+	player.add_sibling(burst)
 
 
 # --- Finding things
@@ -395,30 +375,12 @@ func _outline(bright: Array[Node2D], faint: Array[Node2D]) -> void:
 		body.core_outline(1.0)
 
 
-func _shimmer(delta: float) -> void:
-	if _air:
-		_air.global_position = player.global_position + Vector2(0, -12)
-		_air.wobble = lerpf(0.5, 2.4, strength_share())
-	for body in _held_air.keys():
-		if is_instance_valid(body):
-			_held_air[body].global_position = body.global_position
-		else:
-			_held_air[body].queue_free()
-			_held_air.erase(body)
-	# Grit lifts off the floor around him.
+## Grit lifts off the floor around him.
+func _raise_grit(delta: float) -> void:
 	_speck_timer -= delta
 	if _speck_timer <= 0.0:
 		_speck_timer = lerpf(0.07, 0.025, strength_share())
 		player.specks.add(player.global_position + Vector2(randf_range(-32, 32), -1), Vector2(0, randf_range(-60, -25)), player.TRAIL_COLOR, 0.7, 0.0, 2.0 if randf() < 0.4 else 1.0)
-
-
-func _clear_air() -> void:
-	if _air:
-		_air.queue_free()
-		_air = null
-	for air: CoreWarble in _held_air.values():
-		air.queue_free()
-	_held_air.clear()
 
 
 # --- The shield
@@ -431,9 +393,6 @@ func absorb(from: Vector2, damage := 1.0) -> bool:
 	absorbed += 1
 	impact = 0.2
 	var hand := player.global_position + Vector2(player.facing * 15.0, -16.0)
-	var wave := CoreWarble.burst(34.0, 4.0)
-	wave.global_position = hand
-	player.add_sibling(wave)
 	for i in 8:
 		player.specks.add(hand, Vector2.from_angle(randf() * TAU) * randf_range(20, 90), player.TRAIL_COLOR, 0.4)
 	return true

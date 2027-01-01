@@ -378,7 +378,7 @@ func _run() -> void:
 	for node in room.get_node("Pushables").get_children():
 		if node is CoreObject and (node.held or node.gravity_scale != 1.0 or node._outline > 0.0):
 			stuck += 1
-	check("after 25 seconds of random input nothing is stuck", stuck == 0 and power.mode == power.Mode.NONE and power._held_air.is_empty(), "%d stuck" % stuck)
+	check("after 25 seconds of random input nothing is stuck", stuck == 0 and power.mode == power.Mode.NONE, "%d stuck" % stuck)
 
 	print("%d failed" % failures)
 	quit(failures)

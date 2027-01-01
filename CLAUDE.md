@@ -26,4 +26,4 @@
 - `scripts/core_object.gd` (`CoreObject`) is a box or ball for the core to move. Its header lists the methods that anything else needs: `core_outline` and `core_pushed` to be affected, `core_hold`, `core_drop` and `core_thrown` to be lifted, and `core_hurt` to take damage.
 - Physics layers: 1 is solid ground and Shades, 2 is enemies and targets he can walk past, 3 is loose objects.
 - Anything that hurts him should call `player.power.absorb(from)` first, then `player.take_hit()` if that returns false.
-- `scripts/core_warble.gd` and `shaders/core_warble.gdshader` bend the picture behind them. `tools/backdrop.py` draws the core room's wall.
+- `scripts/core_warble.gd` and `shaders/core_warble.gdshader` bend the picture behind them, faintly, around things the core is moving. `tools/backdrop.py` draws the core room's wall.

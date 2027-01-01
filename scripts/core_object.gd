@@ -24,6 +24,7 @@ var _already_hit: Array[Node2D] = []
 ## Whoever is moving it. It passes through them until it is clear.
 var _mover: PhysicsBody2D
 var _clear_wait := 0.0
+var _air: CoreWarble
 
 
 func _ready() -> void:
@@ -41,6 +42,7 @@ func _ready() -> void:
 		shape.shape = RectangleShape2D.new()
 		shape.shape.size = Vector2(size, size)
 	add_child(shape)
+	_air = CoreWarble.around(self, size)
 	physics_material_override = PhysicsMaterial.new()
 	physics_material_override.friction = 0.6
 	if kind == Kind.BALL:
@@ -135,6 +137,7 @@ func _physics_process(delta: float) -> void:
 			remove_collision_exception_with(_mover)
 			_mover = null
 	_flying = maxf(_flying - delta, 0.0)
+	_air.show_for(held or (_flying > 0.0 and linear_velocity.length() > 60.0), delta)
 	if _flying > 0.0 and linear_velocity.length() > 120.0:
 		_hurt_what_it_hits()
 
@@ -162,7 +165,7 @@ func _draw() -> void:
 	var light := Color(0.66, 0.53, 0.39).lerp(Color(0.42, 0.48, 0.56), heavy)
 	if kind == Kind.BALL:
 		if _outline > 0.0:
-			draw_circle(Vector2.ZERO, half + 2.0, Color(1, 1, 1, _outline))
+			draw_circle(Vector2.ZERO, half + 1.0, Color(1, 1, 1, _outline * 0.75))
 		dark = Color(0.5, 0.25, 0.22).lerp(dark, heavy)
 		light = Color(0.86, 0.5, 0.38).lerp(light, heavy)
 		draw_circle(Vector2.ZERO, half, dark)
@@ -171,7 +174,7 @@ func _draw() -> void:
 		return
 	var box := Rect2(-half, -half, size, size)
 	if _outline > 0.0:
-		draw_rect(box.grow(2.0), Color(1, 1, 1, _outline))
+		draw_rect(box.grow(1.0), Color(1, 1, 1, _outline * 0.75))
 	draw_rect(box, dark)
 	draw_rect(box.grow(-1.0), light)
 	if heavy > 0.4:
