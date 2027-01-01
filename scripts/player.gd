@@ -76,6 +76,12 @@ extends CharacterBody2D
 ## Strength of the faint trail he leaves. 0 turns it off.
 @export_range(0.0, 1.0) var dodge_trail := 0.16
 
+@export_group("Drop through")
+## Falling speed as he slips through a thin floor.
+@export var drop_speed := 50.0
+## How long the roll through the floor takes to play.
+@export var drop_time := 0.36
+
 @export_group("Forgiveness")
 ## Time after leaving a ledge when he can still jump.
 @export var coyote_time := 0.09
@@ -103,6 +109,7 @@ const LOW_HEIGHT := 17.0
 const TWIST_FRAMES := 6
 const GHOST_INTERVAL := 0.09
 const SOMERSAULT_FRAMES := 6
+const DROP_FRAMES := 6
 ## Sideways speed above which he falls and lands as if travelling.
 const TRAVEL_SPEED := 60.0
 ## He counts as standing still below this speed.
@@ -118,6 +125,9 @@ var _dodge := 0.0
 var _dodge_length := 0.0
 var _ghost_timer := 0.0
 var _hurt := 0.0
+var _drop := 0.0
+## Thin floors he is passing through.
+var _passing: Array[PhysicsBody2D] = []
 var core_pushed_off := false
 ## Whether his weapon is out.
 var armed := false
@@ -170,6 +180,7 @@ func _physics_process(delta: float) -> void:
 
 	_core_buffer = jump_buffer if Input.is_action_just_pressed(&"core") else maxf(_core_buffer - delta, 0.0)
 
+	_stop_passing()
 	melee.tick(direction, was_on_floor, delta)
 	cramped = _is_low() and test_move(global_transform, Vector2(0.0, LOW_HEIGHT - FULL_HEIGHT))
 	_skid(direction, was_on_floor)
@@ -179,7 +190,15 @@ func _physics_process(delta: float) -> void:
 	wall.tick(was_on_floor, free and not melee.active and not skidding and not crouching, delta)
 	core_speed.tick(free and direction != 0.0 and not skidding and (not is_on_wall() or wall.mode == wall.Mode.RUN) and wall.mode != wall.Mode.CLING, delta)
 
-	if melee.roots_him():
+	if wall.mode == wall.Mode.LEDGE:
+		_somersault = 0.0
+		_push_hold = 0.0
+		_drop = 0.0
+		_rising_jump = false
+		wall.climb(delta)
+	elif melee.dashing():
+		velocity.x = facing * melee.dash_speed()
+	elif melee.roots_him():
 		velocity.x = move_toward(velocity.x, 0.0, friction * 0.5 * delta)
 	elif _dodge > 0.0:
 		_dodge_step(delta)
@@ -195,7 +214,9 @@ func _physics_process(delta: float) -> void:
 			_move(direction, was_on_floor, delta)
 		if not was_on_floor and not wall.on_wall():
 			_fall(delta * melee.gravity_share())
-		if cramped:
+		if _buffer > 0.0 and was_on_floor and Input.get_axis(&"aim_up", &"aim_down") > 0.6 and melee.can_cancel() and _drop_through():
+			pass
+		elif cramped:
 			pass
 		elif _buffer > 0.0 and _coyote > 0.0:
 			_jump(direction)
@@ -211,7 +232,8 @@ func _physics_process(delta: float) -> void:
 		velocity.y *= release_cut
 		_rising_jump = false
 
-	move_and_slide()
+	if wall.mode != wall.Mode.LEDGE:
+		move_and_slide()
 
 	if is_on_floor():
 		if not was_on_floor:
@@ -231,6 +253,7 @@ func _physics_process(delta: float) -> void:
 	_land_time = maxf(_land_time - delta, 0.0)
 	_somersault = maxf(_somersault - delta, 0.0)
 	_hurt = maxf(_hurt - delta, 0.0)
+	_drop = 0.0 if is_on_floor() else maxf(_drop - delta, 0.0)
 	_push_hold = maxf(_push_hold - delta, 0.0)
 	_animate(direction)
 	_leave_specks(delta)
@@ -298,6 +321,51 @@ func _jump(direction: float) -> void:
 	_coyote = 0.0
 
 
+## Down and jump on a thin floor slips him through it. Returns false if the floor is solid.
+func _drop_through() -> bool:
+	var thin: Array[PhysicsBody2D] = []
+	var strip := RectangleShape2D.new()
+	strip.size = Vector2(9.0, 2.0)
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = strip
+	query.transform = Transform2D(0.0, global_position + Vector2(0.0, 1.5))
+	query.collision_mask = 1
+	query.exclude = [get_rid()]
+	for found in get_world_2d().direct_space_state.intersect_shape(query):
+		var body := found.collider as PhysicsBody2D
+		if body == null or body.get(&"one_way") != true:
+			# Part of him is on something solid.
+			return false
+		thin.append(body)
+	if thin.is_empty():
+		return false
+	for body in thin:
+		add_collision_exception_with(body)
+		_passing.append(body)
+	skidding = false
+	crouching = false
+	_drop = drop_time
+	_buffer = 0.0
+	_coyote = 0.0
+	_air_time = 0.0
+	_rising_jump = false
+	_air_animation = &"jump"
+	velocity.y = drop_speed
+	position.y += 1.0
+	return true
+
+
+## Thin floors become solid again once his head is through, or he is clear of them.
+func _stop_passing() -> void:
+	for body in _passing.duplicate():
+		if is_instance_valid(body):
+			var area := Rect2(body.global_position, body.size).grow_individual(6.0, 0.0, 6.0, 0.0)
+			if area.intersects(Rect2(global_position + Vector2(0.0, -FULL_HEIGHT), Vector2(0.1, FULL_HEIGHT))):
+				continue
+			remove_collision_exception_with(body)
+		_passing.erase(body)
+
+
 func _wall_jump() -> void:
 	_buffer = 0.0
 	_coyote = 0.0
@@ -335,7 +403,7 @@ func put_weapon_away() -> void:
 
 
 func can_attack() -> bool:
-	return not skidding and _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH
+	return not skidding and wall.mode != wall.Mode.LEDGE and _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH
 
 
 func wants_to_jump() -> bool:
@@ -345,6 +413,7 @@ func wants_to_jump() -> bool:
 func attack_started(in_air: bool) -> void:
 	armed = true
 	_somersault = 0.0
+	_drop = 0.0
 	_push_hold = 0.0
 	if in_air:
 		velocity.y = minf(velocity.y, 20.0)
@@ -397,11 +466,11 @@ func _crouch(direction: float, on_floor: bool) -> void:
 ## Turns sheets into animations. Attacks become <attack>_near and <attack>_far.
 func _add_sprites() -> void:
 	var sheets := {&"dash": "dash"}
-	for attack: StringName in melee.ATTACKS.keys() + [&"crouch", &"skid"]:
+	for attack: StringName in melee.ATTACKS.keys() + [&"crouch", &"skid", &"droproll"]:
 		for side: String in ["near", "far"]:
 			var animation := StringName("%s_%s" % [attack, side])
 			sheets[animation] = "melee/%s" % animation
-	for pose: String in ["wallpush", "cling", "wallrun", "walljump"]:
+	for pose: String in ["wallpush", "cling", "wallrun", "wallclimb", "walljump", "ledge"]:
 		for side: String in ["near", "far"]:
 			sheets[StringName("%s_%s" % [pose, side])] = "wall/%s_%s" % [pose, side]
 	var frames := sprite.sprite_frames
@@ -432,6 +501,9 @@ func _leave_specks(delta: float) -> void:
 		elif wall.mode == wall.Mode.CLING and velocity.y > 10.0:
 			_speck_timer = 0.03 if wall.fast else 0.09
 			specks.add(foot + Vector2(0.0, -6.0), Vector2(-wall.side * randf_range(4.0, 26.0), randf_range(-50.0, -10.0)), DUST_COLOR, 0.4)
+	elif melee.dashing():
+		_speck_timer = 0.015
+		specks.add(global_position + Vector2(-facing * randf_range(4.0, 12.0), -2.0), Vector2(-facing * randf_range(10.0, 70.0), randf_range(-45.0, -5.0)), DUST_COLOR, 0.4, 0.0, 2.0)
 	elif core_speed.active:
 		_speck_timer = 0.02
 		# Most start low, near his feet.
@@ -460,6 +532,7 @@ func take_hit() -> bool:
 		return false
 	_hurt = 0.25
 	melee.cancel()
+	wall.let_go()
 	return true
 
 
@@ -472,6 +545,7 @@ func _dodge_start() -> void:
 	_dodge_length = dodge_distance if aimed else dodge_neutral_distance
 	dodge_ready = false
 	_dodge = dodge_time
+	_drop = 0.0
 	_ghost_timer = 0.0
 	_buffer = 0.0
 	melee.cancel()
@@ -545,6 +619,7 @@ func _core_start() -> void:
 	put_weapon_away()
 	melee.cancel()
 	core = Core.WINDUP
+	_drop = 0.0
 	_core_timer = core_windup
 	_core_buffer = 0.0
 	_rising_jump = false
@@ -654,6 +729,10 @@ func _animate(direction: float) -> void:
 		sprite.flip_h = facing < 0
 		_show(StringName("crouch_%s" % side), int(Time.get_ticks_msec() / 450) % 2)
 		return
+	if _drop > 0.0:
+		sprite.flip_h = facing < 0
+		_show(StringName("droproll_%s" % side), mini(int((1.0 - _drop / drop_time) * DROP_FRAMES), DROP_FRAMES - 1))
+		return
 	if core == Core.WINDUP or core == Core.LAUNCH or (core == Core.FREEFALL and _push_hold > 0.0):
 		_animate_core()
 		return
@@ -697,7 +776,11 @@ func _animate_wall(side: String) -> bool:
 			_show(StringName("cling_%s" % side), 2 if wall.fast else int(Time.get_ticks_msec() / 380) % 2)
 		wall.Mode.RUN:
 			_wall_stride = fmod(_wall_stride + STRIDE_RATE * wall.run_speed_now() / wall.run_speed * 0.95 * get_physics_process_delta_time(), 8.0)
-			_show(StringName("wallrun_%s" % side), int(_wall_stride))
+			_show(StringName("%s_%s" % ["wallclimb" if wall.hands_on_wall else "wallrun", side]), int(_wall_stride))
+		wall.Mode.LEDGE:
+			var frame: int = wall.climb_frame()
+			_show(StringName("ledge_%s" % side), frame)
+			sprite.position = (wall.climb_spot(frame) - global_position).round()
 		_:
 			return false
 	return true

@@ -117,6 +117,11 @@ position = Vector2(2620, -130)
 script = ExtResource("b")
 size = Vector2(44, 130)
 
+[node name="LedgeStep" type="StaticBody2D" parent="Blocks"]
+position = Vector2(2664, -48)
+script = ExtResource("b")
+size = Vector2(30, 48)
+
 [node name="ShaftWall" type="StaticBody2D" parent="Blocks"]
 position = Vector2(2830, -460)
 script = ExtResource("b")
@@ -176,7 +181,7 @@ offset_left = 1000.0
 offset_top = -22.0
 theme_override_font_sizes/font_size = 8
 theme_override_colors/font_color = Color(0.62, 0.74, 0.72, 1)
-text = "Climb"
+text = "Climb. Down and jump: drop through"
 
 [node name="Label8" type="Label" parent="Labels"]
 offset_left = 1140.0
@@ -295,9 +300,9 @@ offset_left = 8.0
 offset_top = 202.0
 theme_override_font_sizes/font_size = 8
 text = "Move and aim: stick or WASD    Jump, or dodge in the air: A or Space    Core speed: hold RT or Shift    Restart: R
-Walls: hold towards one to cling, up and towards to run up it, jump to kick off
+Walls: hold towards one to cling, up and towards to run up it, jump to kick off. Y or T swaps the wall run. Thin floors: down and jump
 Core push in the air: B or C, aimed where his hands push
-Attack: X or K. Tap for a combo, hold to charge, flick a direction with it for a strong hit. 8 directions in the air."
+Attack: X or K. Tap for a combo, hold to charge, hold forward or up for a dash slash or upward swing, flick for the strong version. 8 directions in the air."
 
 [node name="Readout" type="Label" parent="HUD"]
 offset_left = 8.0

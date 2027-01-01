@@ -243,7 +243,19 @@ XXXXXXXXXXX
 .XXXXXXXXX.
 ..XXXXXXX..
 ....XXX....""".split("\n")
+HEAD_UP="""..XXXXff..
+.XXXXXfff.
+XXXXXXffff
+XXXXXXffff
+XXXXXXXfff
+XXXXXXXXf.
+XXXXXXXXX.
+.XXXXXXXX.
+..XXXXXX..
+...XXX....""".split("\n")
+LOOK_UP=999
 def head_rows(yaw):
+    if abs(yaw)==LOOK_UP: return HEAD_UP
     y=(yaw+180)%360-180
     if -28<=y<=28: return HEAD
     if y>=152 or y<=-152: return [r[::-1] for r in HEAD]
@@ -263,10 +275,10 @@ class Figure:
                     for x,c in enumerate(row):
                         if c!='.' and 0<=cx-5+x<W and 0<=cy-5+y<H: i.putpixel((cx-5+x,cy-5+y),({'X':C['head'],'f':C['face'],'s':138}[c],)*3+(255,))
         return i
-def figure(mirror,hip,lean,hy,sy,hd,legs,hand=None,other=None):
+def figure(mirror,hip,lean,hy,sy,hd,legs,hand=None,other=None,arms=1,curve=0):
     """hip: x and y. hy, sy, hd: yaw of hips, shoulders and head. legs: {'w': ..., 'o': ...}, each
     ('foot', x, height, pitch), ('bend', thigh, knee) or ('kick', direction, stretch).
-    hand: direction and reach of his right hand. Returns the drawing and where that hand is."""
+    hand: direction and reach of his right hand. arms: how much to stretch his arms. curve: how far his belly is pushed forward. Returns the drawing and where that hand is."""
     f=Figure(mirror); l=math.radians(lean)
     def turn(yaw,side,ahead=0,up=0): a=math.radians(yaw); return (ahead*math.cos(a)-side*math.sin(a),-up,ahead*math.sin(a)+side*math.cos(a))
     h=(hip[0],hip[1],0); chest=add(h,(math.sin(l),-math.cos(l),0),TO-1); top=add(h,(math.sin(l),-math.cos(l),0),TO)
@@ -281,14 +293,17 @@ def figure(mirror,hip,lean,hy,sy,hd,legs,hand=None,other=None):
             kn=add(j,sag(g[1]),UL); an=add(kn,sag(g[1]-g[2]),LL); f.limb(j,kn,2.3,1.8,n+'ul'); f.limb(kn,an,1.8,1.35,n+'ll'); f.limb(an,add(an,sag(toe),2.4),1.2,1.0,n+'ft')
         else:
             kn=add(j,g[1],UL*g[2]); an=add(kn,g[1],LL*g[2]); f.limb(j,kn,2.3,1.8,n+'ul'); f.limb(kn,an,1.8,1.5,n+'ll'); f.limb(an,add(an,unit(add(g[1],(0,-.7,0))),2.6),1.5,1.1,n+'ft')
-    f.limb(add(h,turn(hy,-1.3)),add(chest,turn(sy,-1.9)),2.5,2.5,'torso'); f.limb(add(h,turn(hy,1.3)),add(chest,turn(sy,1.9)),2.5,2.5,'torso')
+    if curve:
+        belly=add(add(h,(math.sin(l),-math.cos(l),0),TO*.48),(math.cos(l),math.sin(l),0),curve)
+        for s_ in (-1,1): f.limb(add(h,turn(hy,1.3*s_)),add(belly,turn(sy,1.6*s_)),2.5,2.4,'torso'); f.limb(add(belly,turn(sy,1.6*s_)),add(chest,turn(sy,1.9*s_)),2.4,2.5,'torso')
+    else: f.limb(add(h,turn(hy,-1.3)),add(chest,turn(sy,-1.9)),2.5,2.5,'torso'); f.limb(add(h,turn(hy,1.3)),add(chest,turn(sy,1.9)),2.5,2.5,'torso')
     f.limb(add(top,turn(sy,-2.4)),add(top,turn(sy,2.4)),2.1,2.1,'torso'); f.limb(add(h,turn(hy,-1)),add(h,turn(hy,1)),2.5,2.5,'pelvis')
     front=turn(sy,0,1.9)
     if front[2]*f.m>.9: f.limb(add(add(chest,front),(0,1,0)),add(add(chest,front),(0,3,0)),1.9,1.5,'chest',.6)
     at=None
     for k,s_ in (('w',1),('o',-1)):
-        n=f.key[k]; j=add(top,turn(sy,3.3*s_,0,-.8)); d,r=(hand if k=='w' else other); span=(UA+FA)*min(r,.995); w=add(j,d,span)
-        mid=add(j,d,span/2); off=math.sqrt(max(0,(UA+FA)**2/4-span*span/4)); out=turn(sy,s_*.8,-.4,-.7); dot=sum(a*b for a,b in zip(out,d)); e=add(mid,unit(add(out,d,-dot)),off)
+        n=f.key[k]; j=add(top,turn(sy,3.3*s_,0,-.8)); d,r=(hand if k=='w' else other); long=(UA+FA)*arms; span=long*min(r,.995); w=add(j,d,span)
+        mid=add(j,d,span/2); off=math.sqrt(max(0,long**2/4-span*span/4)); out=turn(sy,s_*.8,-.4,-.7); dot=sum(a*b for a,b in zip(out,d)); e=add(mid,unit(add(out,d,-dot)),off)
         f.limb(j,e,1.75,1.45,n+'ua',s_*.3*math.cos(math.radians(sy))*f.m); f.limb(e,w,1.45,1.6,n+'fa',.4 if w[2]*f.m>0 else -.4)
         if k=='w': at=f.flat(w)
     hp=add(top,(math.sin(l*.45)*1.0+.9,-math.cos(l*.45),0),4.9); f.parts.append((.1,'head',f.flat(hp),hd*f.m))
@@ -307,17 +322,22 @@ GROUND=dict(
  jab3=(Arc((0,-2),(90,70)),[(-1.4,13.2,-4,30,58,14,(-6.5,0,0),(6,1,-12),112,24,.9),(-3,13.9,-12,42,86,24,(-7,0,0),(6,3.4,-18),138,52,.84),
   (3.4,11,28,-4,-10,0,(-9,1.2,26),(10,0,0),10,8,1),(4.8,9.9,42,-34,-62,-10,(-9.5,2,44),(10.5,0,0),-74,-20,1),
   (5.4,9.6,45,-50,-96,-24,(-9,2.8,54),(10.5,0,0),-130,-66,.86),(5.2,9.8,42,-46,-88,-20,(-9,2.6,50),(10.5,0,0),-134,-68,.82),(1.6,12,24,-8,-20,0,(-7,.4,10),(7.5,0,0),None,0,0)]),
- side=(Cone(0,14),[(-2.6,12.2,2,40,74,16,(-7,0,0),(6,0,0),140,26,.85),(-4.2,11.4,-9,56,106,30,(-7.5,0,0),(6.5,1.4,-14),168,46,.8),
+ side=(Cone(0,14),[(-2.6,12.2,2,40,74,16,(-7,0,0),(6,0,0),140,26,.85),(-4.2,9.6,16,56,106,24,(-8.5,0,0),(6.5,0,0),168,46,.8),
+  (-1,9.6,50,46,96,6,(-15,3.6,66),(8,3.4,-4),172,20,.95),(1,9.2,54,46,92,4,(-16,5,74),(11,2.2,-14),170,14,.97),   # the dash
   (4.2,10.5,28,-8,-16,0,(-11,1.6,34),(11,0,0),4,8,1),(5.8,9.9,36,-44,-88,-10,(-11,2.6,52),(11.5,0,0),-106,-28,1),
   (6.4,9.9,34,-62,-128,-28,(-10.5,3.4,60),(11.5,0,0),-158,-56,.86),(6.2,10.1,31,-58,-120,-24,(-10.5,3.2,56),(11.5,0,0),-164,-56,.82),(1.8,12,20,-10,-26,0,(-7.5,.5,12),(8,0,0),None,0,0)]),
  up=(Arc((0,0),(78,-70)),[(-1,10.8,22,24,48,10,(-6.5,0,0),(6,0,0),112,20,.95),(-2,8.8,30,38,74,18,(-7,0,0),(6.5,0,0),142,44,.9),
   (1,14.2,2,-4,-14,0,(-5,1,30),(5,0,0),-36,-8,1),(.8,15.6,-12,-30,-56,-10,(-4.5,2.2,48),(4.5,.8,24),-112,-22,1),
   (.4,15.5,-18,-42,-84,-20,(-4.5,2.6,54),(4.5,.6,18),-146,-46,.9),(.4,14.8,-14,-36,-74,-16,(-4.5,1.8,44),(4.5,0,0),-150,-48,.86),(.2,12.6,13,-6,-14,0,(-6,0,0),(6,0,0),None,0,0)]),
+ up_light=(Arc((0,0),(78,-70)),[(-.6,12,18,18,36,8,(-6,0,0),(6,0,0),84,20,.88),(-1,11.4,20,26,50,12,(-6.5,0,0),(6,0,0),104,34,.84),
+  (.6,13.2,5,-2,-8,0,(-6,.5,16),(5.5,0,0),-30,-8,1),(.8,13.6,-5,-18,-38,-6,(-5.5,1,28),(5.5,0,0),-92,-20,1),
+  (.6,13.3,-7,-24,-52,-10,(-5.5,1,26),(5.5,0,0),-118,-38,.88),(.2,12.6,12,-6,-14,0,(-6,0,0),(6,0,0),None,0,0)]),
  down=(Cone(-14,-16),[(-1,9.8,24,34,62,10,(-6.5,0,0),(6.5,0,0),136,20,.9),(-2,7.8,30,50,92,20,(-7,0,0),(7,0,0),162,40,.85),
   (1.2,7.2,28,-10,-18,0,(-8.5,.6,18),(9,0,0),2,8,1),(.4,7,16,-96,-128,-100,(8,0,0),(-8.5,0,0),-134,-16,1),
   (-.4,7.4,10,-196,-226,-190,(8.5,0,0),(-8,0,0),-228,-36,.95),(-.2,8.6,14,-286,-306,-290,(-4,1,20),(5.5,0,0),-300,-46,.88),(0,11,22,-356,-364,-360,(-6.5,0,0),(6.5,0,0),None,0,0)]),
  low=(Cone(-6,0),[(-1.6,6.8,40,30,62,10,(-6,0,0),(6.5,0,0),150,14,.62),(1.6,6.2,52,-14,-34,0,(-7.5,.5,16),(8,0,0),0,0,1),
   (2.2,6.1,54,-20,-46,0,(-7.5,.7,20),(8,0,0),-6,-4,1),(1,6.5,48,-10,-24,0,(-6.5,.2,6),(7,0,0),-20,-12,.84),(0,6.7,45,0,0,0,(-6,0,0),(6.5,0,0),None,0,0)]))
+GROUND['lunge']=GROUND['side']   # the same dash and slash, quicker and lighter
 # Air frames: hip x and y, lean, hip yaw, shoulder yaw, head yaw, right leg, left leg, then as above.
 def b(t,k): return ('bend',t,k)
 AIR=dict(
@@ -340,10 +360,11 @@ KICKS=dict(
 SIDE_KICK=[(25,33,20,56,b(70,138),b(60,118)),(24.4,33,44,78,('kick',vec(180,0),1.16),b(66,122)),(23.4,33,50,84,('kick',vec(180,2),1.4),b(70,124)),
  (23.6,33,48,82,('kick',vec(180,1),1.34),b(68,122)),(24.4,33.4,30,54,b(-40,96),b(58,108)),(23,34,12,8,b(-8,56),b(48,86))]
 # {frame: (from angle, to angle, thickness)} for each crescent.
-SMEARS=dict(jab1={2:(150,-14,8),3:(58,-142,6)},jab2={2:(-158,16,8),3:(-50,140,6)},jab3={2:(150,-14,11),3:(62,-138,8)},side={2:(186,-18,10),3:(40,-186,8)},
+SMEARS=dict(jab1={2:(150,-14,8),3:(58,-142,6)},jab2={2:(-158,16,8),3:(-50,140,6)},jab3={2:(150,-14,11),3:(62,-138,8)},side={4:(186,-18,10),5:(40,-186,8)},up_light={2:(112,-54,8),3:(0,-118,6)},
  up={2:(146,-62,11),3:(6,-164,8)},down={2:(180,-18,9),3:(20,-160,8),4:(-90,-262,5)},low={1:(64,-6,5)},
  air_f={1:(146,-14,8),2:(56,-140,6)},air_uf={1:(140,-18,8),2:(56,-142,6)},air_u={1:(116,-12,8),2:(50,-130,6)},air_d={1:(120,-12,8),2:(56,-138,6)},air_df={1:(146,-16,8),2:(56,-142,6)},
  air_ub={1:(44,146,5),2:(98,214,7),3:(170,276,4)},air_db={1:(44,146,5),2:(98,214,7),3:(170,276,4)})
+SMEARS['lunge']={4:(180,-16,8),5:(40,-176,6)}
 # Quick swipes at core speed. Each frame: swing angle, how far the stick runs past his arm, reach, shoulder yaw, head yaw, extra lean.
 RUNNING=dict(run_fore=(Arc((0,0),(90,38)),[(132,42,.78,58,12,-4),(8,8,1,-6,0,4),(-84,-24,1,-52,-6,6),(-126,-50,.84,-74,-10,3)]),
  run_back=(Arc((0,2),(90,42)),[(-128,-50,.8,-72,-10,3),(-4,-8,1,0,0,4),(84,24,1,46,8,0),(128,46,.82,64,12,-4)]))
@@ -366,22 +387,54 @@ CLING=[(20.5,36.5,-8,3,10.5,(8,40),(196,-38),(206,-34)),(20.5,37,-10,2.6,10,(8,3
 # Kicking off, already facing away from the wall: hip, lean, yaw, back leg, front leg, right arm, left arm, stick.
 KICK_OFF=[(25,34,26,20,('kick',vec(184,-26),1.2),('bend',86,112),(20,34),(-20,-10),(20,38)),(25.5,33.5,16,8,('bend',-44,18),('bend',70,96),(14,62),(-24,14),(16,60))]
 def wall_run(n,mirror):
-    """A stride of the run turned on its side: the ground is the wall and ahead is up."""
+    """A stride of the run turned on its side and held close: the ground is the wall and ahead is up. He looks where he is going."""
     f=Figure(mirror); one,two=LEG[n],LEG[(n+4)%8]; st=one if n<4 else two; drop=fk((0,0),st[0],st[1])[1][1]
     up=lambda x,y,z=0:(WALL_X-.4-y,37-x,z)   # x along the wall, y out from it
-    hx,hy=0,1.2+LIFT[n%4]*.6+drop*.98; l=math.radians(56+[2,4,1,-2][n%4]); sx,sy=hx+math.sin(l)*TO,hy+math.cos(l)*TO
+    hx,hy=0,.8+LIFT[n%4]*.5+drop*CLOSE; l=math.radians(74+[1,3,1,-2][n%4]); sx,sy=hx+math.sin(l)*TO,hy+math.cos(l)*TO
     for leg_,n_,z in ((one,'n',1),(two,'f',-1)):
-        a,b_=math.radians(leg_[0]),math.radians(leg_[0]-leg_[1]); k=(hx+math.sin(a)*UL,hy-math.cos(a)*UL); e=(k[0]+math.sin(b_)*LL,k[1]-math.cos(b_)*LL); t=math.radians(leg_[2])
+        foot=fk((0,0),leg_[0],leg_[1])[1]; k,e=ik((0,0),(foot[0],foot[1]*CLOSE)); k,e=(hx+k[0],max(hy-k[1],1.6)),(hx+e[0],max(hy-e[1],1)); t=math.radians(leg_[2])
         zz=z*1.4*f.m; f.limb(up(hx,hy,zz),up(*k,zz),2.3,1.8,n_+'ul'); f.limb(up(*k,zz),up(*e,zz),1.8,1.35,n_+'ll'); f.limb(up(*e,zz),up(e[0]+2.6*math.cos(t),max(e[1]-2.6*math.sin(t),.6),zz),1.2,1.0,n_+'ft')
     f.limb(up(hx,hy),up(sx,sy),2.7,3.1,'torso'); f.limb(up(hx,hy),up(hx,hy),2.7,2.7,'pelvis')
-    f.parts.append((.1,'head',f.flat(add(up(sx,sy),(.9,-4.7,0))),8*f.m))
+    f.parts.append((.1,'head',f.flat(add(up(sx,sy),(-.2,-4.9,0))),LOOK_UP))
     swing=math.cos(2*math.pi*(n-7)/8); at=None
     for n_,z,s_ in (('n',1,-1),('f',-1,1)):   # arms pump up and down the wall
-        a=math.radians(64+52*swing*s_); zz=z*2.6*f.m; j=add(up(sx,sy,zz),(0,.8,0)); e=add(j,(math.cos(a)*.75,-math.sin(a)+.35,0),UA); w=add(e,(math.cos(a+.9)*.9+.15,-math.sin(a+.9),0),FA)
-        w=(min(w[0],WALL_X-1),w[1],w[2]); f.limb(j,e,1.75,1.45,n_+'ua',z*.4); f.limb(e,w,1.45,1.6,n_+'fa',z*.4)
+        a=math.radians(64+52*swing*s_); zz=z*2.6*f.m; j=add(up(sx,sy,zz),(0,.8,0)); e=add(j,(math.cos(a)*.6-.2,-math.sin(a)+.35,0),UA); w=add(e,(math.cos(a+.9)*.9+.15,-math.sin(a+.9),0),FA)
+        e=(min(e[0],WALL_X-1.4),e[1],e[2]); w=(min(w[0],WALL_X-1.2),w[1],w[2]); f.limb(j,e,1.75,1.45,n_+'ua',z*.4); f.limb(e,w,1.45,1.6,n_+'fa',z*.4)
         if n_==('f' if mirror else 'n'): at=f.flat(w)
     return f.draw(),at
-WALL=("wallpush","cling","wallrun","walljump")
+# How much his legs are squashed to keep him near the wall while he runs up it.
+CLOSE=.64
+# Reaching for the next hold stretches his arms, or they would vanish against his head.
+CLIMB_ARMS=1.45
+def wall_climb(n,mirror):
+    """Scrambling up hand over hand. Each hand and the opposite foot hold the wall for half the cycle and slide down it as he rises."""
+    def hold(p):   # position in the cycle -> how far down the hold is (0 top, 1 bottom) and how far off the wall
+        p%=1
+        if p<.5: return p*2,0
+        q=(p-.5)*2; return 1-q*q*(3-2*q),math.sin(q*math.pi)
+    p=n/8; beat=math.sin(4*math.pi*p); hip=(19,35.6+beat*.6); lean=3+2*beat; top=(hip[0]+math.sin(math.radians(lean))*TO,hip[1]-math.cos(math.radians(lean))*TO)
+    def hand_(p):
+        d,out=hold(p); t=(WALL_X-1.2-out*3.2,11.5+d*17.5); v=(t[0]-top[0],t[1]-top[1]-.8,0); return unit(v),min(math.hypot(*v[:2])/((UA+FA)*CLIMB_ARMS),.995)
+    def foot_(p): d,out=hold(p); return ('foot',WALL_X-25.4-out*3.6,10-d*10.5,-82+out*50)
+    twist_=14*math.sin(2*math.pi*p+.8)
+    return figure(mirror,hip,lean,-twist_*.5+6,twist_+8,LOOK_UP,dict(w=foot_(p+.5),o=foot_(p)),hand_(p),hand_(p+.5),arms=CLIMB_ARMS)
+# Pulling himself up. Each frame is posed round the corner of the ledge, which sits at x=29 and `height` above his feet.
+# height, hip x and y, lean, curve of his back, right hand and left hand from the corner, right leg, left leg, head.
+LEDGE=[(27,(19.2,35.6),2,0,(1.4,-.8),(.8,-.6),('wall',1.5),('wall',8),1),(19,(19.4,35),8,0,(2,-.8),(1.2,-.6),('wall',2),('wall',10),1),
+ (11,(22.4,35),38,-1,(3.6,-.9),(2.6,-.7),('bend',-6,30),('bend',62,96),0),(4,(24.8,34.8),48,-1.6,(6.6,-.9),(5,-.7),('bend',-22,40),('bend',96,118),0),
+ (0,(23.4,39.6),44,-1.4,None,None,('foot',-5,0,0),('foot',5,0,0),0)]
+def ledge(n,mirror):
+    height,hip,lean,curve,right,left,lw,lo,look=LEDGE[n]; l=math.radians(lean); top=(hip[0]+math.sin(l)*TO,hip[1]-math.cos(l)*TO+.8)
+    def to(c): v=(WALL_X+c[0]-top[0],G-height+c[1]-top[1],0); return unit(v),min(math.hypot(*v[:2])/((UA+FA)*1.15),.995)
+    leg_=lambda g:('foot',WALL_X-25.4,g[1],-82) if g[0]=='wall' else g
+    hands=(to(right),to(left)) if right else (FRONT_REST,(unit((.7,.6,-.1)),.8))
+    return figure(mirror,hip,lean,4,10,LOOK_UP if look else 0,dict(w=leg_(lw),o=leg_(lo)),*hands,arms=1.15,curve=curve)
+# Slipping down through a thin floor: a wave runs up his body as it goes through, hips first, then chest, then head.
+# hip, lean, curve of his back (positive pushes his belly forward), head yaw, right leg, left leg, right arm, left arm, stick.
+DROP=[((23,39.4),38,-2.4,0,('bend',74,120),('bend',92,124),(-30,-40),(10,-40),(20,40)),((26.2,35.5),-26,2.6,0,('bend',40,92),('bend',66,104),(10,30),(20,10),(0,70)),
+ ((26,34),-16,4,0,('bend',-16,58),('bend',12,66),(30,74),(20,62),(160,66)),((23,33.5),14,3,0,('bend',-46,40),('bend',-28,46),(20,82),(10,70),(170,50)),
+ ((21.8,34),34,-1.6,0,('bend',-14,62),('bend',20,80),(16,14),(6,22),(30,40)),((23,34),12,-1,0,('bend',-6,52),('bend',34,66),(40,20),(-20,24),(20,40))]
+WALL=("wallpush","cling","wallrun","wallclimb","walljump","ledge")
 MELEE,SWINGS={},{}   # drawings, and for each frame (hand, stick direction, front, back, smear centre)
 for side in ("near","far"):
     mir=side=="far"; flip_z=lambda d:(d[0],d[1],d[2]*(-1 if mir else 1))
@@ -393,7 +446,7 @@ for side in ("near","far"):
             hip=(24+x,G-1.2-(y-1.2)*K) if ground else (x,y)
             fix=lambda t:('foot',t[0]*.78,t[1]*K,t[2]) if ground else t
             if phi is None: hand,stickd,front,back=FRONT_REST,vec(0,20),12,9
-            else: d=arc.at(phi); hand=(d,reach); stickd=arc.at(phi+lag); front,back=(20 if name in('side','jab3','up') else 18),4
+            else: d=arc.at(phi); hand=(d,reach); stickd=arc.at(phi+lag); front,back=(20 if name in('side','lunge','jab3','up') else 18),4
             img,at=figure(mir,hip,lean,hy,sy,hd,dict(w=fix(lw),o=fix(lo)),hand,counter(hand[0]))
             rows.append((img,at,flip_z(stickd),front,back,(hip[0]+math.sin(math.radians(lean))*7.5,hip[1]-math.cos(math.radians(lean))*7.5)))
         store(name,rows)
@@ -426,6 +479,9 @@ for side in ("near","far"):
     rows=[]
     for n in range(8): img,at=wall_run(n,mir); rows.append((img,at,flip_z(vec(0,64)),11,9,(20,30)))
     store('wallrun',rows)
+    store('wallclimb',[(*wall_climb(n,mir),flip_z(vec(0,70)),11,9,(20,30)) for n in range(8)])
+    store('ledge',[(*ledge(n,mir),flip_z(vec(0,[80,70,30,8,14][n])),11,9,(20,30)) for n in range(5)])
+    store('droproll',[(*figure(mir,hip,lean,4,10,hd,dict(w=lw,o=lo),(vec(*ra),.92),(vec(*la),.9),curve=curve),flip_z(vec(*st_)),11,9,(24,30)) for hip,lean,curve,hd,lw,lo,ra,la,st_ in DROP])
     rows=[]
     for x,y,lean,yaw,back_leg,front_leg,arm_,other_,stickd in KICK_OFF:
         img,at=figure(mir,(x,y),lean,yaw,yaw,0,dict(w=back_leg,o=front_leg),(vec(*arm_),.95),(vec(*other_),.9)); rows.append((img,at,flip_z(vec(*stickd)),11,9,(x,30)))
@@ -500,7 +556,7 @@ def stick3(layers,hand,d,front,back,fist,floor):
     stick(layers[0 if near else 1],hand[:2],math.degrees(math.atan2(-sy,sx)),front*l,back*l,False)
     if near and fist: x,y=shift(hand[:2]); solid(layers[0],lambda q:q.ellipse([(x-1.7)*S,(y-1.7)*S,(x+1.7)*S,(y+1.7)*S],fill=255),(fist,)*3+(255,))
 MOUT={k:os.path.join(OUT,k) for k in ("melee","wall")}; [os.makedirs(d,exist_ok=True) for d in MOUT.values()]
-REACH=dict(jab3=30,side=31,up=30,air_ub=22,air_db=22,low=28)
+REACH=dict(jab3=30,side=31,lunge=30,up=30,air_ub=22,air_db=22,low=28)
 for (name,side),frames in MELEE.items():
     strip=Image.new("RGBA",(W*len(frames),H))
     for n,f in enumerate(frames): strip.paste(f,(W*n,0))

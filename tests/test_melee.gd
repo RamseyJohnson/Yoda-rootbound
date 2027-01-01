@@ -41,6 +41,7 @@ func place(x: float, facing := 1) -> void:
 	release_all()
 	player.position = Vector2(x, 0)
 	player.velocity = Vector2.ZERO
+	player.wall.let_go()
 	melee.cancel()
 	await steps(40)
 	player.facing = facing
@@ -158,9 +159,52 @@ func _run() -> void:
 	stick(Vector2.RIGHT)
 	await steps(25)
 	await tap()
-	check("running with the stick held gives a normal hit", melee.attack == &"jab1", str(melee.attack))
+	check("holding forward gives the light dash slash", melee.attack == &"lunge", str(melee.attack))
+	await steps(18)
+	release_all()
+	await tap()
+	await steps(14)
+	check("  and the next tap starts the combo", melee.attack == &"jab1", str(melee.attack))
+	await finish()
+	await place(1400)
+	stick(Vector2.UP)
+	await steps(25)
+	await tap()
+	check("holding up gives the light upward swing", melee.attack == &"up_light", str(melee.attack))
 	release_all()
 	await finish()
+
+	# How far he dashes: held forward from a standstill, flicked, and flicked with a full charge.
+	var went: Array[float] = []
+	for how in ["held", "flicked", "charged"]:
+		await place(1400)
+		stick(Vector2.RIGHT)
+		if how == "held":
+			await steps(1)
+			melee._flick_timer = 0.0
+		var start := player.position.x
+		await tap("attack", 70 if how == "charged" else 2)
+		release_all()
+		await finish()
+		went.append(player.position.x - start)
+	check("dash slashes cover ground, further when stronger", went[0] > 30.0 and went[1] > went[0] and went[2] > went[1] and went[2] < 140.0, "%.0f, %.0f and %.0f px" % went)
+	await place(100)
+	stick(Vector2.RIGHT)
+	hits = post.hits
+	await tap()
+	release_all()
+	await finish()
+	check("he stops short to slash what is in the way", post.hits == hits + 1 and player.position.x < 160.0, "%.0f" % player.position.x)
+	await place(408)
+	stick(Vector2.RIGHT)
+	await tap()
+	release_all()
+	var quickest := 0.0
+	for i in 40:
+		await physics_frame
+		if not player.is_on_floor():
+			quickest = maxf(quickest, player.velocity.x)
+	check("dashing off an edge does not throw him", quickest <= player.run_speed + 1.0, "%.0f" % quickest)
 
 	# Crouch.
 	await place(122)

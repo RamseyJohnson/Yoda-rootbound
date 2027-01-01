@@ -54,6 +54,7 @@ func place(x: float, y := 0.0) -> void:
 	player.melee.cancel()
 	player.position = Vector2(x, 0)
 	player.velocity = Vector2.ZERO
+	player.wall.let_go()
 	await steps(45)
 	player.position = Vector2(x, 0)
 	player.velocity = Vector2.ZERO
@@ -120,6 +121,37 @@ func _run() -> void:
 	stick(Vector2.ZERO)
 	await steps(20)
 	check("he runs up and over a 130 wall", player.position.y == -130.0 or absf(player.position.y + 130.0) < 1.0, str(player.position))
+
+	# He needs to be going up, or nearly level, to start a wall run.
+	for case in [[-100.0, true], [0.0, true], [120.0, false], [300.0, false]]:
+		await place(LONE, -300)
+		player.velocity.y = case[0]
+		stick(Vector2(1, -1).normalized())
+		await steps(4)
+		check("moving %.0f: %s" % [case[0], "runs up" if case[1] else "clings instead"], wall.mode == (wall.Mode.RUN if case[1] else wall.Mode.CLING))
+	await steps(60)
+	check("  and a cling never turns into a run", wall.mode == wall.Mode.CLING and player.velocity.y > 0.0)
+
+	# Ledges.
+	for reach in [["jumping at a 48 step", 0.0], ["falling past it", -46.0]]:
+		await place(2702, reach[1])
+		stick(Vector2.LEFT)
+		if reach[1] == 0.0:
+			await tap("jump", 12)
+		var grabbed := false
+		for i in 60:
+			await physics_frame
+			grabbed = grabbed or wall.mode == wall.Mode.LEDGE
+			if grabbed and wall.mode == wall.Mode.NONE and player.is_on_floor():
+				break
+		check("%s, he pulls himself up" % reach[0], grabbed and absf(player.position.y + 48.0) < 1.0, str(player.position))
+	await place(2702, -60)
+	stick(Vector2(-1, 1).normalized())
+	var took := false
+	for i in 40:
+		await physics_frame
+		took = took or wall.mode == wall.Mode.LEDGE
+	check("holding down, he lets the ledge go by", not took)
 
 	# Wall jump.
 	await place(LONE, -300)
@@ -227,6 +259,31 @@ func _mash() -> void:
 			if player.position.x < 5600.0 or player.position.y > 2500.0:
 				break
 		worst = maxf(worst, -top)
+	# One trick at a time, kicking off the same wall again and again for 15 seconds.
+	var climber: GDScript = load("res://tests/same_wall_player.gd")
+	for way: String in climber.WAYS:
+		for action in ACTIONS:
+			Input.action_release(action)
+		# Let any press from before run out.
+		await steps(12)
+		player.melee.cancel()
+		player.core = player.Core.READY
+		player.core_speed.refill()
+		wall.let_go()
+		wall.tick(true, false, 0.0)
+		player.position = Vector2(5994, 0)
+		player.velocity = Vector2.ZERO
+		var tries: RefCounted = climber.new(player, way)
+		var peak := 0.0
+		var late_peak := 0.0
+		for i in 900:
+			tries.step(1.0 / 60.0)
+			await physics_frame
+			peak = minf(peak, player.position.y)
+			# By the fifth kick every move has been used up, so he should be sinking for good.
+			if tries.kicks.size() > 4:
+				late_peak = minf(late_peak, player.position.y) if late_peak != 0.0 else player.position.y
+		check("same wall, %s" % climber.WAYS[way].to_lower(), tries.kicks.size() > 4 and late_peak > 0.0, "%d kicks, best %.0f px up, from the fifth kick at least %.0f px below the start" % [tries.kicks.size(), -peak, late_peak])
 	# The cleverest climb there is: run up, kick off, push upwards, come back, and try it all again.
 	for action in ACTIONS:
 		Input.action_release(action)

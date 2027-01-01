@@ -29,7 +29,11 @@ Private fan project for friends and family. Not for publication.
 - Walls:
   - On the ground, holding towards a wall makes him push it, straining slowly.
   - In the air, holding straight at a wall makes him cling and slide down slowly. Down and towards it slides faster.
-  - Up and towards it runs up the wall for about a second, then he clings. It is timed, so core speed takes him further. There is no bar for it. If he reaches the top he hops over.
+  - Up and towards it runs up the wall for about a second, then he clings. It is timed, so core speed takes him further. There is no bar for it.
+  - He can only start a wall run while rising or nearly level. Falling any faster, he clings instead, and a cling never turns into a run.
+  - Two wall runs are on trial: scrambling up with his hands on the wall, or running up it closer in. He looks up in both. `hands_on_wall` on the WallMoves node chooses. In the test room, Y or T swaps them.
+- Ledges: reaching the top of a wall, from a jump, a fall or a wall run, makes him pull himself up onto it automatically while he holds towards it. Holding down lets it go by.
+- Thin floors: he can jump up through them. Down and jump slips him down through one with a body roll: a wave that passes up from his hips to his head.
   - Jumping from a wall throws him away from it. He can't steer for a moment, then he has full control. It gives back his air attack, air dodge and core push.
   - He can't climb one wall by jumping off it repeatedly. Each wall gives one real jump until he lands or jumps off a different wall. A second jump only drops him, and gives nothing back.
   - He can climb between two facing walls for as long as he likes.
@@ -43,13 +47,14 @@ Private fan project for friends and family. Not for publication.
 - Melee (X) mixes Hollow Knight's feel with Super Smash Bros' inputs. Each swing has one smear line.
   - Ground: tapping loops a three-hit combo, and the third hit is slower and stronger. Holding X charges any of them.
   - Flicking a direction together with X gives a strong side, up or down attack. These hit harder, can be charged, and leave him open for longer before and after.
+  - The sideways one is a dash slash: he darts forward low and fast, then slashes. He stops short if something is in the way. Charging it takes him further.
+  - Holding forward with X is a quicker, weaker dash slash, and the next taps carry on into the combo. Holding up with X is a quicker, weaker upward swing. Neither can be charged.
   - Crouch: hold down while standing still. X then does a single fast, weak, low attack.
   - Air: eight directions. Ahead, above and below use the stick. Straight back is a karate side kick with no smear. Up-back and down-back are roundhouse kicks where he spins right round.
   - Swings start and end with the stick behind him, like a golf swing. His hips and shoulders wind up, unwind and carry on through.
   - He keeps his facing in the air, so "behind" always means something.
   - One air attack per airtime, given back when it hits something. Each one makes him float briefly.
   - Pogo: a downward air attack that connects bounces him up and gives back his air dodge and core push too.
-  - X while running slides into the combo.
 - The weapon appears when he attacks and stays in his hand until he uses the core or talks to someone. He holds it halfway along in one hand, always his right, so left-facing and right-facing sprites differ.
 - Controls: X attacks. A jumps, and dodges in the air. B core pushes in the air. Right trigger is core speed. Keyboard: Space, C and Shift.
 - The hero is a grey placeholder called Shades for now. His final name and look are undecided.
