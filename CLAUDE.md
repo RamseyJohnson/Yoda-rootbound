@@ -17,3 +17,4 @@
 - `scenes/hud.tscn` is the game's HUD. The help text in the test room is separate and only for testing. Core speed's numbers are on the `CoreSpeed` node in `scenes/player.tscn`.
 - Attacks made on the move are drawn as an upper body only. His legs are a separate layer (`assets/hero/run_legs.png`, the `Legs` node), so any running attack needs just its own upper-body frames.
 - `skidding` on the player is true during a skid, for moves that start from one. Trails and dust go through the `Specks` node.
+- He is 26 tall standing and 17 tall crouched or skidding, and about 22 as drawn. Make skid-through gaps 22 high. `cramped` on the player is true while something low is overhead.

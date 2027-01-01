@@ -131,7 +131,9 @@ func _start_for_input(on_floor: bool) -> void:
 			air_ready = false
 			_start(AIR[_air_direction()])
 		return
-	if player.core_speed.active and absf(player.velocity.x) > player.run_speed * 0.8:
+	if player.cramped:
+		_start(&"low")
+	elif player.core_speed.active and absf(player.velocity.x) > player.run_speed * 0.8:
 		_start(&"run_back" if _backhand else &"run_fore")
 		_backhand = not _backhand
 	elif _flick_timer > 0.0:
@@ -198,7 +200,7 @@ func _read_flick(delta: float) -> void:
 func _step(direction: float, delta: float) -> void:
 	var data: Dictionary = ATTACKS[attack]
 	_age += delta
-	if _age <= LATE_FLICK and _flick_timer > 0.0 and attack in COMBO:
+	if _age <= LATE_FLICK and _flick_timer > 0.0 and attack in COMBO and not player.cramped:
 		# The flick came just after X.
 		_start_strong()
 		return

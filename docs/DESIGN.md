@@ -23,7 +23,8 @@ Private fan project for friends and family. Not for publication.
 - Core speed (hold right trigger): he runs faster, on the ground and in the air, while a small stamina bar lasts. It refills slowly. The bar is in the HUD, never over his head. Upgrades will raise the stamina and the recharge speed. It does not put his weapon away.
   - He leans much further forward than in a normal run. His air poses stay the same.
   - X makes quick swipes without slowing him. They alternate forehand and backhand, even after a break.
-  - Pressing down makes him skid to a halt and then crouch. Later, some moves will only work from a skid, like Mario's long jump.
+  - Pressing down makes him skid to a halt and then crouch. He skids as low as he crouches: one knee folded under, front leg stretched ahead, one hand on the floor and the weapon arm trailing. Later, some moves will only work from a skid, like Mario's long jump.
+  - He cannot crawl, so a skid is how he gets through low gaps. Under a low ceiling he keeps sliding until he can stand, and if he ends up stopped there, pressing a direction slides him out.
 - Aiming where he pushes is on trial. `aim_where_he_pushes` on the player switches it back to aiming where he wants to go.
 - B will do something different on the ground. Not decided yet.
 - The launch angles off surfaces may need more work.

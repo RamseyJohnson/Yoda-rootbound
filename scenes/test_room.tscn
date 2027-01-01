@@ -94,7 +94,7 @@ one_way = true
 [node name="Runway" type="StaticBody2D" parent="Blocks"]
 position = Vector2(1290, 0)
 script = ExtResource("b")
-size = Vector2(700, 120)
+size = Vector2(1310, 120)
 
 [node name="PushLedge" type="StaticBody2D" parent="Blocks"]
 position = Vector2(1310, -160)
@@ -102,8 +102,18 @@ script = ExtResource("b")
 size = Vector2(80, 8)
 one_way = true
 
+[node name="LowWall" type="StaticBody2D" parent="Blocks"]
+position = Vector2(2230, -340)
+script = ExtResource("b")
+size = Vector2(24, 318)
+
+[node name="LowTunnel" type="StaticBody2D" parent="Blocks"]
+position = Vector2(2400, -340)
+script = ExtResource("b")
+size = Vector2(110, 318)
+
 [node name="WallRight" type="StaticBody2D" parent="Blocks"]
-position = Vector2(1990, -500)
+position = Vector2(2600, -500)
 script = ExtResource("b")
 size = Vector2(40, 620)
 
@@ -179,6 +189,20 @@ theme_override_font_sizes/font_size = 8
 theme_override_colors/font_color = Color(0.62, 0.74, 0.72, 1)
 text = "160 high: push down
 just above the floor"
+
+[node name="Label11" type="Label" parent="Labels"]
+offset_left = 2090.0
+offset_top = -50.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.62, 0.74, 0.72, 1)
+text = "22 high: skid through"
+
+[node name="Label12" type="Label" parent="Labels"]
+offset_left = 2290.0
+offset_top = -50.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.62, 0.74, 0.72, 1)
+text = "Long low gap"
 
 [node name="Player" parent="." instance=ExtResource("p")]
 position = Vector2(80, 0)
