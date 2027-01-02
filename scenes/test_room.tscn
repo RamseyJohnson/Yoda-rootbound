@@ -104,7 +104,7 @@ size = Vector2(80, 8)
 one_way = true
 
 [node name="SecondJumpLedge" type="StaticBody2D" parent="Blocks"]
-position = Vector2(2040, -35)
+position = Vector2(2040, -48)
 script = ExtResource("b")
 size = Vector2(60, 8)
 one_way = true
@@ -206,10 +206,10 @@ text = "Runway: jump and dodge the shots"
 
 [node name="Label16" type="Label" parent="Labels"]
 offset_left = 2012.0
-offset_top = -62.0
+offset_top = -75.0
 theme_override_font_sizes/font_size = 8
 theme_override_colors/font_color = Color(0.62, 0.74, 0.72, 1)
-text = "35 high: jump, land, jump again"
+text = "48 high: jump, land, jump again"
 
 [node name="Label10" type="Label" parent="Labels"]
 offset_left = 1300.0

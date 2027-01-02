@@ -31,11 +31,11 @@ extends CharacterBody2D
 
 @export_group("Second jump")
 ## Jumping again straight after landing from a jump goes this much higher, in pixels.
-@export var second_jump_extra := 11.0
+@export var second_jump_extra := 25.0
 ## How long after landing he can still do it.
 @export var second_jump_window := 0.13
 ## Length of the somersault. It is only visual, and speeds up if he lets go of jump early.
-@export var second_flip_time := 0.3
+@export var second_flip_time := 0.34
 
 @export_group("Core push")
 ## On: the stick points where his hands push, and he is thrown the other way.
