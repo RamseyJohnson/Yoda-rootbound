@@ -573,9 +573,15 @@ func _run() -> void:
 	var first := await jump(60)
 	var second := await jump(60)
 	check("a second jump goes a little higher", second.height - first.height > 8.0 and second.height - first.height < 14.0, "%.1f then %.1f" % [first.height, second.height])
-	check("  with a pike flip", &"pike" in second.seen and not &"pike" in first.seen)
+	check("  with a quick somersault", &"somersault" in second.seen and not &"somersault" in first.seen)
 	var third := await jump(60)
-	check("  and the third is ordinary again", absf(third.height - first.height) < 1.0 and not &"pike" in third.seen, "%.1f" % third.height)
+	check("  and the third is ordinary again", absf(third.height - first.height) < 1.0 and not &"somersault" in third.seen, "%.1f" % third.height)
+	await steps(20)
+	player.second_jump_look = 0
+	await jump(60)
+	var plain := await jump(60)
+	player.second_jump_look = 1
+	check("  the regular look is just as high, with no flip", absf(plain.height - second.height) < 1.0 and not &"somersault" in plain.seen)
 	await steps(20)
 	await jump(60)
 	await steps(12)
@@ -589,11 +595,11 @@ func _run() -> void:
 		await physics_frame
 		if i == 1:
 			Input.action_release("jump")
-		if player.sprite.animation == &"pike":
+		if player.sprite.animation == &"somersault":
 			frames.append(player.sprite.frame)
 		elif i > 5:
 			break
-	check("a tapped second jump still finishes its flip", not frames.is_empty() and frames[-1] >= 6, "%d frames, ended on %s" % [frames.size(), frames[-1] if frames else "none"])
+	check("a tapped second jump still finishes its flip", not frames.is_empty() and frames[-1] >= 4, "%d frames, ended on %s" % [frames.size(), frames[-1] if frames else "none"])
 	await place(2070)
 	await steps(20)
 	await jump(60)

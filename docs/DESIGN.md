@@ -15,7 +15,7 @@ Private fan project for friends and family. Not for publication.
 - The run is a high-knee sprint with a forward lean, in the spirit of Dead Cells.
 - His power is called "core", not "the Force". It comes from the core of the planet.
 - The first jump is low, quick and heavy, a little like Madeline's in Celeste.
-- Second jump: jumping again straight after landing from a jump goes a little higher, as in most Mario games. He does a pike, a flip with his legs straight and his body folded. About 42 pixels against 31, and he has 0.13 s after landing. It matters most early on, before he has the core. There is no third jump: the next one is a first jump again. Wall jumps, core pushes and bouncing off things don't lead to one. Still to judge: whether the flip is too much.
+- Second jump: jumping again straight after landing from a jump goes a little higher, as in most Mario games. Two looks are being compared: a regular jump, and a quick tucked somersault. A pike was tried and dropped. About 42 pixels against 31, and he has 0.13 s after landing. It matters most early on, before he has the core. There is no third jump: the next one is a first jump again. Wall jumps, core pushes and bouncing off things don't lead to one.
 - Core push (B, airborne only for now): he shoves hard with both hands and is thrown the opposite way. The stick points where his hands push, in 16 directions. With no direction he pushes down and goes up. The direction is locked during the launch, then control returns in freefall as he somersaults. One per airtime.
 - Push-off: with a surface in front of his hands he shoves off it and goes much further. Jumping, dropping near the floor and then pushing down beats a push in mid-air.
 - Open air: with nothing to push off, he only gets a small kick back. Real height and distance come from surfaces.
@@ -42,7 +42,7 @@ Private fan project for friends and family. Not for publication.
 - Core on the ground (B). He puts his weapon away for all of these, and every one uses core energy, which has its own bar. Costs and recharge speed are first guesses.
   - Tap: a quick one-handed push the way he faces, or up or diagonally up if the stick is held that way.
   - Crouch, then hold: the core absorb. He stands braced with one hand out and can't move. Shots and electricity from in front bend in to his hand and shrink as they come. Each costs core energy and feeds his gimer. It does nothing against teeth, claws or other close attacks, and doesn't cover his back.
-  - Hold: he charges in a wide stance with his arms low and palms up. It goes off when B is released, or after 2 seconds. Less charge means less power. Jumping or being hurt cancels it.
+  - Hold: he charges in a wide, low lunge: front knee over a flat foot, back leg planted well behind him, left hand open and reaching out, and his weapon arm raised behind him. Lifting and absorbing use the same stance. It goes off when B is released, or after 2 seconds. Less charge means less power. Jumping or being hurt cancels it.
   - Everything he can reach ahead of him gets a white outline. Upgrades will extend his reach. The core works through thin walls and floors.
   - The first tilt being up lifts everything in range and holds it there, with one hand raised. The tilt is what takes hold, not the press, so he can catch things in mid-air. If he misses, he can centre the stick and try again.
   - The stick then launches what he lifted in any of 16 directions: a two-handed throw ahead, up or down, or a two-handed pull if it points behind him. Pulled things pass through him.
