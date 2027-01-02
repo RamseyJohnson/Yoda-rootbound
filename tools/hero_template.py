@@ -6,6 +6,7 @@ W=H=48; S=8; G=47.0            # canvas, supersample, ground line
 K=.78
 UL,LL,UA,FA,TO=6.9*K,6.9*K,4.6,4.5,9.6
 C=dict(chest=146,head=236,face=178,torso=126,pelvis=112,nua=182,nfa=207,nul=158,nll=182,nft=206,fua=84,ffa=100,ful=64,fll=80,fft=96)
+RIGHT={}   # where his right hand is in each posed drawing: {image id: point}
 HANDS={}   # where each frame's hands are: {image id: {'near': (elbow, hand), 'far': (elbow, hand)}}
 def cap(img,a,b,r0,r1,g):
     if g==C['nfa']: HANDS.setdefault(id(img),{})['near']=(a,b)
@@ -318,7 +319,7 @@ def figure(mirror,hip,lean,hy,sy,hd,legs,hand=None,other=None,arms=1,curve=0,pal
         if palms and palms[0 if k=='w' else 1]: f.limb(w,add(w,palms[0 if k=='w' else 1],2.3),1.45,1.0,n+'fa',.5 if w[2]*f.m>0 else -.3)
         if k=='w': at=f.flat(w)
     hp=add(top,(math.sin(l*.45)*1.0+.9,-math.cos(l*.45),0),4.9); f.parts.append((.1,'head',f.flat(hp),hd*f.m))
-    return f.draw(),at
+    drawn=f.draw(); RIGHT[id(drawn)]=at; return drawn,at
 def counter(d): return (unit((-d[0]*.8,.55,-d[2]*.8)),.72)   # his free arm balances the swing
 FRONT_REST=(unit((.62,.78,.1)),.86)
 # Ground frames: hip x, hip height, lean, hip yaw, shoulder yaw, head yaw, right foot, left foot, swing angle, how far the
@@ -457,12 +458,24 @@ def core_moves(m):
     # A quick one-handed push: straight up to straight ahead, then a small windup.
     rows=[]
     for n in range(5):
-        a=90-22.5*n; rows.append(planted(m,.4+n*.5,12.6-n*.25,-4+5*n,-10,-34,0,(-7.5,0,n*4),(6.5+n*.4,0,0),(vec(0,a),1),(vec(190,-44),.6),(vec(0,min(a+50,110)),vec(180,-40)),1.6))
-    rows.append(planted(m,-1,11.6,6,20,40,6,(-7,0,0),(6.5,0,0),(vec(120,-20),.5),(vec(20,-50),.7)))
+        a=90-22.5*n; rows.append(planted(m,.4+n*.5,12.6-n*.25,-4+5*n,10,34,0,(-7.5,0,n*4),(6.5+n*.4,0,0),(vec(170,-44),.6),(vec(0,a),1),(None,vec(0,min(a+50,110))),(1.15,1.6)))
+    rows.append(planted(m,-1,11.6,6,10,20,6,(-7,0,0),(6.5,0,0),(vec(160,-50),.7),(vec(-20,-20),.5)))
     moves['coretap']=rows
     # Braced, drawing things in to one open hand. The last frame is taking one in.
     moves['coreabsorb']=[lunge(sink,lean,84,0,high,x,r) for sink,lean,x,r in ((1.6,13,-.4,.98),(1.9,12,-.7,.95),(2.2,0,-2.4,.84))]
+    # Putting his weapon away: up in front of him, over his right shoulder, down behind his back, and his hand comes back empty.
+    t=-1 if m else 1
+    moves['stow']=[planted(m,x,y,lean,16*t,30*t,36*t,(-4.6,0,0),(5,-.4 if m else 0,0),hand_,(vec(-10 if m else 30,-44+o),.72),None,1.1) for x,y,lean,hand_,o in (
+        (-.2,12,8,(vec(30,-8),.72),0),(-.5,12.4,2,(vec(40,44),.84),-4),(-.7,12.7,-2,(vec(140,66),.72),-8),(-.5,12.5,1,(vec(165,34),.5),-6),(-.2,12.1,6,(vec(150,-38),.66),-2),(0,11.8,9,(vec(60,-44),.66),0))]
     return moves
+# His weapon in each of those frames: direction, and how far it reaches either side of his hand. None once it is put away.
+def core_sticks():
+    over=[(vec(14,36),15,6)]*3; flat=(vec(4,4),10.5,10.5); rest=(vec(200,38),10.5,10.5)
+    return dict(corecharge=over,corelift=over[:2],coreabsorb=over,coretap=[rest]*6,
+        corethrow=[(vec(0,a+78),10.5,10.5) for a in (90-22.5*n for n in range(9))]+[(vec(170,52),10.5,10.5)],
+        corepull=[(vec(0,78),10.5,10.5),(vec(160,30),10.5,10.5),(vec(170,70),10.5,10.5),(vec(180,20),10.5,10.5)],
+        coreslam=[(vec(0,172),10.5,10.5),flat,flat],
+        stow=[(vec(10,58),11,9),(vec(20,96),11,9),(vec(180,-28),11,8),(vec(170,-72),9,4),None,None])
 # name, hip, lean, shoulder yaw, head yaw, curve of his back, right leg, left leg, right arm, left arm, stick.
 HURT=[('hurt',(21.6,36),-24,12,0,1.6,('foot',-8,0,0),('bend',58,40),(24,34),(-12,20),(40,60)),('hurt',(21.4,36.8),-16,8,0,1,('foot',-8,0,0),('bend',44,46),(20,4),(-10,-8),(30,40)),
  ('death',(21.6,36),-26,12,0,1.8,('foot',-7,0,0),('bend',52,36),(24,40),(-12,26),(40,60)),('death',(21.5,39.6),-10,10,0,-.6,('foot',-5,0,0),('foot',4,0,0),(30,-40),(0,-50),(20,-10)),
@@ -535,8 +548,9 @@ for name,frames in dict(idle=idle,run=run,jump=jump,runjump=runjump,corejump=cor
     strip.save(os.path.join(OUT,name+".png"))
 
 os.makedirs(os.path.join(OUT,"core"),exist_ok=True)
+CORE={side:core_moves(side=="far") for side in ("near","far")}
 for side in ("near","far"):
-    for name,frames in core_moves(side=="far").items():
+    for name,frames in CORE[side].items():
         strip=Image.new("RGBA",(W*len(frames),H))
         for n,f in enumerate(frames): strip.paste(f,(W*n,0))
         strip.save(os.path.join(OUT,"core",f"{name}_{side}.png"))
@@ -605,8 +619,8 @@ def swoosh(layers,path,centre,radius,a0,a1,thick,mirror,floor=None):
             last=now
         for k in (0,1):
             if quads[k]: solid_quads(layers[k],quads[k],colour)
-HOLD=dict(idle=(24,0),run=(12,.3),dash=(16,.15),jump=(42,.22),runjump=(18,.22),fall=(38,0),airtwist=(74,0),droproll=(8,0),somersault=(62,1))   # stick angle, and how much it follows his forearm
-SETS=dict(idle=idle,run=run,dash=dash,jump=jump,runjump=runjump,fall=fall,airtwist=airtwist,droproll=droproll,somersault=somersault)
+HOLD=dict(idle=(24,0),run=(12,.3),dash=(16,.15),jump=(42,.22),runjump=(18,.22),fall=(38,0),airtwist=(74,0),droproll=(8,0),somersault=(62,1),corejump=(62,1),corepush=(62,1),corefly=(146,1))   # stick angle, and how much it follows his forearm
+SETS=dict(idle=idle,run=run,dash=dash,jump=jump,runjump=runjump,fall=fall,airtwist=airtwist,droproll=droproll,somersault=somersault,corejump=corejump,corepush=corepush,corefly=corefly)
 WOUT=os.path.join(OUT,"..","weapons","stick"); os.makedirs(WOUT,exist_ok=True)
 def weapon_sheet(name,side,count,draw):
     """draw(layers, n) paints frame n, where layers[0] is in front of his body and layers[1] behind it."""
@@ -641,6 +655,12 @@ for (name,side),frames in MELEE.items():
         if sm: swoosh(layers,(GROUND.get(name) or AIR.get(name) or KICKS.get(name) or RUNNING.get(name))[0],centre,REACH.get(name,28),*sm,side=="far",floor)
         stick3(layers,hand,d,front,back,C['nfa'] if side=="near" else C['ffa'],floor)
     weapon_sheet(name,side,len(frames),swung)
+for side in ("near","far"):
+    for name,sticks in core_sticks().items():
+        def gripped(layers,n):
+            if sticks[n]:
+                d,front,back=sticks[n]; x,y,z=RIGHT[id(CORE[side][name][n])]; stick3(layers,(x,min(y,45.4),z),(d[0],d[1],d[2]*(-1 if side=="far" else 1)),front,back,C['nfa'] if side=="near" else C['ffa'],AY-.6)
+        weapon_sheet(name,side,len(CORE[side][name]),gripped)
 def bitten(layers,n):
     """The stick lies level across his mouth, with his fists over it."""
     y=healing[n][1]; stick(layers[0],(24,y),0,11.5,11.5,False)

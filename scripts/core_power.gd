@@ -133,7 +133,6 @@ func strength_share() -> float:
 func start(crouching: bool) -> bool:
 	if not energy.spend(absorb_hold_cost if crouching else charge_cost * tap_time):
 		return false
-	player.put_weapon_away()
 	player.melee.cancel()
 	charge = 0.0
 	lifted.clear()

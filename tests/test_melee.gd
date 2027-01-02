@@ -372,11 +372,41 @@ func _run() -> void:
 	await place(1420)
 	await tap("jump", 8)
 	await tap("core", 3)
-	check("the core puts the stick away", not player.armed and not shown(player.weapon.in_front) and not shown(player.weapon.behind))
+	check("the stick stays in his hand through a core push", player.armed and player.core != player.Core.READY and (shown(player.weapon.in_front) or shown(player.weapon.behind)))
+	await steps(60)
+	var held_through := true
+	for move in [[], ["aim_up"], ["aim_down"]]:
+		player.peaceful = 0.0
+		player.energy.refill()
+		for action in move:
+			Input.action_press(action)
+		await steps(6)
+		Input.action_press("core")
+		for i in 40:
+			await physics_frame
+			held_through = held_through and player.armed and (shown(player.weapon.in_front) or shown(player.weapon.behind))
+		Input.action_release("core")
+		for action in move:
+			Input.action_release(action)
+		for i in 34:
+			await physics_frame
+			held_through = held_through and player.armed
+	check("  and through a charge, a lift and an absorb", held_through)
+	player.put_weapon_away()
+	await tap("core", 3)
+	await steps(6)
+	check("the core alone doesn't get it out", player.power.busy() and not player.armed)
+	await steps(40)
+	Input.action_press("attack")
+	await physics_frame
+	Input.action_release("attack")
+	await steps(30)
 	await steps(60)
 	check("taking a hit interrupts an attack", await _interrupts())
 
 	# Putting the weapon away by himself.
+	var told := []
+	player.weapon_going_away.connect(func(animated: bool) -> void: told.append(animated))
 	Input.action_press("attack")
 	await physics_frame
 	Input.action_release("attack")
@@ -386,6 +416,26 @@ func _run() -> void:
 	for i in 120:
 		await physics_frame
 	check("  then puts it away by himself", not player.armed and not shown(player.weapon.in_front))
+	check("  with an animation, as he is standing still", told == [true], str(told))
+	told.clear()
+	player.armed = true
+	player.peaceful = player.put_away_after - 0.05
+	Input.action_press("move_right")
+	var stowed := false
+	for i in 30:
+		await physics_frame
+		stowed = stowed or String(player.sprite.animation).begins_with("stow")
+	Input.action_release("move_right")
+	check("  on the move it just fades", not player.armed and not stowed and told == [false], str(told))
+	await steps(20)
+	told.clear()
+	player.armed = true
+	player.peaceful = player.put_away_after - 0.02
+	await steps(8)
+	check("  attacking while he puts it away keeps it out", String(player.sprite.animation).begins_with("stow"))
+	await tap("attack", 3)
+	await steps(30)
+	check("    for another 4 seconds", player.armed and player.peaceful < 1.0)
 	var foe := Burr.new()
 	foe.position = player.position + Vector2(60, 0)
 	player.add_sibling(foe)

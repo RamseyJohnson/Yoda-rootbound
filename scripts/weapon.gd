@@ -5,7 +5,7 @@ extends Node2D
 ## <pose>_<near or far>_<front or back>. near is for facing right, far for facing left.
 
 const FRAME_WIDTH := 96
-const SETS: Array[StringName] = [&"idle", &"run", &"dash", &"skid", &"wallpush", &"cling", &"wallclimb", &"walljump", &"ledge", &"droproll", &"jump", &"runjump", &"fall", &"airtwist", &"somersault", &"crouch", &"hurt", &"death", &"heal"]
+const SETS: Array[StringName] = [&"idle", &"run", &"dash", &"skid", &"wallpush", &"cling", &"wallclimb", &"walljump", &"ledge", &"droproll", &"jump", &"runjump", &"fall", &"airtwist", &"somersault", &"corejump", &"corepush", &"corefly", &"corecharge", &"corelift", &"corethrow", &"corepull", &"coreslam", &"coretap", &"coreabsorb", &"stow", &"crouch", &"hurt", &"death", &"heal"]
 
 @export var weapon := "stick":
 	set(value):
