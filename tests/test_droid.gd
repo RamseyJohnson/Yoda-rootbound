@@ -200,7 +200,7 @@ func _run() -> void:
 	Input.action_press("core")
 	await wait_for(Stoker.State.STEAM)
 	await steps(4)
-	check("  and its steam can't be absorbed", health.health == 4.0)
+	check("  and its steam can't be absorbed", health.health == 3.0)
 	let_go()
 
 	# Hitting it.

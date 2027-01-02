@@ -35,5 +35,6 @@
 - Enemies go on layer 2, call `add_collision_exception_with(player)`, and find him through the `player` group. When one dies it gives him gimer.
 - Every enemy extends `scripts/enemy.gd` (`Enemy`), which holds health, senses, stuns, being moved by the core, dying and drawing. A new kind fills in the functions under "For each kind to fill in". After changing it, run both the fight and droid tests.
 - The Stoker is `scripts/stoker.gd`, drawn by `tools/stoker.py` into `assets/monsters/stoker/` (48x40, wheel on row 39, one row per spout angle). Its shots are `scripts/coal.gd`. Try it in `scenes/droid_room.tscn`. After changing it or core levels, run `godot --headless --path . --fixed-fps 60 -s tests/test_droid.gd`.
+- Coloured attacks: start one with `_threaten(state, Danger.X)`, and move to its next part with `_carry_on(state)`. A plain `_go()` ends it. `Enemy` handles the outline, damage and what can stop it. `scripts/danger_zone.gd` draws how far a red one reaches. After changing any, run `godot --headless --path . --fixed-fps 60 -s tests/test_danger.gd`.
 - Core levels: `core_level` on `CorePower`, and `core_needs` on each enemy. L or the right stick changes the level in the test rooms.
 - T or Menu goes round the test rooms: movement, monster, droid, core.

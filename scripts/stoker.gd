@@ -4,6 +4,9 @@ extends Enemy
 ## It keeps its distance. Its furnace glows white as it takes aim, which is the warning, then it fires a burst.
 ## Then it has burnt itself out: it sags, goes dark and vents for a moment, which is the time to hit it.
 ## Get too close while it is hot and it swells up and blasts steam all round, which can't be absorbed.
+## Its attacks go round in turn: a burst, one big yellow coal, a burst, then a red overload. For that it rolls in close, and
+## its furnace bursts over a wide area. He can't dodge that, only get away.
+## The steam is an orange attack.
 ## It is too heavy for him to lift until his core is stronger.
 
 @export_group("Movement")
@@ -20,6 +23,12 @@ extends Enemy
 @export var coal_speed := 175.0
 @export var steam_range := 30.0
 @export var steam_windup := 0.45
+## The big coal.
+@export var heavy_aim := 1.0
+@export var heavy_speed := 190.0
+## The overload.
+@export var overload_time := 1.5
+@export var overload_range := 92.0
 ## Time between attacks.
 @export var reload_time := 0.9
 ## How long it is burnt out after a burst.
@@ -38,6 +47,10 @@ var _fired := 0
 ## Time left until its furnace is lit again.
 var _burnt := 0.0
 var _steam_timer := 0.0
+## Attacks made so far, which decides the next.
+var _turn := 0
+var _heavy := false
+var _zone: DangerZone
 
 
 func _init() -> void:
@@ -60,12 +73,14 @@ func _setup() -> void:
 
 ## Its own coal, knocked back, puts its furnace out.
 func choke() -> void:
-	if state != State.DEAD and not _steadfast():
+	if state != State.DEAD and not unstoppable():
 		_burnt = tired_time
 
 
-func _steadfast() -> bool:
-	return state == State.WINDUP or state == State.STEAM
+func reset() -> void:
+	super()
+	_turn = 0
+	_burnt = 0.0
 
 
 ## The angle of the spout that points at him, as if facing right. Up is negative.
@@ -83,6 +98,8 @@ func _muzzle() -> Vector2:
 func _physics_process(delta: float) -> void:
 	_burnt = maxf(_burnt - delta, 0.0)
 	super(delta)
+	if state != State.OVERLOAD and is_instance_valid(_zone) and _zone.blast <= 0.0:
+		_zone.queue_free()
 
 
 func _burn_out() -> void:
@@ -100,35 +117,52 @@ func _think(delta: float) -> void:
 			_keep_distance(delta)
 		State.AIM:
 			_slow(500.0, delta)
-			_face_him_if(_time < aim_time - lock_time)
-			if _time < aim_time - lock_time:
+			var aiming := heavy_aim if _heavy else aim_time
+			_face_him_if(_time < aiming - lock_time)
+			if _time < aiming - lock_time:
 				_angle = lerp_angle(_angle, _angle_to_him(), 1.0 - exp(-10.0 * delta))
 			elif fmod(_time, 0.05) < delta:
 				_specks.add(_muzzle(), Vector2.from_angle(randf() * TAU) * 30.0, spray_color, 0.25, 0.0, 1.0)
-			if _time >= aim_time:
+			if _time >= aiming:
 				_fired = 0
-				_go(State.FIRE)
+				_carry_on(State.FIRE)
 		State.FIRE:
 			_slow(300.0, delta)
-			if _fired < coals and _time >= _fired * coal_gap:
+			var shots := 1 if _heavy else coals
+			if _fired < shots and _time >= _fired * coal_gap:
 				_shoot()
-			elif _fired < coals:
+			elif _fired < shots:
 				# It follows him a little between shots.
 				_angle = move_toward(_angle, _angle_to_him(), 0.5 * delta)
-			elif _time > coals * coal_gap - 0.1:
+			elif _time > shots * coal_gap - 0.1:
 				_burn_out()
 		State.WINDUP:
 			_slow(700.0, delta)
 			if _time >= steam_windup:
 				_landed_blow = false
 				_puff()
-				_go(State.STEAM)
+				_carry_on(State.STEAM)
 		State.STEAM:
 			_slow(500.0, delta)
 			if _time < 0.2:
 				_strike(Rect2(-steam_range - 2.0, -30, (steam_range + 2.0) * 2.0, 32))
 			elif _time > 0.4:
 				_burn_out()
+		State.OVERLOAD:
+			_slow(500.0, delta)
+			if is_instance_valid(_zone):
+				_zone.built = _time / overload_time
+			if fmod(_time, 0.06) < delta:
+				# Embers are sucked in as it builds.
+				var way := Vector2.from_angle(randf() * TAU)
+				_specks.add(global_position + Vector2(0, -15) + way * 44.0, -way * 90.0, DANGER_COLOURS[Danger.RED], 0.45, 0.0, 2.0)
+			if _time >= overload_time:
+				_overload()
+		State.BLAST:
+			_slow(500.0, delta)
+			if _time > 0.4:
+				_burn_out()
+				_burnt = tired_time * 1.4
 		State.TIRED:
 			_slow(400.0, delta)
 			_angle = move_toward(_angle, 0.0, 2.0 * delta)
@@ -154,16 +188,20 @@ func _keep_distance(delta: float) -> void:
 	var away: Vector2 = _player.global_position - global_position
 	_angle = lerp_angle(_angle, _angle_to_him(), 1.0 - exp(-6.0 * delta))
 	if absf(away.x) < steam_range and absf(away.y) < 34.0 and _time > 0.2:
-		_go(State.WINDUP)
+		_threaten(State.WINDUP, Danger.ORANGE)
 		return
 	var sees := _sees_him()
-	if _time > reload_time and sees and is_on_floor():
-		_go(State.AIM)
+	# For an overload it rolls in close. If it can't get near him, it goes on to the next attack.
+	var closing := _turn % 4 == 3
+	if closing and _time > 4.0:
+		_turn += 1
+	if _time > reload_time and sees and is_on_floor() and (not closing or away.length() < overload_range * 0.75):
+		_attack()
 		return
 	var way := 0
-	if absf(away.x) < too_near:
+	if absf(away.x) < too_near and not closing:
 		way = -facing
-	elif absf(away.x) > too_far or not sees:
+	elif absf(away.x) > (overload_range * 0.6 if closing else too_far) or not sees:
 		way = facing
 	if way != 0 and _can_go(way, 30.0):
 		velocity.x = move_toward(velocity.x, way * roll_speed, 420.0 * delta)
@@ -171,11 +209,49 @@ func _keep_distance(delta: float) -> void:
 		_slow(400.0, delta)
 
 
+func _attack() -> void:
+	_turn += 1
+	_heavy = _turn % 4 == 2
+	if _turn % 4 == 0:
+		_threaten(State.OVERLOAD, Danger.RED)
+		_zone = DangerZone.new()
+		_zone.radius = overload_range
+		_zone.colour = DANGER_COLOURS[Danger.RED]
+		_zone.position = Vector2(0, -14)
+		_zone.z_index = -1
+		add_child(_zone)
+	elif _heavy:
+		_threaten(State.AIM, Danger.YELLOW)
+	else:
+		_go(State.AIM)
+
+
+func _overload() -> void:
+	var centre := global_position + Vector2(0, -14)
+	if is_instance_valid(_zone):
+		_zone.go_off()
+	for i in 60:
+		var way := Vector2.from_angle(randf() * TAU)
+		_specks.add(centre + way * 10.0, way * randf_range(80, 230), spray_color if i % 3 else STEAM, 0.55, 0.0, 3.0)
+	if is_instance_valid(_player):
+		_player.get_node("Camera").shake(5.0)
+		var body: Rect2 = _player.body_area()
+		var nearest := centre.clamp(body.position, body.end)
+		if nearest.distance_to(centre) < overload_range and not _player.power.walled_off(centre, body.get_center()):
+			_player.take_hit(global_position, _danger_damage(), true)
+	_carry_on(State.BLAST)
+
+
 func _shoot() -> void:
 	_fired += 1
 	var way := Vector2(cos(_angle) * facing, sin(_angle))
-	add_sibling(Coal.fire(_muzzle(), way * coal_speed, damage, self))
-	velocity.x = -facing * 45.0
+	var coal := Coal.fire(_muzzle(), way * (heavy_speed if _heavy else coal_speed), _danger_damage(), self)
+	if _heavy:
+		coal.radius = 6.5
+		# It has done its worst, so now a hit can stop it.
+		danger = Danger.NONE
+	add_sibling(coal)
+	velocity.x = -facing * (110.0 if _heavy else 45.0)
 	for i in 7:
 		_specks.add(_muzzle(), (way + Vector2.from_angle(randf() * TAU) * 0.6) * randf_range(30, 90), spray_color, 0.3, 0.0, 2.0)
 	for i in 3:
@@ -195,7 +271,7 @@ func _recover() -> void:
 	elif _hits >= patience:
 		# Hit too often, it lets off steam.
 		_hits = 0
-		_go(State.WINDUP)
+		_threaten(State.WINDUP, Danger.ORANGE)
 	else:
 		_go(State.CHASE)
 
@@ -230,13 +306,17 @@ func _pose(delta: float) -> Array:
 		State.ALERT:
 			return ["alert", 0 if _time < 0.14 else 1, row, 0.0, 0.0]
 		State.AIM:
-			var hot := _time > aim_time - lock_time - 0.14
+			var hot := _time > (heavy_aim if _heavy else aim_time) - lock_time - 0.14
 			return ["aim", int(hot), row, 0.0, float(int(_time * 40.0) % 2) if hot else 0.0]
 		State.FIRE:
 			return ["fire", 0 if _time - (_fired - 1) * coal_gap < 0.08 else 1, row, 0.0, 0.0]
 		State.WINDUP:
 			return ["swell", 0 if _time < steam_windup * 0.5 else 1, row, 0.0, float(int(_time * 40.0) % 2)]
-		State.STEAM:
+		State.OVERLOAD:
+			# It shakes harder and harder.
+			var built := _time / overload_time
+			return ["swell", 0 if built < 0.45 else 1, row, 0.0, (float(int(_time * 40.0) % 2) - 0.5) * lerpf(1.0, 4.0, built)]
+		State.STEAM, State.BLAST:
 			return ["steam", 0 if _time < 0.16 else 1, row, 0.0, 0.0]
 		State.TIRED:
 			return ["cool", int(_time * 5.0) % 2, row, 0.0, 0.0]

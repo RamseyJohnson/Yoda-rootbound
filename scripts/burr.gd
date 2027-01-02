@@ -2,6 +2,8 @@ class_name Burr
 extends Enemy
 ## A small, aggressive, thorn-backed pouncer.
 ## It prowls until it sees him, then runs him down. Close up it crouches, which is the warning, and pounces.
+## Every third pounce is a hard one: it glows yellow, crouches for longer, then leaps further and hits harder. His weapon
+## won't stop that one, but the core will.
 ## Right next to him it bites instead. Either way it is left panting for a moment, which is the time to hit it.
 ## After a few quick hits it springs away, so he can't pin it down.
 ## The core can push it, lift it and throw it, and hitting a wall hard hurts it.
@@ -14,6 +16,10 @@ extends Enemy
 ## The warning before each attack.
 @export var pounce_windup := 0.4
 @export var bite_windup := 0.24
+## Every so many pounces is a hard one, with a longer warning and a longer leap. 0 means never.
+@export var hard_every := 3
+@export var hard_windup := 0.65
+@export var hard_range := 125.0
 ## How long it pants afterwards.
 @export var tired_time := 0.6
 
@@ -21,6 +27,8 @@ const POUNCE_TIME := 0.45
 
 var _stride := 0.0
 var _biting := false
+var _hard := false
+var _pounces := 0
 
 
 func _setup() -> void:
@@ -42,10 +50,12 @@ func _think(delta: float) -> void:
 			_chase(delta)
 		State.WINDUP:
 			_slow(700.0, delta)
-			if _time >= (bite_windup if _biting else pounce_windup):
+			if _time >= (bite_windup if _biting else hard_windup if _hard else pounce_windup):
 				_attack()
 		State.POUNCE:
 			_strike(Rect2(-12, -17, 30, 17))
+			if _hard and fmod(_time, 0.04) < delta:
+				_specks.add(global_position + Vector2(randf_range(-10, 10), randf_range(-14, -3)), -velocity * 0.12, DANGER_COLOURS[Danger.YELLOW], 0.3, 0.0, 2.0)
 			if is_on_floor() and _time > 0.1:
 				_dust(6)
 				_go(State.TIRED)
@@ -57,7 +67,7 @@ func _think(delta: float) -> void:
 				_go(State.TIRED)
 		State.TIRED:
 			_slow(420.0, delta)
-			if _time > tired_time * (0.7 if _biting else 1.0):
+			if _time > tired_time * (0.7 if _biting else 1.8 if _hard else 1.0):
 				_go(State.CHASE)
 		State.SPRING:
 			if is_on_floor() and _time > 0.1:
@@ -77,11 +87,18 @@ func _chase(delta: float) -> void:
 	if is_on_floor() and _time > 0.12:
 		if absf(away.x) < bite_range and absf(away.y) < 20.0:
 			_biting = true
+			_hard = false
 			_go(State.WINDUP)
 			return
-		if absf(away.x) < pounce_range and away.y > -90.0 and away.y < 40.0:
+		var hard_next := hard_every > 0 and _pounces % hard_every == hard_every - 1
+		if absf(away.x) < (hard_range if hard_next else pounce_range) and away.y > -90.0 and away.y < 40.0:
 			_biting = false
-			_go(State.WINDUP)
+			_hard = hard_next
+			_pounces += 1
+			if _hard:
+				_threaten(State.WINDUP, Danger.YELLOW)
+			else:
+				_go(State.WINDUP)
 			return
 		if is_on_wall() and absf(away.x) > 20.0:
 			# It jumps up things in its way.
@@ -101,10 +118,15 @@ func _attack() -> void:
 	# It aims at where he is now, and can't turn in the air.
 	var away: Vector2 = _player.global_position - global_position if is_instance_valid(_player) else Vector2(60.0 * facing, 0)
 	facing = int(signf(away.x + 0.01 * facing))
-	velocity.x = facing * clampf(absf(away.x) / POUNCE_TIME * 1.25, 150.0, 290.0)
+	velocity.x = facing * clampf(absf(away.x) / POUNCE_TIME * (1.45 if _hard else 1.25), 150.0, 400.0 if _hard else 290.0)
 	velocity.y = clampf((minf(away.y, 0.0) - 0.5 * GRAVITY * POUNCE_TIME * POUNCE_TIME) / POUNCE_TIME, -400.0, -200.0)
-	_dust(5)
-	_go(State.POUNCE)
+	_dust(10 if _hard else 5)
+	_carry_on(State.POUNCE)
+
+
+func reset() -> void:
+	super()
+	_pounces = 0
 
 
 func _recover() -> void:

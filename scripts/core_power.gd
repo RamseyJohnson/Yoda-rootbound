@@ -246,7 +246,7 @@ func _take_hold() -> void:
 			continue
 		if body is Enemy:
 			_held_for[body] = 0.0
-			if body.too_strong():
+			if body.too_strong() or body.unstoppable():
 				body.core_resist()
 				continue
 		body.core_hold(player)
@@ -406,6 +406,11 @@ func _in_front(distance: float) -> Array[Node2D]:
 	return _in_cone(Vector2(player.facing, 0), distance, reach_angle)
 
 
+## True when there is more wall between two points than the core, or a blast, gets through.
+func walled_off(from: Vector2, to: Vector2) -> bool:
+	return _wall_between(from, to) > thin_wall
+
+
 ## How much solid wall or floor lies between two points, in pixels.
 func _wall_between(from: Vector2, to: Vector2) -> float:
 	var space := player.get_world_2d().direct_space_state
@@ -446,7 +451,7 @@ func _outline(bright: Array[Node2D], faint: Array[Node2D]) -> void:
 			_outlined.append(body)
 	for body in bright:
 		# Things too strong for him to lift only get a faint one.
-		body.core_outline(0.35 if body is Enemy and body.too_strong() else 1.0)
+		body.core_outline(0.35 if body is Enemy and (body.too_strong() or body.unstoppable()) else 1.0)
 
 
 ## Grit lifts off the floor around him.

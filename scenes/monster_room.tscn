@@ -80,6 +80,27 @@ theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
 text = "It crouches before it pounces.
 Dodge, then hit it while it pants"
 
+[node name="Danger0" type="Label" parent="Labels"]
+offset_left = 300.0
+offset_top = -120.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
+text = "Yellow: the core stops it, his stick doesn't"
+
+[node name="Danger1" type="Label" parent="Labels"]
+offset_left = 300.0
+offset_top = -109.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(1, 0.58, 0.2, 1)
+text = "Orange: nothing stops it. Dodge"
+
+[node name="Danger2" type="Label" parent="Labels"]
+offset_left = 300.0
+offset_top = -98.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(1, 0.35, 0.36, 1)
+text = "Red: can't be dodged. Get away"
+
 [node name="Label2" type="Label" parent="Labels"]
 offset_left = 800.0
 offset_top = -62.0
