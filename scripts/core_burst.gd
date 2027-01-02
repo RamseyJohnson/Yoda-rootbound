@@ -7,6 +7,10 @@ const COLOR := Color(0.82, 0.85, 0.85)
 
 var direction := Vector2.UP
 var against_surface := false
+## Spreads out to both sides of him at once.
+var outward := false
+## How big it is, compared with usual.
+var share := 1.0
 var _age := 0.0
 
 
@@ -18,14 +22,24 @@ func _process(delta: float) -> void:
 
 
 func _lifetime() -> float:
-	return 0.38 if against_surface else 0.28
+	return 0.38 if against_surface or outward else 0.28
 
 
 func _draw() -> void:
 	var t := minf(_age / _lifetime(), 1.0)
 	var spread := 1.0 - (1.0 - t) * (1.0 - t)
 	var color := Color(COLOR, 1.0 - t)
-	draw_set_transform(Vector2.ZERO, Vector2.UP.angle_to(direction))
+	if outward:
+		for side: float in [0.0, PI]:
+			for i in 3:
+				var wave := spread - i * 0.17
+				if wave > 0.0:
+					draw_arc(Vector2.ZERO, lerpf(10.0, 84.0, wave) * share, side - 0.85, side + 0.85, 24, Color(color, color.a * (1.0 - i * 0.28)), 2.0 if i == 0 else 1.0)
+			for i in 5:
+				var way := Vector2.from_angle(side + (i - 2) * 0.3)
+				draw_line(way * (16.0 + 62.0 * spread) * share, way * (22.0 + 70.0 * spread) * share, color, 1.0)
+		return
+	draw_set_transform(Vector2.ZERO, Vector2.UP.angle_to(direction), Vector2(share, share))
 	if against_surface:
 		_ring(lerpf(6.0, 46.0, spread), lerpf(3.0, 7.0, spread), color, 3.0 if t < 0.3 else 2.0)
 		_ring(lerpf(3.0, 26.0, spread), lerpf(2.0, 5.0, spread), Color(0.96, 0.97, 0.97, 1.0 - t), 1.0)

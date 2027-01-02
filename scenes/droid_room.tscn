@@ -82,7 +82,7 @@ offset_left = 70.0
 offset_top = -76.0
 theme_override_font_sizes/font_size = 8
 theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
-text = "Crouch and hold B to absorb its coals,
+text = "Hold L or V to absorb its coals,
 or tap B as one reaches him to knock it back"
 
 [node name="Danger0" type="Label" parent="Labels"]
@@ -184,7 +184,7 @@ offset_left = 8.0
 offset_top = 212.0
 theme_override_font_sizes/font_size = 8
 text = "Menu or T: next room    Restart: R or View    Right stick or L: core level 1, 2 or 3
-Absorb: crouch and hold B    Heal: hold Y or H when the green bar is full
+Absorb: hold L or V    Heal: hold Y or H when the green bar is full
 At core level 2 he can lift it and throw it"
 
 [node name="Readout" type="Label" parent="HUD"]

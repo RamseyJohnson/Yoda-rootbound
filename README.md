@@ -15,12 +15,14 @@
 | Air dodge | A in the air | Space in the air |
 | Core push (aim where he pushes) | B in the air | C or J in the air |
 | Quick core push | Tap B on the ground, with up to aim up | Tap C or J |
-| Core absorb (draws in shots) | Crouch, then hold B | Crouch, then hold C or J |
+| Core absorb (draws in shots, any direction, in the air too) | Hold left trigger and aim | Hold V and aim |
+| Shoot back what he absorbed | B while absorbing | C or J while absorbing |
 | Heal (needs a full green gauge) | Hold Y | Hold H |
 | Charge the core | Hold B on the ground | Hold C or J |
 | Lift or catch things | Flick up while charging | Same |
 | Throw or pull them | Aim, then let go of B | Aim, then let go of C or J |
-| Ground slam | Charge, and let go with nothing aimed | Same |
+| Outward burst | Charge, and let go with nothing aimed | Same |
+| Down smash (breaks cracked floors at full charge) | Down and hold B | Down and hold C or J |
 | Knock a shot back | Tap B as it reaches him | Tap C as it reaches him |
 | Next test room | Menu | T |
 | Core level 1, 2 or 3 (testing only) | Press the right stick | L |

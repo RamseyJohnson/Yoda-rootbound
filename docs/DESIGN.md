@@ -39,17 +39,29 @@ Private fan project for friends and family. Not for publication.
   - He can cling, slide and kick off the same wall as often as he likes, but never climb it that way. Until he lands or kicks off a different wall, later kicks can't carry him above the top of his first one, they don't give back his air moves, and he can't run up that wall again.
   - He can climb between two facing walls for as long as he likes.
 - Aiming where he pushes is on trial. `aim_where_he_pushes` on the player switches it back to aiming where he wants to go.
-- Knocking shots back: any core push, on the ground or in the air, sends back a shot that is close in front of him as it goes off. A slam does it all round him. A tap is the quick way. It bends towards whatever fired it, flies nearly twice as fast, does 3 damage, and choking on its own coal puts the Stoker's furnace out, which opens it up. Good timing gives back the energy a tap costs. Absorbing is the safe choice, and this is the bold one.
+- Knocking shots back: any core push, on the ground or in the air, sends back a shot that is close in front of him as it goes off. The outward burst does it all round him. A tap is the quick way. It bends towards whatever fired it, flies nearly twice as fast, does 3 damage, and choking on its own coal puts the Stoker's furnace out, which opens it up. Good timing gives back the energy a tap costs. Absorbing is the safe choice, and this is the bold one.
 - Core on the ground (B). If his weapon is out from a fight, it stays in his right hand through all of these, and the core alone never gets it out. Every one uses core energy, which has its own bar. Costs and recharge speed are first guesses.
   - Tap: a quick one-handed push the way he faces, or up or diagonally up if the stick is held that way.
-  - Crouch, then hold: the core absorb. He stands braced with one hand out and can't move. Shots and electricity from in front bend in to his hand and shrink as they come. Each costs core energy and feeds his gimer. It does nothing against teeth, claws or other close attacks, and doesn't cover his back.
-  - Hold: he charges in a wide, low lunge: front knee over a flat foot, back leg planted well behind him, left hand open and reaching out, and his weapon arm raised behind him. Lifting and absorbing use the same stance. It goes off when B is released, or after 2 seconds. Less charge means less power. Jumping or being hurt cancels it.
+  - Down and B: the down smash, on the ground only. In the air, down and B is still the core push. He winds up with both hands over his head, and flashes white when it is fully charged, after 1.1 s. It throws weak things near him out to both sides and slightly up, hurts them a little, and costs a lot of energy. Only a full charge breaks cracked floors. He will have to learn it.
+- Core absorb (left trigger). It reaches out in a cone about 75 degrees wide, in any of 16 directions, and his upper body matches. With the stick centred it points ahead. Shots and electricity in the cone bend in to his hand and shrink as they come, and feed his gimer. It does nothing against teeth, claws or other close attacks.
+  - Holding it drains core energy slowly. While he does he can't walk, steer or jump.
+  - He can start it in mid-air. It cuts a somersault short, he carries on the way he was going, and his legs look airborne.
+  - He can hold on to what he absorbs for a while, and B then shoots it back the way he aims. One coal is one shot, for 5 s. Each more adds 2 s. Shooting takes an equal share of the time left. The limit is 3, and a big coal counts as 2. His aim bends slightly towards an enemy close to it. Each shot does 2 damage.
+  - Reaching the limit flashes him and the icon white. After that nothing more is absorbed, and shots get through.
+  - An icon under the gauges shows the kind of energy, how many shots are left, and the time left round its edge.
+- Planned for the absorb, not built yet:
+  - Flames and electricity. A few seconds of flame can be held for longer and sprayed for longer, and spraying runs the time down faster.
+  - Left trigger and X puts the stored energy into his weapon.
+  - Enemies weak or strong against each kind. Electricity hurts droids more, fire hurts living things more and does nothing extra to droids. To be worked out as a whole.
+  - Perhaps absorbing two kinds and combining them into something new, for puzzles or certain enemies.
+- More of B on the ground:
+  - Hold: he charges in a wide, low lunge: front knee over a flat foot, back leg planted well behind him, left hand open and reaching out, and his weapon arm raised behind him. Lifting uses the same stance, and absorbing is based on it. It goes off when B is released, or after 2 seconds. Less charge means less power. Jumping or being hurt cancels it.
   - Everything he can reach ahead of him gets a white outline. Upgrades will extend his reach. The core works through thin walls and floors.
   - The first tilt being up lifts everything in range and holds it there, with one hand raised. The tilt is what takes hold, not the press, so he can catch things in mid-air. If he misses, he can centre the stick and try again.
   - The stick then launches what he lifted in any of 16 directions: a two-handed throw ahead, up or down, or a two-handed pull if it points behind him. Pulled things pass through him.
   - With the stick centred, lifted things drop.
   - Without lifting first, a direction still pushes, pulls or launches, but more weakly.
-  - With nothing lifted and the stick centred or down, he slams the ground and blasts everything around him, even through a thin floor. Things only the slam would reach get a fainter outline.
+  - With nothing lifted and the stick centred, he shoves outwards with both arms, and a burst blasts everything around him, even through a thin floor. Things only the burst would reach get a fainter outline.
   - If up was already held when B was pressed, that is a weak launch upwards and not a lift.
   - Core strength has levels, which power upgrades will raise. Stronger enemies need a higher level to be held and lifted, and a higher level holds them for longer. A little like Star Wars Jedi: Survivor. The Burr needs level 1, the Stoker level 2. Numbers for now: an enemy struggles free after 1.6 s, plus 0.8 s for each level above what it needs. Below its level it strains on the spot, which spoils its attack, and pushes barely move it. The upgrades themselves don't exist yet; the test rooms have a button for it.
   - Heavier things rise less, move slower and hit harder. Thrown things hurt enemies.
@@ -104,9 +116,9 @@ Starting moves: run, floaty jump with strong air control, dodge roll, three-hit 
 
 The user's ideas for abilities that open up the map, being weighed up before the map is started. They should give different ways to set off triggers, climb, and break walls and barriers:
 
-- A large floor slam.
+- A large floor slam. Built, as the down smash.
 - Swimming.
-- Burn: absorb fire, then shoot it.
+- Burn: absorb fire, then shoot it. Begun, with the Stoker's coals.
 - Electrify: absorb electricity, then shoot it.
 - Perhaps a precise core move: something out of reach is lifted and placed exactly.
 

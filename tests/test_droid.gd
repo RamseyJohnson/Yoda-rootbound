@@ -27,7 +27,7 @@ func steps(count: int) -> void:
 
 
 func let_go() -> void:
-	for action in ["move_left", "move_right", "aim_up", "aim_down", "jump", "attack", "core", "heal", "core_speed"]:
+	for action in ["move_left", "move_right", "aim_up", "aim_down", "jump", "attack", "core", "heal", "core_speed", "absorb"]:
 		Input.action_release(action)
 
 
@@ -131,9 +131,7 @@ func _run() -> void:
 	await place(300, 430)
 	gimer.gimer = 0.0
 	await wait_for(Stoker.State.AIM)
-	Input.action_press("aim_down")
-	await steps(6)
-	Input.action_press("core")
+	Input.action_press("absorb")
 	var before: int = power.absorbed
 	await wait_for(Stoker.State.TIRED)
 	await steps(30)
@@ -195,9 +193,7 @@ func _run() -> void:
 	await place(400, 420)
 	droid._go(Stoker.State.CHASE)
 	check("too close, it swells up", await wait_for(Stoker.State.WINDUP, 40))
-	Input.action_press("aim_down")
-	await steps(4)
-	Input.action_press("core")
+	Input.action_press("absorb")
 	await wait_for(Stoker.State.STEAM)
 	await steps(4)
 	check("  and its steam can't be absorbed", health.health == 3.0)
@@ -302,9 +298,9 @@ func _run() -> void:
 	seed(9)
 	for i in 3600:
 		if randf() < 0.12:
-			Input.action_press(["core", "jump", "attack", "core_speed", "heal", "move_left", "move_right", "aim_up", "aim_down"].pick_random())
+			Input.action_press(["core", "jump", "attack", "core_speed", "heal", "absorb", "move_left", "move_right", "aim_up", "aim_down"].pick_random())
 		if randf() < 0.16:
-			Input.action_release(["core", "jump", "attack", "core_speed", "heal", "move_left", "move_right", "aim_up", "aim_down"].pick_random())
+			Input.action_release(["core", "jump", "attack", "core_speed", "heal", "absorb", "move_left", "move_right", "aim_up", "aim_down"].pick_random())
 		if i % 600 == 0:
 			power.core_level = power.core_level % 3 + 1
 		await physics_frame

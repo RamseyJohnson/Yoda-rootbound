@@ -4,6 +4,9 @@ extends Node2D
 
 var radius := 4.0
 var colour := Color(1.0, 0.45, 0.38)
+## What kind of energy it is, and how much.
+var kind := &"fire"
+var units := 1.0
 var _power: Node
 var _start := 1.0
 var _speed := 90.0
@@ -33,7 +36,7 @@ func _physics_process(delta: float) -> void:
 	var left := global_position.distance_to(hand)
 	_speed += 420.0 * delta
 	if left <= maxf(_speed * delta, 2.0):
-		_power.take_in(colour)
+		_power.take_in(self)
 		queue_free()
 		return
 	# It swirls a little on the way in.

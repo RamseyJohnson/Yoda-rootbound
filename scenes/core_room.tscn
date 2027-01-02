@@ -14,7 +14,7 @@
 [node name="CoreRoom" type="Node2D"]
 script = ExtResource("r")
 camera_right = 1400
-other_room = "res://scenes/test_room.tscn"
+other_room = "res://scenes/energy_room.tscn"
 
 [node name="Backdrop" type="TextureRect" parent="."]
 z_index = -10
@@ -103,7 +103,7 @@ offset_top = -86.0
 theme_override_font_sizes/font_size = 8
 theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
 text = "Stand here. Hold B, let go:
-slam through the floor"
+burst through the floor"
 
 [node name="Label6" type="Label" parent="Labels"]
 offset_left = 1080.0
@@ -117,7 +117,7 @@ offset_left = 1190.0
 offset_top = -62.0
 theme_override_font_sizes/font_size = 8
 theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
-text = "Crouch and hold B:
+text = "Hold L or V:
 absorb shots"
 
 [node name="Pushables" type="Node2D" parent="."]
@@ -238,10 +238,10 @@ player = NodePath("../Player")
 offset_left = 8.0
 offset_top = 202.0
 theme_override_font_sizes/font_size = 8
-text = "Menu or T: back to the movement room    Restart: R or View    Core: B, C or J
-Tap B: quick push ahead, or up. Crouch and hold B: absorb shots
+text = "Menu or T: next room    Restart: R or View    Core: B, C or J
+Tap B: quick push ahead, or up. Hold L or V: absorb shots
 Hold B: charge. Flick up to lift or catch, then aim with the stick and let go to throw, or aim behind to pull
-Hold B and let go with the stick centred or down: slam"
+Hold B and let go with the stick centred: burst outwards. Down and B: down smash"
 
 [node name="Readout" type="Label" parent="HUD"]
 offset_left = 8.0

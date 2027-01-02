@@ -215,6 +215,7 @@ var _land_time := 0.0
 @onready var specks: Specks = $Specks
 @onready var power: Node = $CorePower
 @onready var energy: Node = $CoreEnergy
+@onready var stored: StoredEnergy = $StoredEnergy
 @onready var health: Node = $Health
 @onready var gimer: Node = $Gimer
 @onready var legs: Sprite2D = $Legs
@@ -242,10 +243,14 @@ func _physics_process(delta: float) -> void:
 	_core_buffer = jump_buffer if Input.is_action_just_pressed(&"core") else maxf(_core_buffer - delta, 0.0)
 
 	_stop_passing()
-	if power.mode == power.Mode.CHARGE and _buffer > 0.0:
+	if (power.mode == power.Mode.CHARGE or power.mode == power.Mode.SMASH) and _buffer > 0.0:
 		# Jumping gets him out of it.
 		power.cancel()
 	power.tick(was_on_floor, delta)
+	if power.absorbing():
+		# B shoots, and nothing else, until he lets go.
+		_core_buffer = 0.0
+		_buffer = 0.0
 	melee.tick(direction, was_on_floor, delta)
 	cramped = _is_low() and test_move(global_transform, Vector2(0.0, LOW_HEIGHT - FULL_HEIGHT))
 	_skid(direction, was_on_floor)
@@ -254,6 +259,14 @@ func _physics_process(delta: float) -> void:
 	var free: bool = _knocked <= 0.0 and not melee.roots_him() and not power.busy() and _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH
 	gimer.tick(free and not melee.active and not skidding and not cramped and not wall.on_wall(), was_on_floor, delta)
 	free = free and not gimer.busy()
+	if free and Input.is_action_pressed(&"absorb") and not skidding and not cramped and melee.can_cancel() and wall.mode != wall.Mode.LEDGE and power.start_absorb():
+		# It cuts short a flip, a wall slide or the end of a core push.
+		free = false
+		wall.let_go()
+		_somersault = 0.0
+		_flip = 1.0
+		_push_hold = 0.0
+		_drop = 0.0
 	wall.tick(was_on_floor, free and not melee.active and not skidding and not crouching, delta)
 	core_speed.tick(free and direction != 0.0 and not skidding and (not is_on_wall() or wall.mode == wall.Mode.RUN) and wall.mode != wall.Mode.CLING, delta)
 
@@ -273,7 +286,8 @@ func _physics_process(delta: float) -> void:
 		_rising_jump = false
 		wall.climb(delta)
 	elif power.busy():
-		velocity.x = move_toward(velocity.x, 0.0, friction * delta)
+		# Absorbing in the air, he carries on the way he was going.
+		velocity.x = move_toward(velocity.x, 0.0, (friction if was_on_floor or not power.absorbing() else 60.0) * delta)
 		if not was_on_floor:
 			_fall(delta)
 	elif melee.dashing():
@@ -308,7 +322,7 @@ func _physics_process(delta: float) -> void:
 		elif _core_buffer > 0.0 and was_on_floor:
 			_core_buffer = 0.0
 			if not skidding:
-				power.start(crouching)
+				power.start(crouching or Input.get_axis(&"aim_up", &"aim_down") > 0.7)
 		elif _core_buffer > 0.0 and core == Core.READY and not was_on_floor:
 			_core_buffer = 0.0
 			if energy.spend(power.air_push_cost):
@@ -640,7 +654,7 @@ func _add_sprites() -> void:
 	for pose: String in ["wallpush", "cling", "wallclimb", "walljump", "ledge"]:
 		for side: String in ["near", "far"]:
 			sheets[StringName("%s_%s" % [pose, side])] = "wall/%s_%s" % [pose, side]
-	for pose: String in ["corecharge", "corelift", "corethrow", "corepull", "coreslam", "coretap", "coreabsorb", "stow"]:
+	for pose: String in ["corecharge", "corelift", "corethrow", "corepull", "coreslam", "coretap", "coreabsorb", "coreabsorbair", "coreburst", "smashcharge", "stow"]:
 		for side: String in ["near", "far"]:
 			sheets[StringName("%s_%s" % [pose, side])] = "core/%s_%s" % [pose, side]
 	var frames := sprite.sprite_frames
@@ -771,6 +785,7 @@ func revive() -> void:
 	_knocked = 0.0
 	_safe = safe_time
 	health.refill()
+	stored.clear()
 
 
 ## Always level, to the left or right. With no sideways input he drifts
@@ -965,6 +980,11 @@ func _animate(direction: float) -> void:
 		var pose: Array = power.pose()
 		sprite.flip_h = facing < 0
 		_show(StringName("%s_%s" % [pose[0], side]), pose[1])
+		var beat := int(Time.get_ticks_msec() / 45)
+		if power.mode == power.Mode.SMASH and power.strength_share() > 0.4:
+			sprite.position.x = beat % 2
+		if stored.flash > 0.0 or (power.mode == power.Mode.SMASH and power.strength_share() >= 1.0 and beat % 2 == 0):
+			sprite.modulate = Color(2.2, 2.2, 2.2)
 		return
 	if _animate_wall(side):
 		return

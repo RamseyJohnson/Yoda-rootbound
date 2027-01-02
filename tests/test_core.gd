@@ -49,7 +49,7 @@ func release(action := "core") -> void:
 ## Puts him somewhere with full energy. Optionally puts one object near him, and nothing else nearby.
 func place(x: float, facing := 1, y := 0.0) -> void:
 	stick(Vector2.ZERO)
-	for action in ["core", "jump", "attack"]:
+	for action in ["core", "jump", "attack", "absorb"]:
 		release(action)
 	await steps(8)
 	power.cancel()
@@ -207,7 +207,7 @@ func _run() -> void:
 		if waited > 200:
 			break
 	check("it goes off after 2 seconds even if B is held", absi(waited - 121) < 5, "%.2f s" % (waited / 60.0))
-	check("  as a slam when nothing was aimed", power.act == power.Act.SLAM)
+	check("  as an outward burst when nothing was aimed", power.act == power.Act.BURST)
 	check("  a full charge leaves some energy", energy.energy > 40.0 and energy.energy < 75.0, "%.0f" % energy.energy)
 	await steps(60)
 	check("  and does not start again until B is pressed again", power.mode == power.Mode.NONE)
@@ -219,7 +219,7 @@ func _run() -> void:
 	await steps(40)
 	stick(Vector2.DOWN)
 	await steps(5)
-	check("down still counts as a slam, and shows what is behind him", thing._outline > 0.0 and thing._outline < 1.0 and player.sprite.animation == &"corecharge_near")
+	check("aiming down later still counts as a burst, and shows what is behind him", thing._outline > 0.0 and thing._outline < 1.0 and player.sprite.animation == &"corecharge_near")
 	release()
 	await steps(12)
 	check("the slam throws things behind him away", thing.linear_velocity.x < -40.0, str(thing.linear_velocity))
@@ -314,12 +314,9 @@ func _run() -> void:
 	await place(1230)
 	emitter._shots.clear()
 	emitter._timer = 0.6
-	stick(Vector2.DOWN)
-	await steps(10)
-	check("he crouches", player.crouching)
-	press()
+	press("absorb")
 	await steps(5)
-	check("crouch and B starts the absorb, standing", power.absorbing() and player.sprite.animation == &"coreabsorb_near" and not player._is_low())
+	check("the trigger starts the absorb", power.absorbing() and player.sprite.animation == &"coreabsorb_near" and not player._is_low())
 	var stood := player.position.x
 	var hurt: int = emitter.hits
 	player.gimer.gimer = 0.0
@@ -339,21 +336,21 @@ func _run() -> void:
 	check("  but it does not stop teeth", player.take_hit(player.position + Vector2(20, 0)) and player.health.health == 4.0 and not power.absorbing())
 	await place(1230)
 	emitter._shots.clear()
-	emitter._timer = 0.6
-	stick(Vector2.DOWN)
-	await steps(10)
-	press()
-	for i in 900:
+	emitter._timer = 99.0
+	press("absorb")
+	var lasted := 0
+	while lasted < 2000:
 		await physics_frame
-		if not power.absorbing() and i > 5:
+		lasted += 1
+		if not power.absorbing() and lasted > 5:
 			break
-	check("  it ends when his energy runs out", not power.absorbing() and energy.energy < 5.0 and power.absorbed > 3, "%d absorbed" % power.absorbed)
+	check("  it drains his energy slowly, and ends when that runs out", lasted > 900 and energy.energy < 5.0, "%.0f s" % (lasted / 60.0))
+	hurt = emitter.hits
+	emitter._timer = 0.0
 	await steps(150)
 	check("  and then shots hurt", emitter.hits > hurt)
 	await place(1230, -1)
-	stick(Vector2.DOWN)
-	await steps(8)
-	press()
+	press("absorb")
 	hurt = emitter.hits
 	await steps(110)
 	check("it does not cover his back", emitter.hits > hurt)

@@ -43,9 +43,10 @@ func keep_still(share: float) -> void:
 	material.set_shader_parameter("still", share)
 
 
-## Cuts it off sharply at its middle, leaving only the right (1) or left (-1) half.
-func only_side(side: int) -> void:
-	material.set_shader_parameter("only_side", float(side))
+## Cuts it off sharply outside a cone that points one way from its middle.
+func only_way(way: Vector2, half_angle: float) -> void:
+	material.set_shader_parameter("only_way", way)
+	material.set_shader_parameter("cone", cos(half_angle))
 
 
 func show_for(moving: bool, delta: float) -> void:
