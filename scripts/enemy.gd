@@ -43,6 +43,10 @@ const DANGER_DAMAGE: Array[float] = [1.0, 1.5, 2.0, 3.0]
 const FLASH_TIME := 0.16
 ## How long it is dazed when the core stops a yellow attack.
 const DAZE_TIME := 1.0
+## Burning does 1 damage every BURN_GAP. Being shocked adds SHOCK_TIME to a stun.
+const BURN_TIME := 2.1
+const BURN_GAP := 0.7
+const SHOCK_TIME := 0.6
 
 const GRAVITY := 900.0
 const DUST := Color(0.8, 0.86, 0.8, 0.85)
@@ -58,12 +62,21 @@ var folder := ""
 var sheets: Array = []
 var frame_size := Vector2i(48, 32)
 var rows := 1
+## Living things burn. Machines are shocked. Each kind sets this, and how much more each kind of energy hurts it.
+var living := true
+var weaknesses := {}
 var spray_color := Color(0.62, 0.42, 0.66, 0.9)
 
 ## The colour of the attack it is making.
 var danger := Danger.NONE
 var _danger_time := 0.0
 var _daze := 0.0
+## Seconds it will go on burning.
+var _burning := 0.0
+var _burn_timer := 0.0
+## What kind of energy last hit it, and for how much longer that shows.
+var _felt := &""
+var _felt_time := 0.0
 
 var _time := 0.0
 var _landed_blow := false
@@ -221,6 +234,7 @@ func _physics_process(delta: float) -> void:
 	_calm = maxf(_calm - delta, 0.0)
 	_straining = maxf(_straining - delta, 0.0)
 	_danger_time += delta
+	_burn(delta)
 	if state == State.STAGGER:
 		_daze = maxf(_daze - delta, 0.0)
 	if _calm == 0.0:
@@ -318,6 +332,41 @@ func _face_him() -> void:
 
 func struck(direction: Vector2, power: float) -> void:
 	_lose(power, Vector2.ZERO, direction)
+
+
+## How much harder a kind of energy hits it.
+func weakness(kind: StringName) -> float:
+	return weaknesses.get(kind, 1.0)
+
+
+## What a kind of energy does besides its damage. Living things burn for a while, and machines are stunned for longer.
+func feel(kind: StringName) -> void:
+	if state == State.DEAD:
+		return
+	_felt = kind
+	_felt_time = 0.5
+	if living and kind != Elements.ELECTRIC:
+		_burning = BURN_TIME
+		_burn_timer = BURN_GAP
+	elif not living and kind != Elements.FIRE and state == State.STAGGER:
+		_daze = maxf(_daze, SHOCK_TIME)
+
+
+func _burn(delta: float) -> void:
+	_felt_time = maxf(_felt_time - delta, 0.0)
+	if _burning > 0.0 and state != State.DEAD:
+		_burning -= delta
+		_burn_timer -= delta
+		_felt_time = maxf(_felt_time, 0.1)
+		if _burn_timer <= 0.0:
+			_burn_timer = BURN_GAP
+			health -= 1.0
+			HitNumber.pop(self, 1.0, body_size.y + 13.0)
+			if health <= 0.0:
+				_burning = 0.0
+				_die()
+	if _felt_time > 0.0 and randf() < delta * 40.0:
+		_specks.add(global_position + Vector2(randf_range(-0.5, 0.5) * body_size.x, -randf() * body_size.y), Vector2(randf_range(-14, 14), randf_range(-46, -12)) if living else Vector2.from_angle(randf() * TAU) * randf_range(20, 70), Elements.COLOURS[_felt], 0.4, 0.0, 2.0)
 
 
 func core_hurt(power: float, direction: Vector2) -> void:
@@ -442,6 +491,7 @@ func reset() -> void:
 	_fade = 1.0
 	_hits = 0
 	_daze = 0.0
+	_burning = 0.0
 	_go(State.PROWL)
 
 

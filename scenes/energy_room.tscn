@@ -6,6 +6,9 @@
 [ext_resource type="Script" path="res://scripts/shot_emitter.gd" id="e"]
 [ext_resource type="Script" path="res://scripts/core_object.gd" id="c"]
 [ext_resource type="Script" path="res://scripts/breakable_floor.gd" id="bf"]
+[ext_resource type="Script" path="res://scripts/spark_emitter.gd" id="spark"]
+[ext_resource type="Script" path="res://scripts/sealed_door.gd" id="door"]
+[ext_resource type="Script" path="res://scripts/burr.gd" id="burr"]
 [ext_resource type="Script" path="res://scripts/practice_target.gd" id="target"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="hud"]
 [ext_resource type="Script" path="res://scripts/stoker.gd" id="stoker"]
@@ -101,6 +104,16 @@ position = Vector2(210, 0)
 script = ExtResource("bf")
 size = Vector2(56, 12)
 
+[node name="Sealed" type="StaticBody2D" parent="Blocks"]
+position = Vector2(1160, -60)
+script = ExtResource("door")
+size = Vector2(12, 60)
+
+[node name="DoorTop" type="StaticBody2D" parent="Blocks"]
+position = Vector2(1156, -236)
+script = ExtResource("b")
+size = Vector2(84, 176)
+
 [node name="Labels" type="Node2D" parent="."]
 
 [node name="Label1" type="Label" parent="Labels"]
@@ -124,7 +137,23 @@ offset_top = -96.0
 theme_override_font_sizes/font_size = 8
 theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
 text = "Hold L or V and aim at the shots to absorb them.
-Then B shoots them back the way he aims"
+Then B shoots it back, or X puts it in his stick"
+
+[node name="Label4" type="Label" parent="Labels"]
+offset_left = 560.0
+offset_top = -176.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Electricity from above, fire from the right.
+Absorb one, then the other, to make plasma"
+
+[node name="Label5" type="Label" parent="Labels"]
+offset_left = 1050.0
+offset_top = -100.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Sealed: only
+plasma cuts it"
 
 [node name="Pushables" type="Node2D" parent="."]
 
@@ -180,6 +209,15 @@ position = Vector2(1060, 0)
 script = ExtResource("stoker")
 comes_back = 6.0
 
+[node name="Burr1" type="CharacterBody2D" parent="Pushables"]
+position = Vector2(300, 100)
+script = ExtResource("burr")
+comes_back = 6.0
+
+[node name="SparkEmitter" type="Node2D" parent="."]
+position = Vector2(690, -140)
+script = ExtResource("spark")
+
 [node name="Player" parent="." instance=ExtResource("p")]
 position = Vector2(80, 0)
 
@@ -200,7 +238,7 @@ offset_left = 8.0
 offset_top = 212.0
 theme_override_font_sizes/font_size = 8
 text = "Menu or T: next room    Restart: R or View
-L or V: absorb, in any direction, in the air too. B while absorbing: shoot
+L or V: absorb, in any direction, in the air too. While absorbing, B: shoot, X: into his stick
 Hold B: burst    Down and B: down smash"
 
 [node name="Readout" type="Label" parent="HUD"]

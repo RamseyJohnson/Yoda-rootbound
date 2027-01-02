@@ -64,6 +64,8 @@ func _init() -> void:
 
 func _setup() -> void:
 	folder = "stoker"
+	living = false
+	weaknesses = {Elements.ELECTRIC: 1.5, Elements.PLASMA: 1.5}
 	sheets = ["roll", "alert", "aim", "fire", "swell", "steam", "cool", "hurt", "strain", "held", "death"]
 	frame_size = Vector2i(48, 40)
 	rows = 9

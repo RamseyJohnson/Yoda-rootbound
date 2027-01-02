@@ -39,9 +39,9 @@ offset_bottom = 53.0
 script = ExtResource("bar")
 
 [node name="StoredIcon" type="Control" parent="."]
-offset_left = 8.0
-offset_top = 58.0
-offset_right = 36.0
-offset_bottom = 96.0
+offset_left = 5.0
+offset_top = 56.0
+offset_right = 21.0
+offset_bottom = 77.0
 mouse_filter = 2
 script = ExtResource("stored")

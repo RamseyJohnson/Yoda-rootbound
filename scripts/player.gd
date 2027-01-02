@@ -251,6 +251,7 @@ func _physics_process(delta: float) -> void:
 		# B shoots, and nothing else, until he lets go.
 		_core_buffer = 0.0
 		_buffer = 0.0
+		melee.forget_press()
 	melee.tick(direction, was_on_floor, delta)
 	cramped = _is_low() and test_move(global_transform, Vector2(0.0, LOW_HEIGHT - FULL_HEIGHT))
 	_skid(direction, was_on_floor)
@@ -367,6 +368,7 @@ func _physics_process(delta: float) -> void:
 	_leave_specks(delta)
 	_rest_weapon(delta)
 	weapon.follow(sprite, armed, _weapon_tint())
+	weapon.burn(stored.weapon_kind, stored.weapon_left, delta)
 
 
 func _move(direction: float, on_floor: bool, delta: float) -> void:
@@ -539,7 +541,7 @@ func put_weapon_away() -> void:
 ## Counts how long it is since he fought, and then puts his weapon away. Standing still, he does it with a
 ## short animation. Otherwise it fades out of his hand.
 func _rest_weapon(delta: float) -> void:
-	if melee.active or gimer.busy() or _safe > 0.0 or (armed and _enemy_near()):
+	if melee.active or gimer.busy() or _safe > 0.0 or stored.weapon_left > 0.0 or (armed and _enemy_near()):
 		peaceful = 0.0
 		_putting_away = 0.0
 		return
@@ -654,7 +656,7 @@ func _add_sprites() -> void:
 	for pose: String in ["wallpush", "cling", "wallclimb", "walljump", "ledge"]:
 		for side: String in ["near", "far"]:
 			sheets[StringName("%s_%s" % [pose, side])] = "wall/%s_%s" % [pose, side]
-	for pose: String in ["corecharge", "corelift", "corethrow", "corepull", "coreslam", "coretap", "coreabsorb", "coreabsorbair", "coreburst", "smashcharge", "stow"]:
+	for pose: String in ["corecharge", "corelift", "corethrow", "corepull", "coreslam", "coretap", "coreabsorb", "coreabsorbair", "coreburst", "smashcharge", "imbue", "imbueair", "stow"]:
 		for side: String in ["near", "far"]:
 			sheets[StringName("%s_%s" % [pose, side])] = "core/%s_%s" % [pose, side]
 	var frames := sprite.sprite_frames
@@ -786,6 +788,7 @@ func revive() -> void:
 	_safe = safe_time
 	health.refill()
 	stored.clear()
+	stored.clear_weapon()
 
 
 ## Always level, to the left or right. With no sideways input he drifts

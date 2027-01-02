@@ -9,7 +9,16 @@ extends Node
 @export var hold_time := 5.0
 @export var extra_time := 2.0
 
+## How long each unit lasts once he puts it into his weapon.
+@export var weapon_time_each := 4.0
+
 const FLASH := 0.14
+
+## What is in his weapon, and for how much longer. It is separate from what he is holding.
+var weapon_kind := &""
+var weapon_left := 0.0
+## Counts down after two kinds combine.
+var combined := 0.0
 
 ## What kind it is, such as "fire". Empty when he has none.
 var kind := &""
@@ -31,11 +40,29 @@ func share() -> float:
 	return clampf(time_left / full_time, 0.0, 1.0)
 
 
-## Returns true if this is what filled him up. A different kind replaces what he had.
+## Whether he could take in some of this kind, with `coming` units already on their way.
+## When he is full he can still take in a different kind, if the two combine.
+func takes(which: StringName, coming := 0.0) -> bool:
+	if amount + coming < limit - 0.01:
+		return true
+	return coming == 0.0 and which != kind and Elements.combine(kind, which) not in [&"", kind]
+
+
+## Returns true if this is what filled him up. A different kind combines with what he had, if it can, and
+## otherwise replaces it.
 func add(which: StringName, units: float) -> bool:
-	if which != kind:
-		amount = 0.0
 	var was_full := full()
+	if amount > 0.0 and which != kind:
+		var made := Elements.combine(kind, which)
+		if made == &"":
+			amount = 0.0
+			was_full = false
+		elif made != kind:
+			combined = 0.35
+			was_full = false
+			which = made
+		else:
+			which = kind
 	kind = which
 	amount = minf(amount + units, limit)
 	full_time = hold_time + extra_time * maxf(amount - 1.0, 0.0)
@@ -58,6 +85,22 @@ func use(units: float) -> bool:
 	return true
 
 
+## Puts everything he is holding into his weapon. Returns false if he has nothing.
+func imbue() -> bool:
+	if amount <= 0.01:
+		denied = 0.3
+		return false
+	weapon_kind = kind
+	weapon_left = weapon_time_each * amount
+	clear()
+	return true
+
+
+func clear_weapon() -> void:
+	weapon_kind = &""
+	weapon_left = 0.0
+
+
 func clear() -> void:
 	kind = &""
 	amount = 0.0
@@ -67,6 +110,11 @@ func clear() -> void:
 func _physics_process(delta: float) -> void:
 	flash = maxf(flash - delta, 0.0)
 	denied = maxf(denied - delta, 0.0)
+	combined = maxf(combined - delta, 0.0)
+	if weapon_left > 0.0:
+		weapon_left -= delta
+		if weapon_left <= 0.0:
+			clear_weapon()
 	if amount > 0.0:
 		time_left -= delta
 		if time_left <= 0.0:

@@ -1,14 +1,17 @@
 extends Control
-## Shows the energy he has stored: what kind, how many shots are left, and round the edge, how long he has to use them.
+## Shows the energy he is holding: what kind, how many shots are left, and round the edge, how long he has to use them.
+## It is small on purpose, and only there while he holds something. Once it is in his weapon, the weapon shows it.
 
-const MIDDLE := Vector2(13, 13)
-const RADIUS := 12.0
+const MIDDLE := Vector2(8, 8)
+const RADIUS := 7.0
 const DARK := Color(0.1, 0.14, 0.15, 0.92)
 const FRAME := Color(0.3, 0.38, 0.38)
-const COLOURS := {&"fire": Color(1.0, 0.56, 0.18)}
-## Rows of a small flame: x, y and width.
-const FLAME := [[7, 0, 1], [6, 1, 2], [6, 2, 3], [5, 3, 4], [4, 4, 6], [3, 5, 7], [2, 6, 9], [2, 7, 9], [2, 8, 9], [2, 9, 9], [3, 10, 7], [4, 11, 5]]
-const HEART := [[6, 6, 1], [5, 7, 3], [5, 8, 3], [4, 9, 5], [5, 10, 3], [5, 11, 3]]
+## Small pictures, one string for each row.
+const PICTURES := {
+	&"fire": ["..#..", ".##..", ".###.", "#####", "#####", ".###."],
+	&"electric": ["...#.", "..#..", ".###.", "..#..", ".#..."],
+	&"plasma": ["..#..", "..#..", "#####", "..#..", "..#.."],
+}
 
 var stored: StoredEnergy
 var _pop := 0.0
@@ -17,7 +20,7 @@ var _last := 0.0
 
 func _process(delta: float) -> void:
 	_pop = move_toward(_pop, 0.0, delta * 5.0)
-	if stored.amount > _last + 0.01:
+	if stored.amount > _last + 0.01 or stored.combined > 0.3:
 		_pop = 1.0
 	_last = stored.amount
 	queue_redraw()
@@ -26,21 +29,18 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if stored.amount <= 0.0:
 		return
-	var colour: Color = COLOURS.get(stored.kind, Color.WHITE)
+	var white := stored.flash > 0.0
+	var colour: Color = Elements.COLOURS[stored.kind]
 	# It blinks when it is about to go.
 	if stored.time_left < 1.3 and int(stored.time_left * 9.0) % 2 == 0:
 		colour = colour.darkened(0.45)
-	if stored.flash > 0.0:
-		colour = Color.WHITE
-	draw_circle(MIDDLE, RADIUS + 1.0 + _pop * 2.0, Color.WHITE if stored.flash > 0.0 else DARK)
-	draw_arc(MIDDLE, RADIUS, 0.0, TAU, 40, FRAME, 2.0)
-	draw_arc(MIDDLE, RADIUS, -PI / 2.0, -PI / 2.0 + TAU * stored.share(), 40, Color.WHITE.lerp(colour, 0.55), 2.0)
-	for row in FLAME:
-		draw_rect(Rect2(MIDDLE + Vector2(row[0] - 7, row[1] - 6), Vector2(row[2], 1)), colour)
-	for row in HEART:
-		draw_rect(Rect2(MIDDLE + Vector2(row[0] - 7, row[1] - 6), Vector2(row[2], 1)), colour.lightened(0.6))
+	draw_circle(MIDDLE, RADIUS + _pop * 1.5, Color.WHITE if white else DARK)
+	draw_arc(MIDDLE, RADIUS, 0.0, TAU, 32, FRAME, 1.0)
+	draw_arc(MIDDLE, RADIUS, -PI / 2.0, -PI / 2.0 + TAU * stored.share(), 32, colour.lightened(0.4), 1.5)
+	var picture: Array = PICTURES[stored.kind]
+	for y in picture.size():
+		for x in 5:
+			if picture[y][x] == "#":
+				draw_rect(Rect2(MIDDLE + Vector2(x - 2.5, y - picture.size() / 2.0).floor(), Vector2.ONE), colour.lightened(0.35 if y >= picture.size() / 2 else 0.1))
 	for i in int(stored.limit):
-		var at := Vector2(MIDDLE.x - 9.5 + i * 7.0, 29.0)
-		draw_rect(Rect2(at, Vector2(5, 4)), DARK)
-		if stored.amount > i + 0.01:
-			draw_rect(Rect2(at + Vector2(1, 1), Vector2(3.0 * minf(stored.amount - i, 1.0), 2)), colour)
+		draw_rect(Rect2(MIDDLE.x - 5.0 + i * 4.0, 18.0, 2, 2), (Color.WHITE if white else colour) if stored.amount > i + 0.01 else DARK)

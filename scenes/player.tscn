@@ -548,6 +548,7 @@ script = ExtResource("melee")
 
 [node name="Weapon" type="Node2D" parent="."]
 script = ExtResource("weapon")
+weapon = "gimer"
 
 [node name="Behind" type="Sprite2D" parent="Weapon"]
 centered = false

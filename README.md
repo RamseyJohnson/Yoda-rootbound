@@ -17,6 +17,8 @@
 | Quick core push | Tap B on the ground, with up to aim up | Tap C or J |
 | Core absorb (draws in shots, any direction, in the air too) | Hold left trigger and aim | Hold V and aim |
 | Shoot back what he absorbed | B while absorbing | C or J while absorbing |
+| Put what he absorbed into his weapon | X while absorbing | K or X while absorbing |
+| Combine two kinds | Absorb a second kind while holding the first | Same |
 | Heal (needs a full green gauge) | Hold Y | Hold H |
 | Charge the core | Hold B on the ground | Hold C or J |
 | Lift or catch things | Flick up while charging | Same |

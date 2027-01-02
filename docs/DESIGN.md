@@ -43,17 +43,21 @@ Private fan project for friends and family. Not for publication.
 - Core on the ground (B). If his weapon is out from a fight, it stays in his right hand through all of these, and the core alone never gets it out. Every one uses core energy, which has its own bar. Costs and recharge speed are first guesses.
   - Tap: a quick one-handed push the way he faces, or up or diagonally up if the stick is held that way.
   - Down and B: the down smash, on the ground only. In the air, down and B is still the core push. He winds up with both hands over his head, and flashes white when it is fully charged, after 1.1 s. It throws weak things near him out to both sides and slightly up, hurts them a little, and costs a lot of energy. Only a full charge breaks cracked floors. He will have to learn it.
-- Core absorb (left trigger). It reaches out in a cone about 75 degrees wide, in any of 16 directions, and his upper body matches. With the stick centred it points ahead. Shots and electricity in the cone bend in to his hand and shrink as they come, and feed his gimer. It does nothing against teeth, claws or other close attacks.
+- Core absorb (left trigger). It reaches out in a cone about 60 degrees wide, in any of 16 directions, and his upper body matches. With the stick centred it points ahead. Shots and electricity in the cone bend in to his hand and shrink as they come, and feed his gimer. It does nothing against teeth, claws or other close attacks.
   - Holding it drains core energy slowly. While he does he can't walk, steer or jump.
   - He can start it in mid-air. It cuts a somersault short, he carries on the way he was going, and his legs look airborne.
   - He can hold on to what he absorbs for a while, and B then shoots it back the way he aims. One coal is one shot, for 5 s. Each more adds 2 s. Shooting takes an equal share of the time left. The limit is 3, and a big coal counts as 2. His aim bends slightly towards an enemy close to it. Each shot does 2 damage.
   - Reaching the limit flashes him and the icon white. After that nothing more is absorbed, and shots get through.
-  - An icon under the gauges shows the kind of energy, how many shots are left, and the time left round its edge.
-- Planned for the absorb, not built yet:
-  - Flames and electricity. A few seconds of flame can be held for longer and sprayed for longer, and spraying runs the time down faster.
-  - Left trigger and X puts the stored energy into his weapon.
-  - Enemies weak or strong against each kind. Electricity hurts droids more, fire hurts living things more and does nothing extra to droids. To be worked out as a whole.
-  - Perhaps absorbing two kinds and combining them into something new, for puzzles or certain enemies.
+  - A small icon under the gauges shows the kind of energy, how many shots are left, and the time left round its edge. The user doesn't want too much on the HUD, as it takes from the experience. Saved for later: hide the icon, and show what he holds with a coloured outline or tint on him instead.
+  - How long he holds energy, and how long the smash charges, are fine for now and will be tuned later.
+- Energy in his weapon: left trigger and X puts all he has stored into his weapon, on the ground or in mid-air. He sweeps his palm along it and it burns, crackles or glows, as do its swings. It lasts 4 s for each one stored (a trial number). Hits with the weapon carry the energy, and kicks don't. Healing puts it out, as he can't bite a burning stick.
+- Strengths so far, to be worked out as a whole later:
+  - Fire does half as much damage again to living things and sets them alight for 3 more. It does nothing extra to droids.
+  - Electricity does half as much again to droids and stuns them for longer. It does nothing extra to living things.
+  - Plasma has both strengths.
+- Combining: absorbing a second kind while holding the first turns everything he holds into something new. He can do it even when full.
+  - Fire and electricity make plasma, the first one built. Its shot does 3, goes through enemies, and is the only thing that cuts open a sealed door. So does a hit from a weapon holding it.
+- Planned for the absorb, not built yet: flames and streams of electricity. A few seconds of flame can be held for longer and sprayed for longer, and spraying runs the time down faster.
 - More of B on the ground:
   - Hold: he charges in a wide, low lunge: front knee over a flat foot, back leg planted well behind him, left hand open and reaching out, and his weapon arm raised behind him. Lifting uses the same stance, and absorbing is based on it. It goes off when B is released, or after 2 seconds. Less charge means less power. Jumping or being hurt cancels it.
   - Everything he can reach ahead of him gets a white outline. Upgrades will extend his reach. The core works through thin walls and floors.
@@ -84,7 +88,7 @@ Private fan project for friends and family. Not for publication.
 - The camera stays level on small jumps and keeps up with big launches and falls.
 - Air dodge: pressing jump again in the air makes him twist and dart a short way, always level and straight left or right. With no sideways input he only drifts slightly the way he is facing. His trail is faint, so it reads as a dodge and not a dash. He can't be hurt for most of it. One per airtime, separate from the core push. Inspired by the air dodge in Super Smash Bros.
 - He puts his weapon away 4 seconds after a fight, because it will become a laser sword, which is too noisy and dangerous to have out all the time. He never does while an enemy nearby has noticed him. Standing still, he swings it over his shoulder and behind his back. On the move it just fades. It needs a small sound effect later.
-- Weapon: a stick early on, a laser sword later. It is drawn on its own layer so it can be swapped.
+- Weapon: a straight stick at first, then the gimer stick, which has a curve at one end, and a laser sword later. Getting the gimer stick is what unlocks the heal. Tests use the gimer stick until the user says otherwise, and the straight one is kept. The weapon is drawn on its own layer so it can be swapped.
 - Melee (X) mixes Hollow Knight's feel with Super Smash Bros' inputs. Each swing has one smear line.
   - Ground: tapping loops a three-hit combo, and the third hit is slower and stronger. Holding X charges any of them.
   - Flicking a direction together with X gives a strong side, up or down attack. These hit harder, can be charged, and leave him open for longer before and after.
@@ -121,6 +125,15 @@ The user's ideas for abilities that open up the map, being weighed up before the
 - Burn: absorb fire, then shoot it. Begun, with the Stoker's coals.
 - Electrify: absorb electricity, then shoot it.
 - Perhaps a precise core move: something out of reach is lifted and placed exactly.
+
+More kinds of energy and what they could combine into. These are suggestions, and only plasma is decided and built:
+
+| | Electricity | Water | Frost | Spores |
+| --- | --- | --- | --- | --- |
+| Fire | Plasma: goes through enemies, cuts sealed doors | Steam: lifts him, turns turbines | Thermal shock: cracks stone and armour | Blast: explodes, breaks barriers |
+| Electricity | | Storm: jumps between enemies, charges pools | Stasis: pauses machines | Nerve spores: turns a monster on the others |
+| Water | | | Ice: platforms and bridges | Growth: vines to climb |
+| Frost | | | | Rime: a cloud that slows and sticks |
 
 - Flow: hits and clean dodges refill core energy. Standing still does not.
 - Monsters are fast and instinctive. Droids use patterns, shields and guns.

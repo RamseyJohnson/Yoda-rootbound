@@ -33,6 +33,7 @@ var _pounces := 0
 
 func _setup() -> void:
 	folder = "burr"
+	weaknesses = {Elements.FIRE: 1.5, Elements.PLASMA: 1.5}
 	sheets = ["idle", "trot", "run", "alert", "windup", "leap", "bite", "recover", "hurt", "held", "death"]
 
 

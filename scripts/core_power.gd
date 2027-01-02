@@ -11,6 +11,7 @@ extends Node
 ##   that way are drawn in to his hand. They feed his gimer, and he can hold on to some of it (StoredEnergy).
 ##   It does nothing against teeth and claws.
 ## - B while absorbing: he shoots back what he has stored.
+## - X while absorbing: he puts it into his weapon.
 
 @export_group("Reach")
 ## How far ahead he can take hold of things. Upgrades can raise this.
@@ -21,7 +22,7 @@ extends Node
 @export var slam_reach := 95.0
 ## How far the absorb reaches from his middle, and how wide its cone is, in degrees.
 @export var absorb_reach := 70.0
-@export var absorb_angle := 75.0
+@export var absorb_angle := 60.0
 @export var smash_reach := 80.0
 ## The core works through this much solid wall or floor, in pixels.
 @export var thin_wall := 24.0
@@ -59,8 +60,6 @@ extends Node
 @export var smash_least_cost := 12.0
 @export var smash_cost := 30.0
 @export_group("Shooting back")
-@export var shoot_speed := 330.0
-@export var shoot_damage := 2.0
 @export var shoot_gap := 0.2
 ## It bends towards an enemy within this many degrees of where he aims.
 @export var shoot_help := 14.0
@@ -79,7 +78,7 @@ extends Node
 @export var absorb_cost := 6.0
 
 enum Mode { NONE, CHARGE, ABSORB, ACT, SMASH }
-enum Act { TAP, THROW, PULL, BURST, DROP, SMASH }
+enum Act { TAP, THROW, PULL, BURST, DROP, SMASH, IMBUE }
 
 const CENTRE := Vector2(0, -14)
 const STEP := PI / 8.0
@@ -87,9 +86,9 @@ const STEP := PI / 8.0
 const AIM_MEMORY := 0.12
 ## Things that come into range this soon after he tilts up are still caught.
 const CATCH_WINDOW := 0.1
-const LENGTHS := {Act.TAP: 0.24, Act.THROW: 0.38, Act.PULL: 0.38, Act.BURST: 0.44, Act.DROP: 0.16, Act.SMASH: 0.46}
+const LENGTHS := {Act.TAP: 0.24, Act.THROW: 0.38, Act.PULL: 0.38, Act.BURST: 0.44, Act.DROP: 0.16, Act.SMASH: 0.46, Act.IMBUE: 0.34}
 ## When in each move the core goes off.
-const MOMENTS := {Act.TAP: 0.03, Act.THROW: 0.07, Act.PULL: 0.1, Act.BURST: 0.1, Act.DROP: 0.0, Act.SMASH: 0.1}
+const MOMENTS := {Act.TAP: 0.03, Act.THROW: 0.07, Act.PULL: 0.1, Act.BURST: 0.1, Act.DROP: 0.0, Act.SMASH: 0.1, Act.IMBUE: 0.1}
 
 var mode := Mode.NONE
 var act := Act.TAP
@@ -246,6 +245,8 @@ func tick(on_floor: bool, delta: float) -> void:
 				_aim_absorb()
 				if Input.is_action_just_pressed(&"core"):
 					_shoot()
+				elif Input.is_action_just_pressed(&"attack") and stored.amount > 0.0:
+					_begin(Act.IMBUE)
 				if not stored.full():
 					_suck(delta)
 		Mode.SMASH:
@@ -438,6 +439,8 @@ func _fire() -> void:
 				player.specks.add(player.global_position + Vector2(side * randf_range(8, 20), -2), Vector2(side * randf_range(60, 240), randf_range(-50, -5)), player.DUST_COLOR, 0.5, 0.0, 2.0)
 		Act.SMASH:
 			_smash()
+		Act.IMBUE:
+			_imbue()
 
 
 ## Both fists into the floor. It throws weak things near him out to the sides and slightly up.
@@ -598,7 +601,7 @@ func _raise_grit(delta: float) -> void:
 func draw_in(from: Vector2, size: float, colour: Color, kind := &"fire", units := 1.0) -> bool:
 	if mode != Mode.ABSORB or not in_cone(from):
 		return false
-	if stored.kind == kind and stored.amount + _incoming_units >= stored.limit - 0.01:
+	if not stored.takes(kind, _incoming_units):
 		return false
 	energy.drain(absorb_cost)
 	_incoming += 1
@@ -630,20 +633,30 @@ func _aim_absorb() -> void:
 func _shoot() -> void:
 	if _shot_wait > 0.0:
 		return
+	var kind := stored.kind
 	if not stored.use(1.0):
 		return
 	_shot_wait = shoot_gap
 	var aim := _helped(way)
-	var coal := Coal.fire(hand(), aim * shoot_speed, 0.0)
-	coal.make_his(shoot_damage)
-	player.add_sibling(coal)
+	player.add_sibling(EnergyShot.fire(hand(), aim, kind))
 	impact = 0.1
 	player.get_node("Camera").shake(1.2)
 	if not player.is_on_floor():
 		# It kicks him back a little in the air.
 		player.velocity -= aim * 45.0
 	for i in 10:
-		player.specks.add(hand(), (aim + Vector2.from_angle(randf() * TAU) * 0.5) * randf_range(30, 130), Coal.EMBER, 0.3, 0.0, 2.0)
+		player.specks.add(hand(), (aim + Vector2.from_angle(randf() * TAU) * 0.5) * randf_range(30, 130), Elements.COLOURS[kind], 0.3, 0.0, 2.0)
+
+
+## Everything he is holding goes into his weapon, which comes out if it was away.
+func _imbue() -> void:
+	if not stored.imbue():
+		return
+	player.armed = true
+	player.peaceful = 0.0
+	player.get_node("Camera").shake(1.2)
+	for i in 22:
+		player.specks.add(player.global_position + Vector2(player.facing * randf_range(4, 16), randf_range(-26, -12)), Vector2.from_angle(randf() * TAU) * randf_range(20, 100), Elements.BRIGHT[stored.weapon_kind] if i % 3 == 0 else Elements.COLOURS[stored.weapon_kind], 0.45, 0.0, 2.0)
 
 
 ## Bends his aim to the enemy nearest to it, if there is one close to where he points.
@@ -697,6 +710,12 @@ func take_in(shot: DrawnShot) -> void:
 		for i in 26:
 			var out := Vector2.from_angle(TAU * i / 26.0)
 			player.specks.add(hand() + out * 3.0, out * 120.0, Color(1, 1, 1, 0.95), 0.3, 0.0, 2.0)
+	if stored.combined > 0.3:
+		# Two kinds have become one.
+		player.get_node("Camera").shake(1.5)
+		for i in 30:
+			var out := Vector2.from_angle(TAU * i / 30.0)
+			player.specks.add(hand(), out * (150.0 if i % 2 else 85.0), Elements.COLOURS[stored.kind], 0.45, 0.0, 2.0)
 	for i in 9:
 		player.specks.add(hand(), way.rotated(randf_range(-1.3, 1.3)) * randf_range(15, 70), player.gimer.LEAF if i % 2 else shot.colour, 0.4)
 
@@ -733,6 +752,8 @@ func pose() -> Array:
 			return ["corepull", 0 if _act_age < 0.1 else (2 if ahead.y < -0.5 else 3 if ahead.y > 0.5 else 1)]
 		Act.BURST:
 			return ["coreburst", 0 if _act_age < 0.09 else 1 if _act_age < 0.19 else 2 if _act_age < 0.34 else 3]
+		Act.IMBUE:
+			return ["imbue" if player.is_on_floor() else "imbueair", 0 if _act_age < 0.09 else 1 if _act_age < 0.18 else 2]
 		Act.SMASH:
 			return ["coreslam", 0 if _act_age < 0.08 else 1 if _act_age < 0.34 else 2]
 	return ["corecharge", 0]
