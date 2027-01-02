@@ -573,15 +573,9 @@ func _run() -> void:
 	var first := await jump(60)
 	var second := await jump(60)
 	check("a second jump goes a little higher", second.height - first.height > 8.0 and second.height - first.height < 14.0, "%.1f then %.1f" % [first.height, second.height])
-	check("  with a quick somersault", &"somersault" in second.seen and not &"somersault" in first.seen)
+	check("  straight up, it looks like a regular jump", not &"somersault" in second.seen)
 	var third := await jump(60)
 	check("  and the third is ordinary again", absf(third.height - first.height) < 1.0 and not &"somersault" in third.seen, "%.1f" % third.height)
-	await steps(20)
-	player.second_jump_look = 0
-	await jump(60)
-	var plain := await jump(60)
-	player.second_jump_look = 1
-	check("  the regular look is just as high, with no flip", absf(plain.height - second.height) < 1.0 and not &"somersault" in plain.seen)
 	await steps(20)
 	await jump(60)
 	await steps(12)
@@ -589,6 +583,7 @@ func _run() -> void:
 	check("waiting too long gives an ordinary jump", absf(late.height - first.height) < 1.0, "%.1f" % late.height)
 	await steps(20)
 	await jump(60)
+	Input.action_press("move_right")
 	Input.action_press("jump")
 	var frames := []
 	for i in 60:
@@ -599,6 +594,7 @@ func _run() -> void:
 			frames.append(player.sprite.frame)
 		elif i > 5:
 			break
+	Input.action_release("move_right")
 	check("a tapped second jump still finishes its flip", not frames.is_empty() and frames[-1] >= 4, "%d frames, ended on %s" % [frames.size(), frames[-1] if frames else "none"])
 	await place(2070)
 	await steps(20)
@@ -614,6 +610,7 @@ func _run() -> void:
 	var run_second := await jump(60)
 	Input.action_release("move_right")
 	check("it works at a run", run_second.height - run_first.height > 8.0 and run_second.distance > run_first.distance, "%.1f then %.1f high, %.0f then %.0f far" % [run_first.height, run_second.height, run_first.distance, run_second.distance])
+	check("  where the second is a somersault", &"somersault" in run_second.seen and not &"somersault" in run_first.seen)
 	await place(60)
 	await steps(20)
 	player.position.y = -60.0

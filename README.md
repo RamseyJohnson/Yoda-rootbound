@@ -22,7 +22,6 @@
 | Throw or pull them | Aim, then let go of B | Aim, then let go of C or J |
 | Ground slam | Charge, and let go with nothing aimed | Same |
 | Next test room | Menu | T |
-| Second jump: regular or somersault (testing only) | Press the left stick | J |
 | Core level 1, 2 or 3 (testing only) | Press the right stick | L |
 | Core speed | Hold right trigger | Hold Shift |
 | Cling to a wall | Hold towards it in the air | Same |

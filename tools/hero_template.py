@@ -284,7 +284,7 @@ class Figure:
 def figure(mirror,hip,lean,hy,sy,hd,legs,hand=None,other=None,arms=1,curve=0,palms=None):
     """hip: x and y. hy, sy, hd: yaw of hips, shoulders and head. legs: {'w': ..., 'o': ...}, each
     ('foot', x, height, pitch, which way the knee bends), ('bend', thigh, knee) or ('kick', direction, stretch).
-    hand: direction and reach of his right hand. arms: how much to stretch his arms. curve: how far his belly is pushed forward.
+    hand: direction and reach of his right hand. arms: how much to stretch his arms, or a pair for right and left. curve: how far his belly is pushed forward.
     palms: which way his open right and left hands point, when they matter. Returns the drawing and where that hand is."""
     f=Figure(mirror); l=math.radians(lean)
     def turn(yaw,side,ahead=0,up=0): a=math.radians(yaw); return (ahead*math.cos(a)-side*math.sin(a),-up,ahead*math.sin(a)+side*math.cos(a))
@@ -312,10 +312,10 @@ def figure(mirror,hip,lean,hy,sy,hd,legs,hand=None,other=None,arms=1,curve=0,pal
     if front[2]*f.m>.9: f.limb(add(add(chest,front),(0,1,0)),add(add(chest,front),(0,3,0)),1.9,1.5,'chest',.6)
     at=None
     for k,s_ in (('w',1),('o',-1)):
-        n=f.key[k]; j=add(top,turn(sy,3.3*s_,0,-.8)); d,r=(hand if k=='w' else other); long=(UA+FA)*arms; span=long*min(r,.995); w=add(j,d,span)
+        n=f.key[k]; j=add(top,turn(sy,3.3*s_,0,-.8)); d,r=(hand if k=='w' else other); long=(UA+FA)*(arms[0 if k=='w' else 1] if isinstance(arms,tuple) else arms); span=long*min(r,.995); w=add(j,d,span)
         mid=add(j,d,span/2); off=math.sqrt(max(0,long**2/4-span*span/4)); out=turn(sy,s_*.8,-.4,-.7); dot=sum(a*b for a,b in zip(out,d)); e=add(mid,unit(add(out,d,-dot)),off)
         f.limb(j,e,1.75,1.45,n+'ua',s_*.3*math.cos(math.radians(sy))*f.m); f.limb(e,w,1.45,1.6,n+'fa',.4 if w[2]*f.m>0 else -.4)
-        if palms: f.limb(w,add(w,palms[0 if k=='w' else 1],2.3),1.45,1.0,n+'fa',.5 if w[2]*f.m>0 else -.3)
+        if palms and palms[0 if k=='w' else 1]: f.limb(w,add(w,palms[0 if k=='w' else 1],2.3),1.45,1.0,n+'fa',.5 if w[2]*f.m>0 else -.3)
         if k=='w': at=f.flat(w)
     hp=add(top,(math.sin(l*.45)*1.0+.9,-math.cos(l*.45),0),4.9); f.parts.append((.1,'head',f.flat(hp),hd*f.m))
     return f.draw(),at
@@ -433,9 +433,9 @@ def core_moves(m):
     def lunge(sink,lean,ahead,lift,back_hand,x=0,reach=.97):
         front=('set',(7.6+x*.3,6.1-sink*.6),(7.8,0 if m else -.9),0); back=('set',(-8+x*.3,5-sink*.7),(-11.6,-.9 if m else 0),180)
         yaw,chest,look=(-34,-16,-34) if m else (34,42,36)
-        return figure(m,(23.2+x,G-1.2-8+sink),lean,yaw,chest,look,dict(w=back,o=front),back_hand,(vec(-6 if m else 8,lift),reach),1.5,0,(vec(180,30),vec(0,ahead)))[0]
-    high=(vec(150,48),.86)
-    moves['corecharge']=[lunge(0,24,70,4,high),lunge(.8,27,76,7,(vec(150,52),.86)),lunge(1.3,29,82,9,(vec(152,55),.88))]
+        return figure(m,(23.2+x,G-1.2-8+sink),lean,yaw,chest,look,dict(w=back,o=front),back_hand,(vec(-6 if m else 8,lift),reach),(1.08,1.5),0,(None,vec(0,ahead)))[0]
+    high=(vec(158,34),.97)   # short and nearly straight
+    moves['corecharge']=[lunge(0,24,70,4,high),lunge(.8,27,76,7,(vec(158,37),.97)),lunge(1.3,29,82,9,(vec(158,40),.97))]
     # The same stance, with his open hand lifting things into the air.
     moves['corelift']=[lunge(.4,3,96,3+o,high,-1,1) for o in (0,6)]
     # Both hands throwing, in steps of 22.5 degrees from straight up to straight down. The last frame gathers.
@@ -461,7 +461,7 @@ def core_moves(m):
     rows.append(planted(m,-1,11.6,6,20,40,6,(-7,0,0),(6.5,0,0),(vec(120,-20),.5),(vec(20,-50),.7)))
     moves['coretap']=rows
     # Braced, drawing things in to one open hand. The last frame is taking one in.
-    moves['coreabsorb']=[lunge(sink,lean,84,0,(vec(152,40),.84),x,r) for sink,lean,x,r in ((1.6,13,-.4,.98),(1.9,12,-.7,.95),(2.2,0,-2.4,.84))]
+    moves['coreabsorb']=[lunge(sink,lean,84,0,high,x,r) for sink,lean,x,r in ((1.6,13,-.4,.98),(1.9,12,-.7,.95),(2.2,0,-2.4,.84))]
     return moves
 # name, hip, lean, shoulder yaw, head yaw, curve of his back, right leg, left leg, right arm, left arm, stick.
 HURT=[('hurt',(21.6,36),-24,12,0,1.6,('foot',-8,0,0),('bend',58,40),(24,34),(-12,20),(40,60)),('hurt',(21.4,36.8),-16,8,0,1,('foot',-8,0,0),('bend',44,46),(20,4),(-10,-8),(30,40)),
