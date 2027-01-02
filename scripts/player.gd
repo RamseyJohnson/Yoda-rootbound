@@ -34,8 +34,6 @@ extends CharacterBody2D
 @export var second_jump_extra := 11.0
 ## How long after landing he can still do it.
 @export var second_jump_window := 0.13
-## Whether the second jump looks like any other, or is a quick somersault. Being compared.
-@export_enum("Regular", "Somersault") var second_jump_look := 1
 ## Length of the somersault. It is only visual, and speeds up if he lets go of jump early.
 @export var second_flip_time := 0.3
 
@@ -400,7 +398,8 @@ func _jump(direction: float) -> void:
 	_jumped_from = global_position.y
 	if not _first_jump:
 		height += second_jump_extra
-		_flip = 0.0 if second_jump_look == 1 else 1.0
+		# Going sideways he somersaults. Straight up, it looks like any other jump.
+		_flip = 0.0 if direction != 0.0 or absf(velocity.x) > TRAVEL_SPEED else 1.0
 		_flip_rate = 1.0 / second_flip_time
 	_second_jump_left = 0.0
 	velocity.y = -sqrt(2.0 * _gravity() * height)
