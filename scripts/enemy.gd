@@ -29,7 +29,20 @@ signal died
 @export var comes_back := 0.0
 
 ## Every state any enemy uses. The first few and the last few are handled here.
-enum State { PROWL, ALERT, CHASE, WINDUP, POUNCE, BITE, TIRED, SPRING, STAGGER, HELD, THROWN, DEAD, AIM, FIRE, STEAM }
+enum State { PROWL, ALERT, CHASE, WINDUP, POUNCE, BITE, TIRED, SPRING, STAGGER, HELD, THROWN, DEAD, AIM, FIRE, STEAM, OVERLOAD, BLAST }
+
+## Special attacks warn him with a colour. The redder, the worse. Ordinary attacks have none, and any hit stops them.
+## Yellow: only the core stops it. He can dodge it, and absorb it if it is a shot.
+## Orange: nothing stops it. He can dodge it.
+## Red: nothing stops it and he can't dodge it. He has to get out of its reach.
+enum Danger { NONE, YELLOW, ORANGE, RED }
+const DANGER_COLOURS: Array[Color] = [Color.WHITE, Color(1.0, 0.9, 0.2), Color(1.0, 0.48, 0.05), Color(1.0, 0.1, 0.16)]
+## How much harder than an ordinary attack each one hits.
+const DANGER_DAMAGE: Array[float] = [1.0, 1.5, 2.0, 3.0]
+## It starts with one quick flash for yellow, two for orange and three for red, so it doesn't rest on colour alone.
+const FLASH_TIME := 0.16
+## How long it is dazed when the core stops a yellow attack.
+const DAZE_TIME := 1.0
 
 const GRAVITY := 900.0
 const DUST := Color(0.8, 0.86, 0.8, 0.85)
@@ -46,6 +59,11 @@ var sheets: Array = []
 var frame_size := Vector2i(48, 32)
 var rows := 1
 var spray_color := Color(0.62, 0.42, 0.66, 0.9)
+
+## The colour of the attack it is making.
+var danger := Danger.NONE
+var _danger_time := 0.0
+var _daze := 0.0
 
 var _time := 0.0
 var _landed_blow := false
@@ -134,7 +152,7 @@ func _ready() -> void:
 	_sprite = _make_sprite()
 	_sprite.material = ShaderMaterial.new()
 	_sprite.material.shader = Shader.new()
-	_sprite.material.shader.code = "shader_type canvas_item;\nuniform float flash = 0.0;\nuniform float fade = 1.0;\nvoid fragment() { vec4 c = texture(TEXTURE, UV); COLOR = vec4(mix(c.rgb, vec3(1.0, 0.35, 0.3), flash), c.a * fade); }"
+	_sprite.material.shader.code = "shader_type canvas_item;\nuniform float flash = 0.0;\nuniform vec3 tint = vec3(1.0, 0.35, 0.3);\nuniform float fade = 1.0;\nvoid fragment() { vec4 c = texture(TEXTURE, UV); COLOR = vec4(mix(c.rgb, tint, flash), c.a * fade); }"
 	_air = CoreWarble.around(self, body_size.x + 2.0)
 	_air.at = Vector2(0, -body_size.y * 0.7)
 
@@ -155,9 +173,45 @@ func _find_player() -> void:
 			add_collision_exception_with(_player)
 
 
+## Any change of state ends a special attack, unless it is carried on.
 func _go(next: State) -> void:
 	state = next
 	_time = 0.0
+	danger = Danger.NONE
+
+
+## The next part of the same special attack.
+func _carry_on(next: State) -> void:
+	var same := danger
+	_go(next)
+	danger = same
+
+
+## Starts a special attack, with its warning.
+func _threaten(next: State, level: Danger) -> void:
+	_go(next)
+	danger = level
+	_danger_time = 0.0
+
+
+func _danger_damage() -> float:
+	return damage * DANGER_DAMAGE[danger]
+
+
+## True while not even the core can stop it or move it.
+func unstoppable() -> bool:
+	return danger >= Danger.ORANGE
+
+
+## The core stops a yellow attack, and leaves it dazed.
+func _break_off() -> void:
+	danger = Danger.NONE
+	_daze = DAZE_TIME
+	_hits = 0
+	for i in 16:
+		_specks.add(global_position + Vector2(0, -body_size.y * 0.6), Vector2.from_angle(randf() * TAU) * randf_range(40, 130), DANGER_COLOURS[Danger.YELLOW], 0.45, 0.0, 2.0)
+	if is_instance_valid(_player):
+		_player.get_node("Camera").shake(2.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -166,6 +220,9 @@ func _physics_process(delta: float) -> void:
 	_flash = maxf(_flash - delta, 0.0)
 	_calm = maxf(_calm - delta, 0.0)
 	_straining = maxf(_straining - delta, 0.0)
+	_danger_time += delta
+	if state == State.STAGGER:
+		_daze = maxf(_daze - delta, 0.0)
 	if _calm == 0.0:
 		_hits = 0
 	if state != State.HELD:
@@ -176,7 +233,7 @@ func _physics_process(delta: float) -> void:
 		State.STAGGER:
 			if is_on_floor():
 				_slow(500.0, delta)
-			if _time > stun_time and is_on_floor():
+			if _time > stun_time and _daze == 0.0 and is_on_floor():
 				_recover()
 		State.HELD:
 			var wanted := ((_goal + Vector2(0, sin(_time * 3.0) * 2.0) - global_position) * 8.0).limit_length(200.0)
@@ -245,7 +302,7 @@ func _strike(area: Rect2) -> void:
 	area.position += global_position
 	if area.intersects(_player.body_area()):
 		_landed_blow = true
-		_player.take_hit(global_position, damage)
+		_player.take_hit(global_position, _danger_damage(), danger == Danger.RED)
 
 
 func _slow(rate: float, delta: float) -> void:
@@ -279,12 +336,15 @@ func _lose(power: float, knock: Vector2, spray: Vector2) -> void:
 	HitNumber.pop(self, power, body_size.y + 13.0)
 	for i in 6:
 		_specks.add(global_position + Vector2(0, -body_size.y * 0.6), (spray + Vector2.from_angle(randf() * TAU) * 0.7) * randf_range(30, 110), spray_color, 0.4, 0.0, 2.0)
-	if knock != Vector2.ZERO and state != State.HELD:
+	# Only the core knocks it back.
+	if knock != Vector2.ZERO and danger == Danger.YELLOW:
+		_break_off()
+	if knock != Vector2.ZERO and state != State.HELD and not unstoppable():
 		velocity = knock * knock_share
 	_face_him()
 	if health <= 0.0:
 		_die()
-	elif state != State.HELD and state != State.THROWN and not _steadfast() and _hits <= patience:
+	elif state != State.HELD and state != State.THROWN and not _steadfast() and danger == Danger.NONE and _hits <= patience:
 		# Past its patience, more hits still hurt but no longer hold it there.
 		if knock == Vector2.ZERO:
 			velocity = Vector2(0.0, maxf(velocity.y, 0.0))
@@ -315,7 +375,9 @@ func core_resist(shove := Vector2.ZERO) -> void:
 		return
 	_straining = 0.45
 	_dust(3)
-	if not _steadfast():
+	if danger == Danger.YELLOW:
+		_break_off()
+	if not _steadfast() and not unstoppable():
 		_go(State.STAGGER)
 		velocity = Vector2(shove.x, minf(velocity.y, 0.0))
 
@@ -336,6 +398,8 @@ func core_pushed(direction: Vector2, speed: float) -> void:
 func core_hold(_by: PhysicsBody2D) -> void:
 	if state == State.DEAD:
 		return
+	if danger == Danger.YELLOW:
+		_break_off()
 	_goal = global_position + Vector2(0, -4.0 if not is_on_floor() else -30.0)
 	_go(State.HELD)
 
@@ -350,7 +414,7 @@ func core_thrown(new_velocity: Vector2, _by: PhysicsBody2D) -> void:
 	if state == State.DEAD:
 		velocity = new_velocity * 0.5
 		return
-	if too_strong():
+	if too_strong() or unstoppable():
 		# It only gives a little ground.
 		core_resist(new_velocity * 0.22)
 		return
@@ -377,6 +441,7 @@ func reset() -> void:
 	health = max_health
 	_fade = 1.0
 	_hits = 0
+	_daze = 0.0
 	_go(State.PROWL)
 
 
@@ -399,9 +464,19 @@ func _show(delta: float) -> void:
 		sprite.flip_h = facing < 0
 		sprite.rotation = pose[3]
 	_sprite.position.x = pose[4]
+	var edge_colour := Color(1, 1, 1, _outline * 0.75)
+	var flash := 0.75 if _flash > 0.0 else 0.0
+	var tint := Color(1.0, 0.35, 0.3)
+	if danger != Danger.NONE:
+		edge_colour = Color(DANGER_COLOURS[danger], 0.85 + 0.15 * sin(_danger_time * 22.0))
+		if _flash <= 0.0:
+			tint = DANGER_COLOURS[danger]
+			var flashing := _danger_time < FLASH_TIME * danger and fmod(_danger_time, FLASH_TIME) < FLASH_TIME * 0.55
+			flash = 0.9 if flashing else 0.22
 	for edge in _edges:
-		edge.visible = _outline > 0.0
-	_edges[0].material.set_shader_parameter("tint", Color(1, 1, 1, _outline * 0.75))
-	_sprite.material.set_shader_parameter("flash", 0.75 if _flash > 0.0 else 0.0)
+		edge.visible = edge_colour.a > 0.0
+	_edges[0].material.set_shader_parameter("tint", edge_colour)
+	_sprite.material.set_shader_parameter("flash", flash)
+	_sprite.material.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
 	_sprite.material.set_shader_parameter("fade", _fade)
 	_air.show_for(state == State.HELD or _straining > 0.0 or (state == State.THROWN and velocity.length() > 90.0), delta)

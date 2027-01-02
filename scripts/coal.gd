@@ -1,11 +1,10 @@
 class_name Coal
 extends Node2D
 ## A hot coal fired by a Stoker. It flies straight, and breaks on walls, floors and loose objects.
-## The core absorb draws it in. A well-timed core push knocks it back at whatever fired it.
+## Shots that can be absorbed are yellow. The core absorb draws it in. A well-timed core push knocks it back at whatever fired it.
 
-const RADIUS := 3.5
-const COLOUR := Color(1.0, 0.56, 0.24)
-const EMBER := Color(1.0, 0.72, 0.36, 0.9)
+const COLOUR := Color(1.0, 0.8, 0.22)
+const EMBER := Color(1.0, 0.82, 0.4, 0.9)
 ## Once it is his, it turns pale.
 const RETURNED := Color(0.62, 0.95, 0.88)
 const RETURN_SPEED := 1.9
@@ -15,6 +14,7 @@ const RETURN_HELP := PI / 3.0
 
 var velocity := Vector2.ZERO
 var damage := 1.0
+var radius := 3.5
 ## Whatever fired it.
 var shooter: Node2D
 ## True once he has knocked it back.
@@ -47,11 +47,16 @@ func _physics_process(delta: float) -> void:
 		return
 	var player: CharacterBody2D = get_tree().get_first_node_in_group(&"player")
 	var step := velocity * delta
-	var ray := PhysicsRayQueryParameters2D.create(global_position, global_position + step + velocity.normalized() * RADIUS, 1 | 4 | (2 if his else 0), [player.get_rid()] if player else [])
+	var ray := PhysicsRayQueryParameters2D.create(global_position, global_position + step + velocity.normalized() * radius, 1 | 4 | (2 if his else 0), [player.get_rid()] if player else [])
 	var hit := get_world_2d().direct_space_state.intersect_ray(ray)
 	if hit:
 		if his and hit.collider.has_method(&"struck"):
-			hit.collider.struck(velocity.normalized(), RETURN_DAMAGE)
+			var power := RETURN_DAMAGE * (2.0 if radius > 5.0 else 1.0)
+			# It counts as the core, so it stops yellow attacks.
+			if hit.collider.has_method(&"core_hurt"):
+				hit.collider.core_hurt(power, velocity.normalized())
+			else:
+				hit.collider.struck(velocity.normalized(), power)
 			if hit.collider.has_method(&"choke"):
 				hit.collider.choke()
 		elif hit.collider is CoreObject:
@@ -69,11 +74,11 @@ func _physics_process(delta: float) -> void:
 		if way != Vector2.ZERO:
 			_turn_back(way)
 			return
-		if player.power.draw_in(global_position, RADIUS, COLOUR):
+		if player.power.draw_in(global_position, radius, COLOUR):
 			queue_free()
 			return
 		# A coal he dodges through doesn't get a second try at him.
-		if not _dodged and player.body_area().grow(RADIUS - 1.0).has_point(global_position):
+		if not _dodged and player.body_area().grow(radius - 1.0).has_point(global_position):
 			if player.take_hit(global_position - velocity.normalized() * 10.0, damage):
 				_burst(global_position, -velocity.normalized())
 				return
@@ -106,6 +111,6 @@ func _burst(at: Vector2, normal: Vector2) -> void:
 
 func _draw() -> void:
 	var colour := RETURNED if his else COLOUR
-	draw_circle(Vector2.ZERO, RADIUS + 1.5, Color(colour, 0.28))
-	draw_circle(Vector2.ZERO, RADIUS, colour)
-	draw_circle(Vector2.ZERO, RADIUS - 1.8, Color(1.0, 0.94, 0.72))
+	draw_circle(Vector2.ZERO, radius + 1.5, Color(colour, 0.28))
+	draw_circle(Vector2.ZERO, radius, colour)
+	draw_circle(Vector2.ZERO, radius * 0.5, Color(1.0, 0.94, 0.72))

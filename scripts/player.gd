@@ -706,12 +706,12 @@ func body_area() -> Rect2:
 
 
 ## Called by anything that hurts him. `from` is where it came from, so he is thrown the other way.
-## Returns false if he dodged it, or was still safe from the last one.
+## Returns false if he dodged it, or was still safe from the last one. Red attacks can't be dodged.
 ## Shots and electricity should ask power.draw_in() first.
-func take_hit(from := Vector2.INF, damage := 1.0) -> bool:
+func take_hit(from := Vector2.INF, damage := 1.0, undodgeable := false) -> bool:
 	if dead or _safe > 0.0:
 		return false
-	if is_invulnerable():
+	if is_invulnerable() and not undodgeable:
 		if not _dodge_paid:
 			_dodge_paid = true
 			energy.gain(clean_dodge_gain)

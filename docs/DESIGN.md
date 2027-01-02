@@ -61,8 +61,12 @@ Private fan project for friends and family. Not for publication.
 - Yoda also eats critters, which will refill some health. To come later.
 - Gauges, top to bottom: health red, gimer green, core energy teal, core speed yellow.
 - Ways to refill them so far, on trial: absorbing shots and defeating enemies give gimer, and a clean dodge through an attack gives core energy.
-- The Burr (placeholder name): a small, aggressive four-legged monster with thorns down its back. It prowls, runs him down, crouches as a warning, then pounces, or bites if he is right next to it. Then it pants for a moment, which is the time to hit it. His weapon doesn't knock it back. Each hit stuns it on the spot for a moment, and after three quick hits it springs away. It has 14 points, and no bar. The core can push, lift and throw it, and hitting a wall hard hurts it.
-- The Stoker (placeholder name): a factory droid, a boiler balanced on one fat wheel. It keeps its distance, glows white as it takes aim, then fires a burst of three hot coals. He can absorb them, dodge through them, jump them or hide behind something. Then it is burnt out for about two seconds, and hitting it doesn't wake it: that is the opening. Close to it while it is hot, or hit it three times quickly, and it swells up and blasts steam, which can't be absorbed. It has 15 points. When it breaks its wheel comes off, and he can throw it.
+- Special attacks are colour-coded. The enemy flashes, then keeps an outline and a faint tint in that colour until the attack is over. One flash for yellow, two for orange and three for red, so it doesn't rest on colour alone. The redder it is, the harder it hits, the longer the warning and the wider its reach. Ordinary attacks have no colour, and any hit stops them.
+  - Yellow: X doesn't stop it, the core (B) does. He can dodge it, and absorb it if it is a shot. Hits for 1.5. Stopping one leaves the enemy dazed for a second. All shots that can be absorbed are yellow.
+  - Orange: neither X nor B stops it. He can dodge it. Hits for 2.
+  - Red: nothing stops it and he can't dodge it, so he has to get out of its reach, which is drawn round it. Hits for 3.
+- The Burr (placeholder name): a small, aggressive four-legged monster with thorns down its back. It prowls, runs him down, crouches as a warning, then pounces, or bites if he is right next to it. Then it pants for a moment, which is the time to hit it. His weapon doesn't knock it back. Each hit stuns it on the spot for a moment, and after three quick hits it springs away. Every third pounce is a yellow one: a longer crouch, then a longer, harder leap. It has 14 points, and no bar. The core can push, lift and throw it, and hitting a wall hard hurts it.
+- The Stoker (placeholder name): a factory droid, a boiler balanced on one fat wheel. It keeps its distance, glows white as it takes aim, then fires a burst of three hot coals. He can absorb them, dodge through them, jump them or hide behind something. Then it is burnt out for about two seconds, and hitting it doesn't wake it: that is the opening. Close to it while it is hot, or hit it three times quickly, and it swells up and blasts steam, which is an orange attack and can't be absorbed. Its attacks go round in turn: a burst, one big yellow coal, a burst, then a red overload, for which it rolls in close. After that it is burnt out for longer. It has 15 points. When it breaks its wheel comes off, and he can throw it.
 - The launch angles off surfaces may need more work.
 - Keep a sense of forward travel in the air. When he falls while moving, his front leg reaches ahead to meet the landing, his back leg trails for balance and his arms are up.
 - The camera stays level on small jumps and keeps up with big launches and falls.
@@ -98,6 +102,14 @@ Starting moves: run, floaty jump with strong air control, dodge roll, three-hit 
 | 6 | Stillness | Slow time to pass fast machinery |
 | 7 | Lift | Move huge objects to open the last areas |
 
+The user's ideas for abilities that open up the map, being weighed up before the map is started. They should give different ways to set off triggers, climb, and break walls and barriers:
+
+- A large floor slam.
+- Swimming.
+- Burn: absorb fire, then shoot it.
+- Electrify: absorb electricity, then shoot it.
+- Perhaps a precise core move: something out of reach is lifted and placed exactly.
+
 - Flow: hits and clean dodges refill core energy. Standing still does not.
 - Monsters are fast and instinctive. Droids use patterns, shields and guns.
 - The map runs from living forest to factory, with the land sicker in between.
@@ -114,4 +126,5 @@ Starting moves: run, floaty jump with strong air control, dodge roll, three-hit 
 
 1. Test room, tuned until it feels good. Built: running, both jumps, the air dodge, the core push and wall moves. To come: dodge and Slingshot.
 2. Combat with one monster and one droid. Built: the Burr and the Stoker.
-3. First connected area of the map.
+3. Abilities that open up different areas.
+4. First connected area of the map. It waits for those, as it is a huge undertaking.
