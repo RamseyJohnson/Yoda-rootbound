@@ -31,6 +31,8 @@ const AIR := {
 	Vector2i(1, 0): &"air_f", Vector2i(1, -1): &"air_uf", Vector2i(0, -1): &"air_u", Vector2i(-1, -1): &"air_ub",
 	Vector2i(-1, 0): &"air_b", Vector2i(-1, 1): &"air_db", Vector2i(0, 1): &"air_d", Vector2i(1, 1): &"air_df",
 }
+## These use his feet, so what is in his weapon makes no difference.
+const KICKS: Array[StringName] = [&"air_b", &"air_ub", &"air_db"]
 ## times: seconds per frame. windup: frames before the two that hit.
 ## area: what it covers facing right, measured from his feet. push: where it knocks things.
 ## power and full: damage, and damage at full charge (0 means it cannot be charged).
@@ -134,6 +136,11 @@ func gravity_share() -> float:
 
 func charge_share() -> float:
 	return clampf(inverse_lerp(CHARGE_GRACE, charge_time, charge), 0.0, 1.0)
+
+
+## Forgets an X that was meant for something else.
+func forget_press() -> void:
+	_press = 0.0
 
 
 func cancel() -> void:
@@ -322,7 +329,13 @@ func _hit(data: Dictionary) -> void:
 		if attack == &"down":
 			# The sweep covers both sides, so it knocks things away from him.
 			push.x = absf(push.x) * signf(body.global_position.x - player.global_position.x)
-		body.struck(push.normalized(), power)
+		var kind: StringName = player.stored.weapon_kind
+		if kind != &"" and attack not in KICKS:
+			Elements.strike(body, push.normalized(), power, kind, false)
+			for i in 12:
+				player.specks.add(body.global_position + Vector2(0, -8), (push.normalized() + Vector2.from_angle(randf() * TAU) * 0.8) * randf_range(30, 130), Elements.BRIGHT[kind] if i % 3 == 0 else Elements.COLOURS[kind], 0.4, 0.0, 2.0)
+		else:
+			body.struck(push.normalized(), power)
 		if is_air():
 			air_ready = true
 			if data.get("pogo", false) and not _bounced:

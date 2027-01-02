@@ -5,15 +5,25 @@ extends Node2D
 ## <pose>_<near or far>_<front or back>. near is for facing right, far for facing left.
 
 const FRAME_WIDTH := 96
-const SETS: Array[StringName] = [&"idle", &"run", &"dash", &"skid", &"wallpush", &"cling", &"wallclimb", &"walljump", &"ledge", &"droproll", &"jump", &"runjump", &"fall", &"airtwist", &"somersault", &"corejump", &"corepush", &"corefly", &"corecharge", &"corelift", &"corethrow", &"corepull", &"coreslam", &"coretap", &"coreabsorb", &"coreabsorbair", &"coreburst", &"smashcharge", &"stow", &"crouch", &"hurt", &"death", &"heal"]
+const SETS: Array[StringName] = [&"idle", &"run", &"dash", &"skid", &"wallpush", &"cling", &"wallclimb", &"walljump", &"ledge", &"droproll", &"jump", &"runjump", &"fall", &"airtwist", &"somersault", &"corejump", &"corepush", &"corefly", &"corecharge", &"corelift", &"corethrow", &"corepull", &"coreslam", &"coretap", &"coreabsorb", &"coreabsorbair", &"coreburst", &"smashcharge", &"imbue", &"imbueair", &"stow", &"crouch", &"hurt", &"death", &"heal"]
 
+## "stick" is the plain one he starts with. "gimer" is the upgrade that lets him heal.
 @export var weapon := "stick":
 	set(value):
 		weapon = value
 		if is_node_ready():
 			_load()
 
+const IMBUE := preload("res://shaders/imbue.gdshader")
+## It gutters for this long before it goes out.
+const GUTTER := 1.4
+
 var _sheets := {}
+var _flames: ShaderMaterial
+var _age := 0.0
+var _ember_timer := 0.0
+## Where the weapon is in each frame of each sheet, for embers.
+var _spots := {}
 
 @onready var behind: Sprite2D = $Behind
 @onready var in_front: Sprite2D = $"../WeaponInFront"
@@ -25,6 +35,7 @@ func _ready() -> void:
 
 func _load() -> void:
 	_sheets.clear()
+	_spots.clear()
 	for animation: StringName in SETS + $"../Melee".ATTACKS.keys():
 		for side: String in ["near", "far"]:
 			for part: String in ["front", "back"]:
@@ -53,3 +64,57 @@ func _draw_layer(layer: Sprite2D, key: String, body: AnimatedSprite2D, drawn: bo
 	layer.flip_h = body.flip_h
 	layer.modulate = tint
 	layer.position = body.position
+
+
+func heals() -> bool:
+	return weapon == "gimer"
+
+
+## Shows the energy in it, called every physics frame. `left` is how many seconds it has to go.
+func burn(kind: StringName, left: float, delta: float) -> void:
+	if kind == &"":
+		in_front.material = null
+		behind.material = null
+		return
+	if _flames == null:
+		_flames = ShaderMaterial.new()
+		_flames.shader = IMBUE
+	_age += delta
+	in_front.material = _flames
+	behind.material = _flames
+	_flames.set_shader_parameter("style", [Elements.FIRE, Elements.ELECTRIC, Elements.PLASMA].find(kind))
+	_flames.set_shader_parameter("colour", Elements.COLOURS[kind])
+	_flames.set_shader_parameter("bright", Elements.BRIGHT[kind])
+	_flames.set_shader_parameter("age", _age)
+	_flames.set_shader_parameter("strength", 1.0 if left > GUTTER else 0.25 + 0.6 * absf(sin(left * 13.0)))
+	_ember_timer -= delta
+	if _ember_timer <= 0.0:
+		_ember_timer = 0.035
+		for layer: Sprite2D in [in_front, behind]:
+			if not layer.visible:
+				continue
+			var spots := _spots_in(layer)
+			if spots.is_empty():
+				continue
+			var spot: Vector2 = spots[randi() % spots.size()]
+			if layer.flip_h:
+				spot.x = FRAME_WIDTH - 1 - spot.x
+			var drift := Vector2(randf_range(-12, 12), randf_range(-40, -12)) if kind == Elements.FIRE else Vector2.from_angle(randf() * TAU) * randf_range(10, 45)
+			get_parent().specks.add(layer.global_position + layer.offset + spot, drift, Color(Elements.COLOURS[kind], 0.9), 0.45, 0.0, 2.0 if randf() < 0.4 else 1.0)
+
+
+func _spots_in(layer: Sprite2D) -> PackedVector2Array:
+	var key := [layer.texture, layer.frame]
+	if _spots.has(key):
+		return _spots[key]
+	var found := PackedVector2Array()
+	var picture := layer.texture.get_image()
+	if picture and not picture.is_empty():
+		if picture.is_compressed():
+			picture.decompress()
+		for y in range(0, picture.get_height(), 2):
+			for x in range(0, FRAME_WIDTH, 2):
+				if picture.get_pixel(layer.frame * FRAME_WIDTH + x, y).a > 0.5:
+					found.append(Vector2(x, y))
+	_spots[key] = found
+	return found

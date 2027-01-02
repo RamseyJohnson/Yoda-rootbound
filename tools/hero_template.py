@@ -473,6 +473,13 @@ def core_moves(m):
         return figure(m,(23.4+x*.5,G-1.2-11),lean,yaw,chest,look,dict(w=('bend',-16,62),o=('bend',62,88)),high,(vec(across,a),reach),(1.08,1.5),0,(None,vec(0,a+84)))[0]
     for name,air in (('coreabsorb',False),('coreabsorbair',True)):
         moves[name]=[drawing_in(90-22.5*n,k,air) for n in range(9) for k in (0,1)]
+    # Putting stored energy into his weapon: he holds it up in front of him and sweeps his left palm along it.
+    def sweeping(palm,reach,lean,air):
+        right=(vec(24,-16),.66); left=(vec(*palm),reach); yaw,chest,look=(-20,-6,-30) if m else (20,26,32)
+        if air: return figure(m,(23.6,G-1.2-11),lean,yaw,chest,look,dict(w=('bend',-16,62),o=('bend',62,88)),right,left,1.15,0,(None,vec(0,40)))[0]
+        return planted(m,-.6,11,lean,yaw,chest,look,(-6.4,0,180,-1),(6.4,0,0,1),right,left,(None,vec(0,40)),1.15)
+    for name,air in (('imbue',False),('imbueair',True)):
+        moves[name]=[sweeping(p,r,l,air) for p,r,l in (((18,-20),.66,6),((6,2),.86,3),((2,22),1.0,-2))]
     # The outward burst: he gathers himself in, then shoves out to both sides at once, chest to the camera.
     t=-1 if m else 1; out,back_=(0,180) if m else (180,0)   # the sides his right and left hands go to
     moves['coreburst']=[planted(m,-.4,8.8,20,24*t,30*t,10*t,(-6.6,0,180,-1),(6.6,0,0,1),(vec(20*t,-4),.42),(vec(-20*t,8),.42),(vec(0,80),vec(0,80))),
@@ -490,7 +497,8 @@ def core_moves(m):
 # His weapon in each of those frames: direction, and how far it reaches either side of his hand. None once it is put away.
 def core_sticks():
     over=[(vec(14,36),15,6)]*3; flat=(vec(4,4),10.5,10.5); rest=(vec(200,38),10.5,10.5)
-    return dict(corecharge=over,corelift=over[:2],coreabsorb=over*6,coreabsorbair=over*6,coreburst=[(vec(10,64),10.5,10.5),(vec(0,86),10.5,10.5),(vec(0,80),10.5,10.5),(vec(0,60),10.5,10.5)],smashcharge=[(vec(0,172),10.5,10.5)]*3,coretap=[rest]*6,
+    sweep=[(vec(8,34),15,6),(vec(8,36),15,6),(vec(8,40),15,6)]
+    return dict(imbue=sweep,imbueair=sweep,corecharge=over,corelift=over[:2],coreabsorb=over*6,coreabsorbair=over*6,coreburst=[(vec(10,64),10.5,10.5),(vec(0,86),10.5,10.5),(vec(0,80),10.5,10.5),(vec(0,60),10.5,10.5)],smashcharge=[(vec(0,172),10.5,10.5)]*3,coretap=[rest]*6,
         corethrow=[(vec(0,a+78),10.5,10.5) for a in (90-22.5*n for n in range(9))]+[(vec(170,52),10.5,10.5)],
         corepull=[(vec(0,78),10.5,10.5),(vec(160,30),10.5,10.5),(vec(170,70),10.5,10.5),(vec(180,20),10.5,10.5)],
         coreslam=[(vec(0,172),10.5,10.5),flat,flat],
@@ -613,10 +621,31 @@ WOOD,WOOD_D,SMEAR,SMEAR_D=(176,128,82,255),(112,76,56,255),(246,240,222,255),(20
 def solid(img,draw,colour):
     m=Image.new("L",(WW*S,WH*S)); draw(ImageDraw.Draw(m)); m=m.resize((WW,WH),Image.BOX).point(lambda v:255 if v>=112 else 0); img.paste(colour,(0,0),m)
 def shift(p): return (p[0]-24+AX,p[1]-47+AY)
+STYLES=("stick","gimer"); STYLE="stick"; CURL=1   # every weapon is drawn for every pose, each into its own folder
+BARK,BARK_D,BARK_L=(150,104,58,255),(88,58,38,255),(190,144,86,255)
+def crook(img,x,y,ux,uy,front,back):
+    """The gimer stick: gnarled, a little bent, with a knob at the butt and its far end curled over into a hook."""
+    k=min(1,(front+back)/17); r=2.5*k; nx,ny=-uy,ux   # the hook curls to this side
+    if nx<0 or (abs(nx)<.01 and ny<0): nx,ny=-nx,-ny
+    nx,ny=nx*CURL,ny*CURL
+    n=26; line=[]; top=max(front-r,1)
+    for i in range(n+1):
+        s=-back+(top+back)*i/n; w=(math.sin(s*.55+.8)*.5+math.sin(s*1.3)*.2)*k
+        line.append((x+ux*s+nx*w,y+uy*s+ny*w,1.02+.16*math.sin(s*1.9)+(.55 if i<3 else 0)))
+    ex,ey,_=line[-1]; cx,cy=ex+nx*r,ey+ny*r
+    for i in range(1,15):
+        a=math.radians(165*i/14); line.append((cx-nx*r*math.cos(a)+ux*r*math.sin(a),cy-ny*r*math.cos(a)+uy*r*math.sin(a),1.0-.25*i/14))
+    def paint(grow,ox,oy,part): return lambda d:[d.ellipse([(px+ox-(w+grow))*S,(py+oy-(w+grow))*S,(px+ox+w+grow)*S,(py+oy+w+grow)*S],fill=255) for px,py,w in part]
+    solid(img,paint(.12,0,0,line),BARK_D); solid(img,paint(-.42,0,-.4,line),BARK)
+    for i in (5,14,21): px,py,w=line[i]; solid(img,paint(-.35,0,-.3,[(px,py,1.0)]),BARK_L)
 def stick(img,hand,angle,front,back,fist):
     """Angle in degrees, 0 pointing ahead and 90 pointing up. front and back are the lengths either side of his hand."""
     x,y=shift(hand); t=math.radians(angle); ux,uy=math.cos(t),-math.sin(t)
     tip,butt=(x+ux*front,y+uy*front),(x-ux*back,y-uy*back)
+    if STYLE=="gimer":
+        crook(img,x,y,ux,uy,front,back)
+        if fist: solid(img,lambda d:d.ellipse([(x-1.7)*S,(y-1.7)*S,(x+1.7)*S,(y+1.7)*S],fill=255),(C['nfa'],)*3+(255,))
+        return
     def bar(w,ox=0,oy=0): return lambda d:d.line([((butt[0]+ox)*S,(butt[1]+oy)*S),((tip[0]+ox)*S,(tip[1]+oy)*S)],fill=255,width=int(w*S))
     solid(img,bar(2.1),WOOD_D); solid(img,bar(1.25,0,-.35),WOOD)
     if fist: solid(img,lambda d:d.ellipse([(x-1.7)*S,(y-1.7)*S,(x+1.7)*S,(y+1.7)*S],fill=255),(C['nfa'],)*3+(255,))
@@ -640,14 +669,16 @@ def swoosh(layers,path,centre,radius,a0,a1,thick,mirror,floor=None):
             if quads[k]: solid_quads(layers[k],quads[k],colour)
 HOLD=dict(idle=(24,0),run=(12,.3),dash=(16,.15),jump=(42,.22),runjump=(18,.22),fall=(38,0),airtwist=(74,0),droproll=(8,0),somersault=(62,1),corejump=(62,1),corepush=(62,1),corefly=(146,1))   # stick angle, and how much it follows his forearm
 SETS=dict(idle=idle,run=run,dash=dash,jump=jump,runjump=runjump,fall=fall,airtwist=airtwist,droproll=droproll,somersault=somersault,corejump=corejump,corepush=corepush,corefly=corefly)
-WOUT=os.path.join(OUT,"..","weapons","stick"); os.makedirs(WOUT,exist_ok=True)
+WOUT=os.path.join(OUT,"..","weapons"); [os.makedirs(os.path.join(WOUT,s),exist_ok=True) for s in STYLES]
 def weapon_sheet(name,side,count,draw):
     """draw(layers, n) paints frame n, where layers[0] is in front of his body and layers[1] behind it."""
-    strips=[Image.new("RGBA",(WW*count,WH)) for _ in range(2)]
-    for n in range(count):
-        layers=[Image.new("RGBA",(WW,WH)) for _ in range(2)]; draw(layers,n)
-        for strip,i in zip(strips,layers): strip.paste(i,(WW*n,0))
-    for strip,part in zip(strips,("front","back")): strip.save(os.path.join(WOUT,f"{name}_{side}_{part}.png"))
+    global STYLE
+    for STYLE in STYLES:
+        strips=[Image.new("RGBA",(WW*count,WH)) for _ in range(2)]
+        for n in range(count):
+            layers=[Image.new("RGBA",(WW,WH)) for _ in range(2)]; draw(layers,n)
+            for strip,i in zip(strips,layers): strip.paste(i,(WW*n,0))
+        for strip,part in zip(strips,("front","back")): strip.save(os.path.join(WOUT,STYLE,f"{name}_{side}_{part}.png"))
 for side in ("near","far"):
     for name,frames in SETS.items():
         def held(layers,n):
@@ -677,9 +708,12 @@ for (name,side),frames in MELEE.items():
 for side in ("near","far"):
     for name,sticks in core_sticks().items():
         def gripped(layers,n):
+            global CURL
+            CURL=-1 if name in ('corecharge','corelift','coreabsorb','coreabsorbair') else 1
             if sticks[n]:
                 d,front,back=sticks[n]; x,y,z=RIGHT[id(CORE[side][name][n])]; stick3(layers,(x,min(y,45.4),z),(d[0],d[1],d[2]*(-1 if side=="far" else 1)),front,back,C['nfa'] if side=="near" else C['ffa'],AY-.6)
         weapon_sheet(name,side,len(CORE[side][name]),gripped)
+CURL=1
 def bitten(layers,n):
     """The stick lies level across his mouth, with his fists over it."""
     y=healing[n][1]; stick(layers[0],(24,y),0,11.5,11.5,False)

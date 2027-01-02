@@ -1,5 +1,6 @@
 extends Node
-## Healing. His stick is cut from a gimer bush, whose wood is full of goodness and regrows even after it is cut.
+## Healing. It needs the gimer stick, which he finds later on. The plain one he starts with can't do it.
+## The gimer stick is cut from a gimer bush, whose wood is full of goodness and regrows even after it is cut.
 ## Holding the button makes him bite it. That needs a full gimer gauge, empties it, and gives back health.
 ## If he is hurt or lets go early, he keeps the gimer.
 
@@ -86,12 +87,14 @@ func tick(free: bool, on_floor: bool, delta: float) -> void:
 			_draw_in(delta)
 			if bitten >= bite_time:
 				_heal()
-	elif free and on_floor and not busy() and Input.is_action_just_pressed(&"heal"):
+	elif free and on_floor and not busy() and player.weapon.heals() and Input.is_action_just_pressed(&"heal"):
 		if not full() or player.health.full():
 			denied = 0.4
 		else:
 			bitten = delta
 			player.armed = true
+			# He isn't going to bite it while it is on fire.
+			player.stored.clear_weapon()
 	_air.strength = lerpf(0.5, 2.2, bite_share())
 	_air.pull = 1.2 * bite_share()
 	_air.show_for(bitten > 0.0, delta)
