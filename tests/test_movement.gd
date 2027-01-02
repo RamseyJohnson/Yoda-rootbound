@@ -567,5 +567,51 @@ func _run() -> void:
 	await steps(90)
 	check("comes back after a fall", player.is_on_floor() and player.position.y < 1.0, str(player.position))
 
+	# The second jump: again straight after landing from a first.
+	await place(60)
+	await steps(20)
+	var first := await jump(60)
+	var second := await jump(60)
+	check("a second jump goes a little higher", second.height - first.height > 8.0 and second.height - first.height < 14.0, "%.1f then %.1f" % [first.height, second.height])
+	check("  with a pike flip", &"pike" in second.seen and not &"pike" in first.seen)
+	var third := await jump(60)
+	check("  and the third is ordinary again", absf(third.height - first.height) < 1.0 and not &"pike" in third.seen, "%.1f" % third.height)
+	await steps(20)
+	await jump(60)
+	await steps(12)
+	var late := await jump(60)
+	check("waiting too long gives an ordinary jump", absf(late.height - first.height) < 1.0, "%.1f" % late.height)
+	await steps(20)
+	await jump(60)
+	Input.action_press("jump")
+	var frames := []
+	for i in 60:
+		await physics_frame
+		if i == 1:
+			Input.action_release("jump")
+		if player.sprite.animation == &"pike":
+			frames.append(player.sprite.frame)
+		elif i > 5:
+			break
+	check("a tapped second jump still finishes its flip", not frames.is_empty() and frames[-1] >= 6, "%d frames, ended on %s" % [frames.size(), frames[-1] if frames else "none"])
+	await place(2070)
+	await steps(20)
+	await jump(60)
+	var short_of := player.position.y
+	await jump(60)
+	check("the 35 high ledge needs a second jump", short_of > -1.0 and player.position.y < -30.0, "%.0f then %.0f" % [short_of, player.position.y])
+	await place(1560)
+	await steps(20)
+	Input.action_press("move_right")
+	await steps(20)
+	var run_first := await jump(60)
+	var run_second := await jump(60)
+	Input.action_release("move_right")
+	check("it works at a run", run_second.height - run_first.height > 8.0 and run_second.distance > run_first.distance, "%.1f then %.1f high, %.0f then %.0f far" % [run_first.height, run_second.height, run_first.distance, run_second.distance])
+	await place(60)
+	await steps(20)
+	player.position.y = -60.0
+	await steps(40)
+
 	print("%d failed" % failures)
 	quit(1 if failures else 0)
