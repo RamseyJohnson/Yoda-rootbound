@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d202vvxhbxare"
-path="res://.godot/imported/pike_near_back.png-37e0a8bd14c13dff381a49b73f2bac01.ctex"
+uid="uid://swp5cwc3itn7"
+path="res://.godot/imported/somersault_far_back.png-7b1245cfe5b9dd847ffd2827cdbd3e16.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/weapons/stick/pike_near_back.png"
-dest_files=["res://.godot/imported/pike_near_back.png-37e0a8bd14c13dff381a49b73f2bac01.ctex"]
+source_file="res://assets/weapons/stick/somersault_far_back.png"
+dest_files=["res://.godot/imported/somersault_far_back.png-7b1245cfe5b9dd847ffd2827cdbd3e16.ctex"]
 
 [params]
 

@@ -34,8 +34,10 @@ extends CharacterBody2D
 @export var second_jump_extra := 11.0
 ## How long after landing he can still do it.
 @export var second_jump_window := 0.13
-## Length of the flip with straight legs. It is only visual, and speeds up if he lets go of jump early.
-@export var pike_time := 0.4
+## Whether the second jump looks like any other, or is a quick somersault. Being compared.
+@export_enum("Regular", "Somersault") var second_jump_look := 1
+## Length of the somersault. It is only visual, and speeds up if he lets go of jump early.
+@export var second_flip_time := 0.3
 
 @export_group("Core push")
 ## On: the stick points where his hands push, and he is thrown the other way.
@@ -130,7 +132,6 @@ const TWIST_FRAMES := 6
 const GHOST_INTERVAL := 0.09
 const SOMERSAULT_FRAMES := 6
 const DROP_FRAMES := 8
-const PIKE_FRAMES := 8
 ## Sideways speed above which he falls and lands as if travelling.
 const TRAVEL_SPEED := 60.0
 ## He counts as standing still below this speed.
@@ -177,8 +178,8 @@ var _core_buffer := 0.0
 var _somersault := 0.0
 var _flip_start := 0.0
 ## How far through the second jump's flip he is, from 0 to 1. At 1 it is over.
-var _pike := 1.0
-var _pike_rate := 0.0
+var _flip := 1.0
+var _flip_rate := 0.0
 ## True while the jump he is in, or has just landed from, can lead to a second jump.
 var _first_jump := false
 var _second_jump_left := 0.0
@@ -250,7 +251,7 @@ func _physics_process(delta: float) -> void:
 			_fall(delta)
 	elif wall.mode == wall.Mode.LEDGE:
 		_somersault = 0.0
-		_pike = 1.0
+		_flip = 1.0
 		_push_hold = 0.0
 		_drop = 0.0
 		_rising_jump = false
@@ -271,7 +272,7 @@ func _physics_process(delta: float) -> void:
 		if wall.on_wall():
 			wall.move(delta)
 			_somersault = 0.0
-			_pike = 1.0
+			_flip = 1.0
 			_push_hold = 0.0
 			_rising_jump = false
 		else:
@@ -301,7 +302,7 @@ func _physics_process(delta: float) -> void:
 	if _rising_jump and velocity.y < 0.0 and not Input.is_action_pressed(&"jump"):
 		velocity.y *= release_cut
 		_rising_jump = false
-		_hurry_pike()
+		_hurry_flip()
 
 	if wall.mode != wall.Mode.LEDGE:
 		move_and_slide()
@@ -311,7 +312,7 @@ func _physics_process(delta: float) -> void:
 			_land_time = LAND_FRAME_TIME * 2.0
 			_second_jump_left = second_jump_window if _first_jump else 0.0
 			_first_jump = false
-			_pike = 1.0
+			_flip = 1.0
 			_rising_jump = false
 		if core != Core.WINDUP:
 			core = Core.READY
@@ -326,7 +327,7 @@ func _physics_process(delta: float) -> void:
 		_air_time += delta
 	_land_time = maxf(_land_time - delta, 0.0)
 	_second_jump_left = maxf(_second_jump_left - delta, 0.0)
-	_pike = minf(_pike + _pike_rate * delta, 1.0)
+	_flip = minf(_flip + _flip_rate * delta, 1.0)
 	_somersault = maxf(_somersault - delta, 0.0)
 	_hurt = maxf(_hurt - delta, 0.0)
 	_safe = maxf(_safe - delta, 0.0)
@@ -399,8 +400,8 @@ func _jump(direction: float) -> void:
 	_jumped_from = global_position.y
 	if not _first_jump:
 		height += second_jump_extra
-		_pike = 0.0
-		_pike_rate = 1.0 / pike_time
+		_flip = 0.0 if second_jump_look == 1 else 1.0
+		_flip_rate = 1.0 / second_flip_time
 	_second_jump_left = 0.0
 	velocity.y = -sqrt(2.0 * _gravity() * height)
 	_rising_jump = true
@@ -410,13 +411,13 @@ func _jump(direction: float) -> void:
 
 
 ## After a short hop he has less time in the air, so he turns over faster and still lands on his feet.
-func _hurry_pike() -> void:
-	if _pike >= 1.0:
+func _hurry_flip() -> void:
+	if _flip >= 1.0:
 		return
 	var up := -velocity.y / _gravity()
 	var height := (global_position.y - _jumped_from) * -1.0 + velocity.y * velocity.y / (2.0 * _gravity())
 	var down := sqrt(maxf(2.0 * height / (_gravity() * fall_multiplier), 0.0))
-	_pike_rate = maxf(_pike_rate, (1.0 - _pike) / maxf(up + down - 0.03, 0.1))
+	_flip_rate = maxf(_flip_rate, (1.0 - _flip) / maxf(up + down - 0.03, 0.1))
 
 
 ## Down and jump on a thin floor slips him through it. Returns false if the floor is solid.
@@ -513,7 +514,7 @@ func wants_to_jump() -> bool:
 func attack_started(in_air: bool) -> void:
 	armed = true
 	_somersault = 0.0
-	_pike = 1.0
+	_flip = 1.0
 	_drop = 0.0
 	_push_hold = 0.0
 	if in_air:
@@ -567,7 +568,7 @@ func _crouch(direction: float, on_floor: bool) -> void:
 
 ## Turns sheets into animations. Attacks become <attack>_near and <attack>_far.
 func _add_sprites() -> void:
-	var sheets := {&"dash": "dash", &"pike": "pike", &"droproll": "droproll", &"heal": "heal"}
+	var sheets := {&"dash": "dash", &"droproll": "droproll", &"heal": "heal"}
 	for attack: StringName in melee.ATTACKS.keys() + [&"crouch", &"skid", &"hurt", &"death"]:
 		for side: String in ["near", "far"]:
 			var animation := StringName("%s_%s" % [attack, side])
@@ -662,7 +663,7 @@ func take_hit(from := Vector2.INF, damage := 1.0) -> bool:
 	_dodge = 0.0
 	_drop = 0.0
 	_somersault = 0.0
-	_pike = 1.0
+	_flip = 1.0
 	_push_hold = 0.0
 	_rising_jump = false
 	if core != Core.READY:
@@ -720,7 +721,7 @@ func _dodge_start() -> void:
 	_buffer = 0.0
 	melee.cancel()
 	_somersault = 0.0
-	_pike = 1.0
+	_flip = 1.0
 	_rising_jump = false
 	_dodge_velocity()
 
@@ -845,7 +846,7 @@ func _core_step(delta: float) -> void:
 	elif _core_timer <= 0.0 or is_on_ceiling() or is_on_wall():
 		core = Core.FREEFALL
 		_somersault = 0.0
-		_pike = 1.0
+		_flip = 1.0
 		if not core_pushed_off:
 			_push_hold = PUSH_HOLD
 		elif core_direction.y < 0.1:
@@ -930,8 +931,8 @@ func _animate(direction: float) -> void:
 		_show(&"somersault", mini(int((1.0 - _somersault / somersault_time) * SOMERSAULT_FRAMES), SOMERSAULT_FRAMES - 1))
 		return
 	sprite.flip_h = facing < 0
-	if not is_on_floor() and _pike < 1.0:
-		_show(&"pike", mini(int(_pike * PIKE_FRAMES), PIKE_FRAMES - 1))
+	if not is_on_floor() and _flip < 1.0:
+		_show(&"somersault", mini(int(_flip * SOMERSAULT_FRAMES), SOMERSAULT_FRAMES - 1))
 		return
 	var travelling := velocity.x * facing > TRAVEL_SPEED
 	if not is_on_floor():
