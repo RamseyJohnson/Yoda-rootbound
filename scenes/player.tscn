@@ -24,6 +24,8 @@
 [ext_resource type="Script" path="res://scripts/health.gd" id="health"]
 [ext_resource type="Script" path="res://scripts/gimer.gd" id="gimer"]
 [ext_resource type="Script" path="res://scripts/stored_energy.gd" id="stored"]
+[ext_resource type="Script" path="res://scripts/travel.gd" id="travel"]
+[ext_resource type="Script" path="res://scripts/power_ups.gd" id="power_ups"]
 
 [sub_resource type="AtlasTexture" id="idle_0"]
 atlas = ExtResource("idle")
@@ -597,3 +599,9 @@ script = ExtResource("health")
 
 [node name="Gimer" type="Node" parent="."]
 script = ExtResource("gimer")
+
+[node name="Travel" type="Node" parent="."]
+script = ExtResource("travel")
+
+[node name="PowerUps" type="Node2D" parent="."]
+script = ExtResource("power_ups")

@@ -78,7 +78,7 @@ func _physics_process(delta: float) -> void:
 			return
 		# A coal he dodges through doesn't get a second try at him.
 		if not _dodged and player.body_area().grow(radius - 1.0).has_point(global_position):
-			if player.take_hit(global_position - velocity.normalized() * 10.0, damage):
+			if player.take_hit(global_position - velocity.normalized() * 10.0, damage, false, shooter, kind):
 				_burst(global_position, -velocity.normalized())
 				return
 			_dodged = true

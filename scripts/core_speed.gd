@@ -17,6 +17,8 @@ var stamina := 0.0
 var active := false
 ## True from the moment the bar runs out until it has refilled far enough.
 var exhausted := false
+## The flash power-up: it costs nothing, even when the bar is empty.
+var costless := false
 var _delay := 0.0
 
 
@@ -36,8 +38,8 @@ func share() -> float:
 
 ## Called by the player every physics frame. `moving` is whether he is free to run and trying to.
 func tick(moving: bool, delta: float) -> void:
-	active = moving and not exhausted and stamina > 0.0 and Input.is_action_pressed(&"core_speed")
-	if active:
+	active = moving and (costless or not exhausted and stamina > 0.0) and Input.is_action_pressed(&"core_speed")
+	if active and not costless:
 		stamina = maxf(stamina - delta, 0.0)
 		_delay = recharge_delay
 		if stamina == 0.0:

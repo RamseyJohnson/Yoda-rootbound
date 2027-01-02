@@ -29,7 +29,7 @@ signal died
 @export var comes_back := 0.0
 
 ## Every state any enemy uses. The first few and the last few are handled here.
-enum State { PROWL, ALERT, CHASE, WINDUP, POUNCE, BITE, TIRED, SPRING, STAGGER, HELD, THROWN, DEAD, AIM, FIRE, STEAM, OVERLOAD, BLAST }
+enum State { PROWL, ALERT, CHASE, WINDUP, POUNCE, BITE, TIRED, SPRING, STAGGER, HELD, THROWN, DEAD, AIM, FIRE, STEAM, OVERLOAD, BLAST, FROZEN, ASLEEP }
 
 ## Special attacks warn him with a colour. The redder, the worse. Ordinary attacks have none, and any hit stops them.
 ## Yellow: only the core stops it. He can dodge it, and absorb it if it is a shot.
@@ -47,6 +47,13 @@ const DAZE_TIME := 1.0
 const BURN_TIME := 2.1
 const BURN_GAP := 0.7
 const SHOCK_TIME := 0.6
+## Frost slows it to this share of its speed for a while. Hit again meanwhile, it freezes solid until something hits it.
+const CHILL_PACE := 0.45
+const CHILL_TIME := 4.0
+const FREEZE_TIME := 3.0
+## Enough spores and a living thing falls asleep. It wakes if it is hurt.
+const SLEEP_TIME := 7.0
+const ROOT_TIME := 4.0
 
 const GRAVITY := 900.0
 const DUST := Color(0.8, 0.86, 0.8, 0.85)
@@ -77,6 +84,11 @@ var _burn_timer := 0.0
 ## What kind of energy last hit it, and for how much longer that shows.
 var _felt := &""
 var _felt_time := 0.0
+
+var _chill := 0.0
+## How close it is to falling asleep, from 0 to 1.
+var _drowsy := 0.0
+var _rooted := 0.0
 
 var _time := 0.0
 var _landed_blow := false
@@ -132,7 +144,7 @@ func _pose(_delta: float) -> Array:
 
 ## True while it has noticed him, so he keeps his weapon out.
 func fighting() -> bool:
-	return state != State.PROWL and state != State.DEAD
+	return state not in [State.PROWL, State.DEAD, State.ASLEEP]
 
 
 func _ready() -> void:
@@ -166,6 +178,9 @@ func _ready() -> void:
 	_sprite.material = ShaderMaterial.new()
 	_sprite.material.shader = Shader.new()
 	_sprite.material.shader.code = "shader_type canvas_item;\nuniform float flash = 0.0;\nuniform vec3 tint = vec3(1.0, 0.35, 0.3);\nuniform float fade = 1.0;\nvoid fragment() { vec4 c = texture(TEXTURE, UV); COLOR = vec4(mix(c.rgb, tint, flash), c.a * fade); }"
+	var marks := StatusMarks.new()
+	marks.enemy = self
+	add_child(marks)
 	_air = CoreWarble.around(self, body_size.x + 2.0)
 	_air.at = Vector2(0, -body_size.y * 0.7)
 
@@ -227,8 +242,18 @@ func _break_off() -> void:
 		_player.get_node("Camera").shake(2.0)
 
 
+## How fast its time goes. Being chilled slows everything it does.
+func pace() -> float:
+	return CHILL_PACE if _chill > 0.0 else 1.0
+
+
 func _physics_process(delta: float) -> void:
 	_find_player()
+	_chill = maxf(_chill - delta, 0.0)
+	_rooted = maxf(_rooted - delta, 0.0)
+	_drowsy = maxf(_drowsy - delta * 0.12, 0.0)
+	var slow := pace()
+	delta *= slow
 	_time += delta
 	_flash = maxf(_flash - delta, 0.0)
 	_calm = maxf(_calm - delta, 0.0)
@@ -257,6 +282,15 @@ func _physics_process(delta: float) -> void:
 				_slow(420.0, delta)
 				if absf(velocity.x) < 30.0 and _time > 0.35:
 					_go(State.STAGGER)
+		State.FROZEN:
+			velocity.x = move_toward(velocity.x, 0.0, 200.0 * delta)
+			if _time > FREEZE_TIME:
+				_thaw()
+				_go(State.STAGGER)
+		State.ASLEEP:
+			_slow(300.0, delta)
+			if _time > SLEEP_TIME:
+				_go(State.PROWL)
 		State.DEAD:
 			if is_on_floor():
 				_slow(300.0, delta)
@@ -267,8 +301,13 @@ func _physics_process(delta: float) -> void:
 				queue_free()
 		_:
 			_think(delta)
+	if _rooted > 0.0 and state != State.HELD and state != State.THROWN:
+		# It can still attack, but not from anywhere else.
+		velocity = Vector2(0.0, maxf(velocity.y, 0.0))
 	var speed := velocity
+	velocity *= slow
 	move_and_slide()
+	velocity /= slow
 	if state == State.THROWN:
 		_crash(speed)
 	_show(delta)
@@ -277,13 +316,18 @@ func _physics_process(delta: float) -> void:
 # --- Senses and moving
 
 func _sees_him() -> bool:
-	if not is_instance_valid(_player) or _player.dead:
+	if not is_instance_valid(_player) or _player.dead or _player.unseen():
 		return false
 	var away: Vector2 = _player.global_position - global_position
 	if away.length() > sight or (away.x * facing < 0.0 and away.length() > 70.0):
 		return false
 	var ray := PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -10), _player.global_position + Vector2(0, -13), 1, [get_rid(), _player.get_rid()])
 	return get_world_2d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+## True once he has got away, or vanished.
+func _lost_him() -> bool:
+	return not is_instance_valid(_player) or _player.dead or _player.unseen() or global_position.distance_to(_player.global_position) > lose_sight
 
 
 ## Whether there is floor ahead, or only a short drop.
@@ -316,7 +360,7 @@ func _strike(area: Rect2) -> void:
 	area.position += global_position
 	if area.intersects(_player.body_area()):
 		_landed_blow = true
-		_player.take_hit(global_position, _danger_damage(), danger == Danger.RED)
+		_player.take_hit(global_position, _danger_damage(), danger == Danger.RED, self)
 
 
 func _slow(rate: float, delta: float) -> void:
@@ -339,17 +383,80 @@ func weakness(kind: StringName) -> float:
 	return weaknesses.get(kind, 1.0)
 
 
-## What a kind of energy does besides its damage. Living things burn for a while, and machines are stunned for longer.
+## What a kind of energy does besides its damage.
 func feel(kind: StringName) -> void:
 	if state == State.DEAD:
 		return
 	_felt = kind
 	_felt_time = 0.5
-	if living and kind != Elements.ELECTRIC:
-		_burning = BURN_TIME
-		_burn_timer = BURN_GAP
-	elif not living and kind != Elements.FIRE and state == State.STAGGER:
+	if kind in Elements.HOT:
+		# Heat thaws it.
+		_chill = 0.0
+		if living:
+			_burning = BURN_TIME
+			_burn_timer = BURN_GAP
+	if kind in Elements.SHOCKING and not living and state == State.STAGGER:
 		_daze = maxf(_daze, SHOCK_TIME)
+	match kind:
+		Elements.FROST:
+			chill()
+		Elements.WATER:
+			_burning = 0.0
+		Elements.GROWTH:
+			if not unstoppable():
+				_rooted = ROOT_TIME
+
+
+## The core stops a yellow attack, whatever kind of energy it carries.
+func interrupt() -> void:
+	if danger == Danger.YELLOW:
+		_break_off()
+		_go(State.STAGGER)
+
+
+## Once slows it. Again while it is still slow freezes it.
+func chill() -> void:
+	if state == State.DEAD:
+		return
+	_burning = 0.0
+	if _chill > 0.0 and _chill < CHILL_TIME - 0.15 and state != State.FROZEN and not unstoppable():
+		velocity = Vector2(0.0, maxf(velocity.y, 0.0))
+		_go(State.FROZEN)
+	_chill = CHILL_TIME
+
+
+func _thaw() -> void:
+	_chill = 0.0
+	for i in 16:
+		_specks.add(global_position + Vector2(randf_range(-0.5, 0.5) * body_size.x, -randf() * body_size.y), Vector2.from_angle(randf() * TAU) * randf_range(30, 110), Elements.BRIGHT[Elements.FROST], 0.5, 0.0, 2.0)
+
+
+## Spores. Machines don't breathe.
+func drowse(amount: float) -> bool:
+	if not living or state == State.DEAD or state == State.ASLEEP or unstoppable():
+		return false
+	_drowsy += amount
+	if _drowsy >= 1.0:
+		_drowsy = 0.0
+		_burning = 0.0
+		_hits = 0
+		_go(State.ASLEEP)
+	return true
+
+
+## A jet of water pushes it along.
+func washed(way: Vector2, delta: float) -> void:
+	if state == State.DEAD or state == State.HELD or unstoppable():
+		return
+	velocity.x = move_toward(velocity.x, way.x * (80.0 if too_strong() else 190.0) * knock_share, 2600.0 * delta)
+
+
+## Leaves it reeling for a while. Not even this stops an orange or red attack.
+func stun(seconds: float) -> void:
+	if state == State.DEAD or state == State.HELD or unstoppable():
+		return
+	_go(State.STAGGER)
+	_daze = maxf(_daze, seconds)
 
 
 func _burn(delta: float) -> void:
@@ -365,7 +472,7 @@ func _burn(delta: float) -> void:
 			if health <= 0.0:
 				_burning = 0.0
 				_die()
-	if _felt_time > 0.0 and randf() < delta * 40.0:
+	if _felt_time > 0.0 and _felt != &"" and randf() < delta * 40.0:
 		_specks.add(global_position + Vector2(randf_range(-0.5, 0.5) * body_size.x, -randf() * body_size.y), Vector2(randf_range(-14, 14), randf_range(-46, -12)) if living else Vector2.from_angle(randf() * TAU) * randf_range(20, 70), Elements.COLOURS[_felt], 0.4, 0.0, 2.0)
 
 
@@ -378,6 +485,11 @@ func core_hurt(power: float, direction: Vector2) -> void:
 func _lose(power: float, knock: Vector2, spray: Vector2) -> void:
 	if state == State.DEAD:
 		return
+	if state == State.FROZEN:
+		_thaw()
+		_go(State.STAGGER)
+	elif state == State.ASLEEP:
+		_go(State.STAGGER)
 	health -= power
 	_flash = 0.16
 	_hits += 1
@@ -403,6 +515,8 @@ func _lose(power: float, knock: Vector2, spray: Vector2) -> void:
 func _die() -> void:
 	core_outline(0.0)
 	_go(State.DEAD)
+	_chill = 0.0
+	_rooted = 0.0
 	died.emit()
 	if is_instance_valid(_player):
 		_player.gimer.gain(_player.gimer.defeat_gain)
@@ -492,6 +606,9 @@ func reset() -> void:
 	_hits = 0
 	_daze = 0.0
 	_burning = 0.0
+	_chill = 0.0
+	_drowsy = 0.0
+	_rooted = 0.0
 	_go(State.PROWL)
 
 
@@ -523,6 +640,9 @@ func _show(delta: float) -> void:
 			tint = DANGER_COLOURS[danger]
 			var flashing := _danger_time < FLASH_TIME * danger and fmod(_danger_time, FLASH_TIME) < FLASH_TIME * 0.55
 			flash = 0.9 if flashing else 0.22
+	if _chill > 0.0 and _flash <= 0.0 and danger == Danger.NONE:
+		tint = Elements.COLOURS[Elements.FROST]
+		flash = 0.6 if state == State.FROZEN else 0.38
 	for edge in _edges:
 		edge.visible = edge_colour.a > 0.0
 	_edges[0].material.set_shader_parameter("tint", edge_colour)

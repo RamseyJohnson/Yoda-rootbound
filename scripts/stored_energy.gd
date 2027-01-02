@@ -9,14 +9,16 @@ extends Node
 @export var hold_time := 5.0
 @export var extra_time := 2.0
 
-## How long each unit lasts once he puts it into his weapon.
+## How long each unit lasts once it is a power-up. Kinds that aren't listed last for the first one.
 @export var weapon_time_each := 4.0
+const TIMES := {&"frost": 7.0, &"spores": 5.0, &"water": 6.0, &"storm": 8.0, &"growth": 6.0}
 
 const FLASH := 0.14
 
-## What is in his weapon, and for how much longer. It is separate from what he is holding.
+## His power-up, and for how much longer. Some are in his weapon and some on him. It is separate from what he is holding.
 var weapon_kind := &""
 var weapon_left := 0.0
+var weapon_full := 1.0
 ## Counts down after two kinds combine.
 var combined := 0.0
 
@@ -75,9 +77,11 @@ func add(which: StringName, units: float) -> bool:
 
 ## Takes some to shoot with. The time goes down by the same share, so none is ever left without time to use it.
 func use(units: float) -> bool:
-	if amount < units - 0.01:
+	if amount <= 0.02:
 		denied = 0.3
 		return false
+	# The last part of one still counts.
+	units = minf(units, amount)
 	time_left *= (amount - units) / amount
 	amount -= units
 	if amount <= 0.01:
@@ -85,13 +89,19 @@ func use(units: float) -> bool:
 	return true
 
 
-## Puts everything he is holding into his weapon. Returns false if he has nothing.
+## The energy in his weapon, if that is where his power-up is.
+func in_weapon() -> StringName:
+	return weapon_kind if weapon_kind in Elements.IN_WEAPON else &""
+
+
+## Turns everything he is holding into a power-up. Returns false if he has nothing.
 func imbue() -> bool:
 	if amount <= 0.01:
 		denied = 0.3
 		return false
 	weapon_kind = kind
-	weapon_left = weapon_time_each * amount
+	weapon_left = maxf(TIMES.get(kind, weapon_time_each) * amount, 1.5)
+	weapon_full = weapon_left
 	clear()
 	return true
 

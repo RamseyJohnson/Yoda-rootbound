@@ -13,6 +13,8 @@ enum Kind { BOX, BALL }
 ## 1 is a light wooden crate.
 @export var weight := 1.0
 
+const ICE_TIME := 8.0
+
 var held := false
 var _home := Vector2.ZERO
 var _goal := Vector2.ZERO
@@ -25,6 +27,8 @@ var _already_hit: Array[Node2D] = []
 var _mover: PhysicsBody2D
 var _clear_wait := 0.0
 var _air: CoreWarble
+## Seconds it stays frozen in place.
+var _iced := 0.0
 
 
 func _ready() -> void:
@@ -65,6 +69,7 @@ func core_outline(strength: float) -> void:
 
 ## Takes it in the air. Something already moving is caught where it is. Something at rest rises.
 func core_hold(by: PhysicsBody2D) -> void:
+	_free_from_ice()
 	held = true
 	sleeping = false
 	_held_for = 0.0
@@ -81,6 +86,7 @@ func core_drop() -> void:
 
 
 func core_thrown(velocity: Vector2, by: PhysicsBody2D) -> void:
+	_free_from_ice()
 	core_drop()
 	linear_velocity = velocity * _speed_share()
 	angular_velocity = signf(velocity.x + 0.01) * randf_range(5.0, 11.0) * _speed_share()
@@ -90,6 +96,7 @@ func core_thrown(velocity: Vector2, by: PhysicsBody2D) -> void:
 
 
 func core_pushed(direction: Vector2, speed: float) -> void:
+	_free_from_ice()
 	sleeping = false
 	linear_velocity = direction * speed * _speed_share()
 	# A hop, so pushing down at it does not just pin it to the floor.
@@ -100,13 +107,32 @@ func core_pushed(direction: Vector2, speed: float) -> void:
 
 
 func struck(direction: Vector2, power: float) -> void:
+	_free_from_ice()
 	sleeping = false
 	linear_velocity = (direction * (100.0 + 50.0 * power) + Vector2(0, -90.0)) * _speed_share()
 	angular_velocity = direction.x * 5.0 * _speed_share()
 	HitNumber.pop(self, power, size / 2.0 + 5.0)
 
 
+## Frost holds it where it is, even in mid-air. He can stand on it. Hitting it or taking hold of it frees it.
+func chilled() -> void:
+	_iced = ICE_TIME
+	held = false
+	freeze_mode = RigidBody2D.FREEZE_MODE_STATIC
+	set_deferred(&"freeze", true)
+	queue_redraw()
+
+
+func _free_from_ice() -> void:
+	if _iced > 0.0:
+		_iced = 0.0
+		freeze = false
+		sleeping = false
+		queue_redraw()
+
+
 func reset() -> void:
+	_free_from_ice()
 	core_drop()
 	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(0.0, _home))
 	linear_velocity = Vector2.ZERO
@@ -136,6 +162,13 @@ func _physics_process(delta: float) -> void:
 		if not his_body.has_point(global_position):
 			remove_collision_exception_with(_mover)
 			_mover = null
+	if _iced > 0.0:
+		_iced -= delta
+		if _iced <= 1.2:
+			queue_redraw()
+		if _iced <= 0.0:
+			_iced = 0.001
+			_free_from_ice()
 	_flying = maxf(_flying - delta, 0.0)
 	_air.show_for(held or (_flying > 0.0 and linear_velocity.length() > 60.0), delta)
 	if _flying > 0.0 and linear_velocity.length() > 120.0:
@@ -159,6 +192,15 @@ func _hurt_what_it_hits() -> void:
 
 
 func _draw() -> void:
+	_draw_thing()
+	if _iced > 0.0 and (_iced > 1.2 or int(_iced * 12.0) % 2 == 0):
+		var ice := Rect2(-size / 2.0 - 2.0, -size / 2.0 - 2.0, size + 4.0, size + 4.0)
+		draw_rect(ice, Color(Elements.COLOURS[Elements.FROST], 0.45))
+		draw_rect(ice, Elements.BRIGHT[Elements.FROST], false, 1.0)
+		draw_line(ice.position + Vector2(3, 7), ice.position + Vector2(7, 3), Color.WHITE, 1.0)
+
+
+func _draw_thing() -> void:
 	var half := size / 2.0
 	var heavy := clampf((weight - 1.0) / 4.0, 0.0, 1.0)
 	var dark := Color(0.42, 0.34, 0.27).lerp(Color(0.2, 0.24, 0.3), heavy)

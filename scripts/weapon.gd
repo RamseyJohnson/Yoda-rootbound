@@ -5,7 +5,7 @@ extends Node2D
 ## <pose>_<near or far>_<front or back>. near is for facing right, far for facing left.
 
 const FRAME_WIDTH := 96
-const SETS: Array[StringName] = [&"idle", &"run", &"dash", &"skid", &"wallpush", &"cling", &"wallclimb", &"walljump", &"ledge", &"droproll", &"jump", &"runjump", &"fall", &"airtwist", &"somersault", &"corejump", &"corepush", &"corefly", &"corecharge", &"corelift", &"corethrow", &"corepull", &"coreslam", &"coretap", &"coreabsorb", &"coreabsorbair", &"coreburst", &"smashcharge", &"imbue", &"imbueair", &"stow", &"crouch", &"hurt", &"death", &"heal"]
+const SETS: Array[StringName] = [&"idle", &"run", &"dash", &"skid", &"wallpush", &"cling", &"wallclimb", &"walljump", &"ledge", &"droproll", &"jump", &"runjump", &"fall", &"airtwist", &"somersault", &"corejump", &"corepush", &"corefly", &"corecharge", &"corelift", &"corethrow", &"corepull", &"coreslam", &"coretap", &"coreabsorb", &"coreabsorbair", &"coreburst", &"smashcharge", &"imbue", &"imbueair", &"stow", &"vineswing", &"crouch", &"hurt", &"death", &"heal"]
 
 ## "stick" is the plain one he starts with. "gimer" is the upgrade that lets him heal.
 @export var weapon := "stick":
@@ -21,6 +21,7 @@ const GUTTER := 1.4
 var _sheets := {}
 var _flames: ShaderMaterial
 var _age := 0.0
+var _kind := &""
 var _ember_timer := 0.0
 ## Where the weapon is in each frame of each sheet, for embers.
 var _spots := {}
@@ -64,6 +65,11 @@ func _draw_layer(layer: Sprite2D, key: String, body: AnimatedSprite2D, drawn: bo
 	layer.flip_h = body.flip_h
 	layer.modulate = tint
 	layer.position = body.position
+	# Plasma makes his swings longer.
+	var melee: Node = get_parent().melee
+	var longer: float = melee.PLASMA_REACH if _kind == Elements.PLASMA and melee.active and melee.attack not in melee.KICKS else 1.0
+	layer.scale = Vector2(longer, longer)
+	layer.position += Vector2(0, -14) * (1.0 - longer)
 
 
 func heals() -> bool:
@@ -72,6 +78,7 @@ func heals() -> bool:
 
 ## Shows the energy in it, called every physics frame. `left` is how many seconds it has to go.
 func burn(kind: StringName, left: float, delta: float) -> void:
+	_kind = kind
 	if kind == &"":
 		in_front.material = null
 		behind.material = null
@@ -82,7 +89,7 @@ func burn(kind: StringName, left: float, delta: float) -> void:
 	_age += delta
 	in_front.material = _flames
 	behind.material = _flames
-	_flames.set_shader_parameter("style", [Elements.FIRE, Elements.ELECTRIC, Elements.PLASMA].find(kind))
+	_flames.set_shader_parameter("style", [Elements.FIRE, Elements.ELECTRIC, Elements.PLASMA, Elements.GROWTH].find(kind))
 	_flames.set_shader_parameter("colour", Elements.COLOURS[kind])
 	_flames.set_shader_parameter("bright", Elements.BRIGHT[kind])
 	_flames.set_shader_parameter("age", _age)

@@ -16,8 +16,8 @@
 | Core push (aim where he pushes) | B in the air | C or J in the air |
 | Quick core push | Tap B on the ground, with up to aim up | Tap C or J |
 | Core absorb (draws in shots, any direction, in the air too) | Hold left trigger and aim | Hold V and aim |
-| Shoot back what he absorbed | B while absorbing | C or J while absorbing |
-| Put what he absorbed into his weapon | X while absorbing | K or X while absorbing |
+| Send out what he absorbed (hold it for fire, electricity and water) | B while absorbing | C or J while absorbing |
+| Turn what he absorbed into a power-up | X while absorbing | K or X while absorbing |
 | Combine two kinds | Absorb a second kind while holding the first | Same |
 | Heal (needs a full green gauge) | Hold Y | Hold H |
 | Charge the core | Hold B on the ground | Hold C or J |
@@ -26,6 +26,10 @@
 | Outward burst | Charge, and let go with nothing aimed | Same |
 | Down smash (breaks cracked floors at full charge) | Down and hold B | Down and hold C or J |
 | Knock a shot back | Tap B as it reaches him | Tap C as it reaches him |
+| Climb a vine | Hold up by it | Same |
+| Swing from a hook (with the vine whip) | Hold X near it, lean to pump, let go to fly | Hold K or X |
+| Swim | Any direction, A to stroke up or jump out | Same, with Space |
+| Take any kind of energy (testing only) | Shoulder buttons | Q and E, or 1 to 0 |
 | Next test room | Menu | T |
 | Core level 1, 2 or 3 (testing only) | Press the right stick | L |
 | Core speed | Hold right trigger | Hold Shift |

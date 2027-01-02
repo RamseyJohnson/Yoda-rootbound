@@ -50,6 +50,7 @@ var _steam_timer := 0.0
 ## Attacks made so far, which decides the next.
 var _turn := 0
 var _heavy := false
+var _wrecked := false
 var _zone: DangerZone
 
 
@@ -65,7 +66,7 @@ func _init() -> void:
 func _setup() -> void:
 	folder = "stoker"
 	living = false
-	weaknesses = {Elements.ELECTRIC: 1.5, Elements.PLASMA: 1.5}
+	weaknesses = {Elements.ELECTRIC: 1.5, Elements.PLASMA: 1.5, Elements.STORM: 1.5}
 	sheets = ["roll", "alert", "aim", "fire", "swell", "steam", "cool", "hurt", "strain", "held", "death"]
 	frame_size = Vector2i(48, 40)
 	rows = 9
@@ -79,10 +80,18 @@ func choke() -> void:
 		_burnt = tired_time
 
 
+## Water puts its furnace out too.
+func feel(kind: StringName) -> void:
+	super(kind)
+	if kind == Elements.WATER and state != State.DEAD and not unstoppable() and _burnt < 0.5:
+		_burn_out()
+
+
 func reset() -> void:
 	super()
 	_turn = 0
 	_burnt = 0.0
+	_wrecked = false
 
 
 ## The angle of the spout that points at him, as if facing right. Up is negative.
@@ -98,8 +107,9 @@ func _muzzle() -> Vector2:
 
 
 func _physics_process(delta: float) -> void:
-	_burnt = maxf(_burnt - delta, 0.0)
+	_burnt = maxf(_burnt - delta * pace(), 0.0)
 	super(delta)
+	_sprite.visible = not _wrecked
 	if state != State.OVERLOAD and is_instance_valid(_zone) and _zone.blast <= 0.0:
 		_zone.queue_free()
 
@@ -182,7 +192,7 @@ func _face_him_if(yes: bool) -> void:
 
 
 func _keep_distance(delta: float) -> void:
-	if not is_instance_valid(_player) or _player.dead or global_position.distance_to(_player.global_position) > lose_sight:
+	if _lost_him():
 		_home = global_position
 		_go(State.PROWL)
 		return
@@ -240,7 +250,7 @@ func _overload() -> void:
 		var body: Rect2 = _player.body_area()
 		var nearest := centre.clamp(body.position, body.end)
 		if nearest.distance_to(centre) < overload_range and not _player.power.walled_off(centre, body.get_center()):
-			_player.take_hit(global_position, _danger_damage(), true)
+			_player.take_hit(global_position, _danger_damage(), true, self)
 	_carry_on(State.BLAST)
 
 
@@ -278,18 +288,32 @@ func _recover() -> void:
 		_go(State.CHASE)
 
 
-## It bursts, and its wheel comes off. The wheel can be picked up and thrown.
+## It bursts, its wheel comes off, and what is left lies there buzzing. The wheel can be picked up and thrown.
 func _on_death() -> void:
 	for i in 26:
 		_specks.add(global_position + Vector2(0, -18), Vector2.from_angle(randf() * TAU) * randf_range(30, 160), spray_color if i % 3 else STEAM, 0.6, 0.0, 2.0)
 	if is_instance_valid(_player):
 		_player.get_node("Camera").shake(3.0)
+	get_tree().create_timer(0.75).timeout.connect(_leave_wreck)
 	var wheel := CoreObject.new()
 	wheel.kind = CoreObject.Kind.BALL
 	wheel.size = 13.0
 	wheel.weight = 2.0
 	wheel.position = position + Vector2(0, -7)
 	_add_wheel.call_deferred(wheel, -facing)
+
+
+func _leave_wreck() -> void:
+	if state != State.DEAD:
+		return
+	_wrecked = true
+	var wreck := Wreck.new()
+	wreck.position = position
+	wreck.mirrored = facing < 0
+	wreck.picture = _textures["death"]
+	var row := clampi(roundi(rad_to_deg(_angle) / 15.0) + 4, 0, 8)
+	wreck.region = Rect2(3 * frame_size.x, row * frame_size.y, frame_size.x, frame_size.y)
+	add_sibling(wreck)
 
 
 func _add_wheel(wheel: CoreObject, way: int) -> void:
@@ -322,6 +346,8 @@ func _pose(delta: float) -> Array:
 			return ["steam", 0 if _time < 0.16 else 1, row, 0.0, 0.0]
 		State.TIRED:
 			return ["cool", int(_time * 5.0) % 2, row, 0.0, 0.0]
+		State.FROZEN:
+			return ["hurt", 0, row, 0.0, 0.0]
 		State.STAGGER:
 			if _straining > 0.0:
 				return ["strain", int(_time * 18.0) % 2, row, 0.0, float(int(_time * 40.0) % 2)]
