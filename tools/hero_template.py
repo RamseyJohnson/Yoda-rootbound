@@ -6,6 +6,7 @@ W=H=48; S=8; G=47.0            # canvas, supersample, ground line
 K=.78
 UL,LL,UA,FA,TO=6.9*K,6.9*K,4.6,4.5,9.6
 C=dict(chest=146,head=236,face=178,torso=126,pelvis=112,nua=182,nfa=207,nul=158,nll=182,nft=206,fua=84,ffa=100,ful=64,fll=80,fft=96)
+LEFT={}   # and his left
 RIGHT={}   # where his right hand is in each posed drawing: {image id: point}
 HANDS={}   # where each frame's hands are: {image id: {'near': (elbow, hand), 'far': (elbow, hand)}}
 def cap(img,a,b,r0,r1,g):
@@ -311,15 +312,16 @@ def figure(mirror,hip,lean,hy,sy,hd,legs,hand=None,other=None,arms=1,curve=0,pal
     f.limb(add(top,turn(sy,-2.4)),add(top,turn(sy,2.4)),2.1,2.1,'torso'); f.limb(add(h,turn(hy,-1)),add(h,turn(hy,1)),2.5,2.5,'pelvis')
     front=turn(sy,0,1.9)
     if front[2]*f.m>.9: f.limb(add(add(chest,front),(0,1,0)),add(add(chest,front),(0,3,0)),1.9,1.5,'chest',.6)
-    at=None
+    at=left=None
     for k,s_ in (('w',1),('o',-1)):
         n=f.key[k]; j=add(top,turn(sy,3.3*s_,0,-.8)); d,r=(hand if k=='w' else other); long=(UA+FA)*(arms[0 if k=='w' else 1] if isinstance(arms,tuple) else arms); span=long*min(r,.995); w=add(j,d,span)
         mid=add(j,d,span/2); off=math.sqrt(max(0,long**2/4-span*span/4)); out=turn(sy,s_*.8,-.4,-.7); dot=sum(a*b for a,b in zip(out,d)); e=add(mid,unit(add(out,d,-dot)),off)
         f.limb(j,e,1.75,1.45,n+'ua',s_*.3*math.cos(math.radians(sy))*f.m); f.limb(e,w,1.45,1.6,n+'fa',.4 if w[2]*f.m>0 else -.4)
         if palms and palms[0 if k=='w' else 1]: f.limb(w,add(w,palms[0 if k=='w' else 1],2.3),1.45,1.0,n+'fa',.5 if w[2]*f.m>0 else -.3)
         if k=='w': at=f.flat(w)
+        else: left=f.flat(w)
     hp=add(top,(math.sin(l*.45)*1.0+.9,-math.cos(l*.45),0),4.9); f.parts.append((.1,'head',f.flat(hp),hd*f.m))
-    drawn=f.draw(); RIGHT[id(drawn)]=at; return drawn,at
+    drawn=f.draw(); RIGHT[id(drawn)]=at; LEFT[id(drawn)]=left; return drawn,at
 def counter(d): return (unit((-d[0]*.8,.55,-d[2]*.8)),.72)   # his free arm balances the swing
 FRONT_REST=(unit((.62,.78,.1)),.86)
 # Ground frames: hip x, hip height, lean, hip yaw, shoulder yaw, head yaw, right foot, left foot, swing angle, how far the
@@ -431,10 +433,10 @@ def core_moves(m):
     up=vec(0,78); moves={}
     # A wide, low lunge. His front knee is over a flat foot, his back leg is planted well behind him, and his chest is over
     # his front thigh. His left hand reaches out, open, and his right, which holds his weapon, is raised behind him.
-    def lunge(sink,lean,ahead,lift,back_hand,x=0,reach=.97):
+    def lunge(sink,lean,ahead,lift,back_hand,x=0,reach=.97,across=None):
         front=('set',(7.6+x*.3,6.1-sink*.6),(7.8,0 if m else -.9),0); back=('set',(-8+x*.3,5-sink*.7),(-11.6,-.9 if m else 0),180)
         yaw,chest,look=(-34,-16,-34) if m else (34,42,36)
-        return figure(m,(23.2+x,G-1.2-8+sink),lean,yaw,chest,look,dict(w=back,o=front),back_hand,(vec(-6 if m else 8,lift),reach),(1.08,1.5),0,(None,vec(0,ahead)))[0]
+        return figure(m,(23.2+x,G-1.2-8+sink),lean,yaw,chest,look,dict(w=back,o=front),back_hand,(vec(across if across is not None else -6 if m else 8,lift),reach),(1.08,1.5),0,(None,vec(0,ahead)))[0]
     high=(vec(158,34),.97)   # short and nearly straight
     moves['corecharge']=[lunge(0,24,70,4,high),lunge(.8,27,76,7,(vec(158,37),.97)),lunge(1.3,29,82,9,(vec(158,40),.97))]
     # The same stance, with his open hand lifting things into the air.
@@ -461,8 +463,25 @@ def core_moves(m):
         a=90-22.5*n; rows.append(planted(m,.4+n*.5,12.6-n*.25,-4+5*n,10,34,0,(-7.5,0,n*4),(6.5+n*.4,0,0),(vec(170,-44),.6),(vec(0,a),1),(None,vec(0,min(a+50,110))),(1.15,1.6)))
     rows.append(planted(m,-1,11.6,6,10,20,6,(-7,0,0),(6.5,0,0),(vec(160,-50),.7),(vec(-20,-20),.5)))
     moves['coretap']=rows
-    # Braced, drawing things in to one open hand. The last frame is taking one in.
-    moves['coreabsorb']=[lunge(sink,lean,84,0,high,x,r) for sink,lean,x,r in ((1.6,13,-.4,.98),(1.9,12,-.7,.95),(2.2,0,-2.4,.84))]
+    # Braced, drawing things in to one open hand, in steps of 22.5 degrees from straight up to straight down.
+    # Two frames for each: reaching, then taking one in. His whole upper body leans the way he aims.
+    # In the air it is the same above the waist, with his legs tucked and trailing.
+    def drawing_in(a,taking,air):
+        lean=13-a*(.4 if a>0 else .24)-(5 if taking else 0); reach=.8 if taking else .98; across=(30 if 30<a<80 else -6) if m else 8; x=-1.6 if taking else -.4
+        if not air: return lunge(1.6+max(0,-a)/90*1.4,lean,a+84,a,high,x,reach,across)
+        yaw,chest,look=(-34,-16,-34) if m else (34,42,36)
+        return figure(m,(23.4+x*.5,G-1.2-11),lean,yaw,chest,look,dict(w=('bend',-16,62),o=('bend',62,88)),high,(vec(across,a),reach),(1.08,1.5),0,(None,vec(0,a+84)))[0]
+    for name,air in (('coreabsorb',False),('coreabsorbair',True)):
+        moves[name]=[drawing_in(90-22.5*n,k,air) for n in range(9) for k in (0,1)]
+    # The outward burst: he gathers himself in, then shoves out to both sides at once, chest to the camera.
+    t=-1 if m else 1; out,back_=(0,180) if m else (180,0)   # the sides his right and left hands go to
+    moves['coreburst']=[planted(m,-.4,8.8,20,24*t,30*t,10*t,(-6.6,0,180,-1),(6.6,0,0,1),(vec(20*t,-4),.42),(vec(-20*t,8),.42),(vec(0,80),vec(0,80))),
+        planted(m,0,13.2,-4,50*t,74*t,44*t,(-7.4,.4,150,-1),(7.4,.4,30,1),(vec(out,9),.99),(vec(back_,9),.99),(vec(out,82),vec(back_,82)),1.5),
+        planted(m,0,9.4,2,50*t,74*t,44*t,(-8.4,0,180,-1),(8.4,0,0,1),(vec(out,-3),.97),(vec(back_,-3),.97),(vec(out,74),vec(back_,74)),1.45),
+        planted(m,0,10.6,6,40*t,54*t,40*t,(-7.6,0,180,-1),(7.6,0,0,1),(vec(out,-34),.88),(vec(back_,-34),.88),(vec(out,10),vec(back_,10)),1.25)]
+    # Winding up the down smash: sunk low, both hands high over his head. He sinks and strains as it builds.
+    moves['smashcharge']=[planted(m,x,y,lean,8*t,6,10*t,(-7.6,0,180,-1),(7.4,0,0,1),(vec(150,e),r),(vec(40,e),r),(up,up),1.35) for x,y,lean,e,r in
+        ((0,10.6,2,64,.86),(-.3,8.8,-6,70,.92),(-.5,8.2,-9,74,.95))]
     # Putting his weapon away: up in front of him, over his right shoulder, down behind his back, and his hand comes back empty.
     t=-1 if m else 1
     moves['stow']=[planted(m,x,y,lean,16*t,30*t,36*t,(-4.6,0,0),(5,-.4 if m else 0,0),hand_,(vec(-10 if m else 30,-44+o),.72),None,1.1) for x,y,lean,hand_,o in (
@@ -471,7 +490,7 @@ def core_moves(m):
 # His weapon in each of those frames: direction, and how far it reaches either side of his hand. None once it is put away.
 def core_sticks():
     over=[(vec(14,36),15,6)]*3; flat=(vec(4,4),10.5,10.5); rest=(vec(200,38),10.5,10.5)
-    return dict(corecharge=over,corelift=over[:2],coreabsorb=over,coretap=[rest]*6,
+    return dict(corecharge=over,corelift=over[:2],coreabsorb=over*6,coreabsorbair=over*6,coreburst=[(vec(10,64),10.5,10.5),(vec(0,86),10.5,10.5),(vec(0,80),10.5,10.5),(vec(0,60),10.5,10.5)],smashcharge=[(vec(0,172),10.5,10.5)]*3,coretap=[rest]*6,
         corethrow=[(vec(0,a+78),10.5,10.5) for a in (90-22.5*n for n in range(9))]+[(vec(170,52),10.5,10.5)],
         corepull=[(vec(0,78),10.5,10.5),(vec(160,30),10.5,10.5),(vec(170,70),10.5,10.5),(vec(180,20),10.5,10.5)],
         coreslam=[(vec(0,172),10.5,10.5),flat,flat],
@@ -666,3 +685,15 @@ def bitten(layers,n):
     y=healing[n][1]; stick(layers[0],(24,y),0,11.5,11.5,False)
     for s_,g in ((-1,C['nfa']),(1,C['ffa'])): x,yy=shift((24+s_*(HEAL[n][2]-1.4),y)); solid(layers[0],lambda q:q.ellipse([(x-1.7)*S,(yy-1.7)*S,(x+1.7)*S,(yy+1.7)*S],fill=255),(g,)*3+(255,))
 for side in ("near","far"): weapon_sheet("heal",side,len(healing),bitten)
+
+if __name__=="__main__":
+    # Where his open palm is in each absorb pose, from his feet, facing right. core_power.gd reads this.
+    import json
+    palms={}
+    for name in ("coreabsorb","coreabsorbair"):
+        for side in ("near","far"):
+            row=[]
+            for n in range(9):
+                x,y=LEFT[id(CORE[side][name][n*2])][:2]; a=math.radians(90-22.5*n); row.append([round(x-24+2.5*math.cos(a),1),round(y-47-2.5*math.sin(a),1)])
+            palms[name+"_"+side]=row
+    json.dump(palms,open(os.path.join(OUT,"core","palms.json"),"w"))

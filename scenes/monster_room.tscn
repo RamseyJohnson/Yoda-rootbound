@@ -106,7 +106,7 @@ offset_left = 800.0
 offset_top = -62.0
 theme_override_font_sizes/font_size = 8
 theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
-text = "Crouch and hold B: absorb
+text = "Hold L or V: absorb
 shots to fill the green bar"
 
 [node name="Pushables" type="Node2D" parent="."]

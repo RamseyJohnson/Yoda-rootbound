@@ -19,6 +19,8 @@ var radius := 3.5
 var shooter: Node2D
 ## True once he has knocked it back.
 var his := false
+## Above 0 when he shot it himself, out of stored energy. It is how hard it hits.
+var shot_power := 0.0
 var _life := 4.0
 var _ember_timer := 0.0
 var _dodged := false
@@ -51,13 +53,13 @@ func _physics_process(delta: float) -> void:
 	var hit := get_world_2d().direct_space_state.intersect_ray(ray)
 	if hit:
 		if his and hit.collider.has_method(&"struck"):
-			var power := RETURN_DAMAGE * (2.0 if radius > 5.0 else 1.0)
+			var power := shot_power if shot_power > 0.0 else RETURN_DAMAGE * (2.0 if radius > 5.0 else 1.0)
 			# It counts as the core, so it stops yellow attacks.
 			if hit.collider.has_method(&"core_hurt"):
 				hit.collider.core_hurt(power, velocity.normalized())
 			else:
 				hit.collider.struck(velocity.normalized(), power)
-			if hit.collider.has_method(&"choke"):
+			if shot_power == 0.0 and hit.collider.has_method(&"choke"):
 				hit.collider.choke()
 		elif hit.collider is CoreObject:
 			hit.collider.sleeping = false
@@ -68,13 +70,13 @@ func _physics_process(delta: float) -> void:
 	_ember_timer -= delta
 	if _ember_timer <= 0.0:
 		_ember_timer = 0.03
-		_specks.add(global_position, -velocity * 0.1 + Vector2(randf_range(-12, 12), randf_range(-16, 4)), Color(RETURNED, 0.9) if his else EMBER, 0.35, 0.0, 2.0 if randf() < 0.4 else 1.0)
+		_specks.add(global_position, -velocity * 0.1 + Vector2(randf_range(-12, 12), randf_range(-16, 4)), Color(RETURNED, 0.9) if his and shot_power == 0.0 else EMBER, 0.35, 0.0, 2.0 if randf() < 0.4 else 1.0)
 	if player and not player.dead and not his:
 		var way: Vector2 = player.power.knock_back(global_position)
 		if way != Vector2.ZERO:
 			_turn_back(way)
 			return
-		if player.power.draw_in(global_position, radius, COLOUR):
+		if player.power.draw_in(global_position, radius, COLOUR, &"fire", 2.0 if radius > 5.0 else 1.0):
 			queue_free()
 			return
 		# A coal he dodges through doesn't get a second try at him.
@@ -84,6 +86,13 @@ func _physics_process(delta: float) -> void:
 				return
 			_dodged = true
 	queue_redraw()
+
+
+## One he shoots himself.
+func make_his(power: float) -> void:
+	his = true
+	shot_power = power
+	radius = 4.0
 
 
 func _turn_back(way: Vector2) -> void:
@@ -112,5 +121,5 @@ func _burst(at: Vector2, normal: Vector2) -> void:
 func _draw() -> void:
 	var colour := RETURNED if his else COLOUR
 	draw_circle(Vector2.ZERO, radius + 1.5, Color(colour, 0.28))
-	draw_circle(Vector2.ZERO, radius, colour)
+	draw_circle(Vector2.ZERO, radius, Color(1.0, 0.55, 0.2) if shot_power > 0.0 else colour)
 	draw_circle(Vector2.ZERO, radius * 0.5, Color(1.0, 0.94, 0.72))

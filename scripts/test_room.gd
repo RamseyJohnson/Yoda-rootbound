@@ -5,6 +5,7 @@ const FALL_LIMIT := 260.0
 
 @export var camera_left := -40
 @export var camera_right := 2950
+@export var camera_bottom := 120
 ## The room that T on the keyboard, or Menu on the controller, goes to.
 @export_file("*.tscn") var other_room := ""
 
@@ -18,7 +19,7 @@ func _ready() -> void:
 	var camera: Camera2D = player.get_node("Camera")
 	camera.limit_left = camera_left
 	camera.limit_right = camera_right
-	camera.limit_bottom = 120
+	camera.limit_bottom = camera_bottom
 
 
 func _physics_process(_delta: float) -> void:
@@ -31,7 +32,7 @@ func _physics_process(_delta: float) -> void:
 		player.gimer.refill()
 		player.core_speed.refill()
 		player.energy.refill()
-		for thing in $Pushables.get_children():
+		for thing in $Pushables.get_children() + $Blocks.get_children():
 			if not thing.has_method(&"reset"):
 				continue
 			thing.reset()

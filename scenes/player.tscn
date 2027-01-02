@@ -23,6 +23,7 @@
 [ext_resource type="Script" path="res://scripts/core_glow.gd" id="core_glow"]
 [ext_resource type="Script" path="res://scripts/health.gd" id="health"]
 [ext_resource type="Script" path="res://scripts/gimer.gd" id="gimer"]
+[ext_resource type="Script" path="res://scripts/stored_energy.gd" id="stored"]
 
 [sub_resource type="AtlasTexture" id="idle_0"]
 atlas = ExtResource("idle")
@@ -580,6 +581,9 @@ script = ExtResource("cam")
 
 [node name="CoreEnergy" type="Node" parent="."]
 script = ExtResource("core_energy")
+
+[node name="StoredEnergy" type="Node" parent="."]
+script = ExtResource("stored")
 
 [node name="CorePower" type="Node" parent="."]
 script = ExtResource("core_power")

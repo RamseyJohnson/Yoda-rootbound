@@ -27,7 +27,7 @@ func steps(count: int) -> void:
 
 
 func let_go() -> void:
-	for action in ["move_left", "move_right", "aim_up", "aim_down", "jump", "attack", "core", "heal", "core_speed"]:
+	for action in ["move_left", "move_right", "aim_up", "aim_down", "jump", "attack", "core", "heal", "core_speed", "absorb"]:
 		Input.action_release(action)
 
 
@@ -170,9 +170,7 @@ func _run() -> void:
 	await place(300, 430)
 	stoker._turn = 1
 	await until(func() -> bool: return stoker.state == Stoker.State.AIM)
-	Input.action_press("aim_down")
-	await steps(6)
-	Input.action_press("core")
+	Input.action_press("absorb")
 	var before: int = power.absorbed
 	await until(func() -> bool: return power.absorbed > before, 200)
 	await steps(20)

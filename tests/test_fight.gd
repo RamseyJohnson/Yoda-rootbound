@@ -27,7 +27,7 @@ func steps(count: int) -> void:
 
 
 func let_go() -> void:
-	for action in ["move_left", "move_right", "aim_up", "aim_down", "jump", "attack", "core", "heal", "core_speed"]:
+	for action in ["move_left", "move_right", "aim_up", "aim_down", "jump", "attack", "core", "heal", "core_speed", "absorb"]:
 		Input.action_release(action)
 
 
@@ -253,9 +253,9 @@ func _run() -> void:
 	var deaths := 0
 	for i in 3600:
 		if randf() < 0.12:
-			Input.action_press(["core", "jump", "attack", "core_speed", "heal", "move_left", "move_right", "aim_up", "aim_down"].pick_random())
+			Input.action_press(["core", "jump", "attack", "core_speed", "heal", "absorb", "move_left", "move_right", "aim_up", "aim_down"].pick_random())
 		if randf() < 0.16:
-			Input.action_release(["core", "jump", "attack", "core_speed", "heal", "move_left", "move_right", "aim_up", "aim_down"].pick_random())
+			Input.action_release(["core", "jump", "attack", "core_speed", "heal", "absorb", "move_left", "move_right", "aim_up", "aim_down"].pick_random())
 		await physics_frame
 		deaths += int(player.dead and player.dead_for < 0.02)
 	let_go()
