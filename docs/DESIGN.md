@@ -57,7 +57,20 @@ Private fan project for friends and family. Not for publication.
   - Plasma has both strengths.
 - Combining: absorbing a second kind while holding the first turns everything he holds into something new. He can do it even when full.
   - Fire and electricity make plasma, the first one built. Its shot does 3, goes through enemies, and is the only thing that cuts open a sealed door. So does a hit from a weapon holding it.
-- Planned for the absorb, not built yet: flames and streams of electricity. A few seconds of flame can be held for longer and sprayed for longer, and spraying runs the time down faster.
+- Decided for the kinds of energy, not built yet. There are four, and two different ones combine. Two of the same don't. The colours are for the icon only, not for how the ability looks.
+  - Shot with left trigger and B:
+    - Fire (red icon): a flamethrower stream, not separate shots like the coals.
+    - Electricity (yellow icon): a stream of blue electricity, narrow enough to aim.
+    - Frost (blue icon): ice blocks that fall with gravity. They chill and slow enemies, and freeze things in place, which may suit puzzles.
+    - Spores (green icon): floating green specks that put living enemies to sleep or calm them. Ideally the core can push and pull them.
+  - Combined:
+    - Fire and electricity (orange icon): plasma, a thin, straight, quick red beam with a small explosion where it hits. It replaces the purple one built now.
+    - Fire and frost (purple icon): water.
+    - Fire and spores (brown icon): smoke, for stealth. How it works is for later.
+    - Electricity and frost (white icon): a storm that strikes every enemy from the sky at intervals while it lasts.
+    - Electricity and spores (lime icon): a flash that stuns enemies.
+    - Frost and spores (teal icon): growth, which makes climbable vines and bridges and roots enemies to the spot.
+  - Left trigger and X should be more of a temporary power-up than an attack, on his weapon or on him. What each one does is being worked out.
 - More of B on the ground:
   - Hold: he charges in a wide, low lunge: front knee over a flat foot, back leg planted well behind him, left hand open and reaching out, and his weapon arm raised behind him. Lifting uses the same stance, and absorbing is based on it. It goes off when B is released, or after 2 seconds. Less charge means less power. Jumping or being hurt cancels it.
   - Everything he can reach ahead of him gets a white outline. Upgrades will extend his reach. The core works through thin walls and floors.
@@ -125,15 +138,6 @@ The user's ideas for abilities that open up the map, being weighed up before the
 - Burn: absorb fire, then shoot it. Begun, with the Stoker's coals.
 - Electrify: absorb electricity, then shoot it.
 - Perhaps a precise core move: something out of reach is lifted and placed exactly.
-
-More kinds of energy and what they could combine into. These are suggestions, and only plasma is decided and built:
-
-| | Electricity | Water | Frost | Spores |
-| --- | --- | --- | --- | --- |
-| Fire | Plasma: goes through enemies, cuts sealed doors | Steam: lifts him, turns turbines | Thermal shock: cracks stone and armour | Blast: explodes, breaks barriers |
-| Electricity | | Storm: jumps between enemies, charges pools | Stasis: pauses machines | Nerve spores: turns a monster on the others |
-| Water | | | Ice: platforms and bridges | Growth: vines to climb |
-| Frost | | | | Rime: a cloud that slows and sticks |
 
 - Flow: hits and clean dodges refill core energy. Standing still does not.
 - Monsters are fast and instinctive. Droids use patterns, shields and guns.
