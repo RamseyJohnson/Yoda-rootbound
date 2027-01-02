@@ -22,6 +22,11 @@ extends Node
 @export var thin_wall := 24.0
 
 @export_group("Strength")
+## Power upgrades raise this. Each enemy has a level it takes to lift it (core_needs).
+@export var core_level := 1
+## How long he can hold an enemy that only just matches his level, and how much longer for each level above it.
+@export var hold_time := 1.6
+@export var hold_time_per_level := 0.8
 ## The longest he can charge.
 @export var charge_time := 2.0
 ## Letting go sooner than this is a tap.
@@ -65,6 +70,10 @@ var act := Act.TAP
 ## Seconds charged so far.
 var charge := 0.0
 var lifted: Array[Node2D] = []
+## How long he has held each enemy.
+var _held_for := {}
+## True if something got away from him during this charge.
+var _lost_grip := false
 var absorbed := 0
 var impact := 0.0
 var direction := Vector2.ZERO
@@ -119,6 +128,8 @@ func start(crouching: bool) -> bool:
 	player.melee.cancel()
 	charge = 0.0
 	lifted.clear()
+	_held_for.clear()
+	_lost_grip = false
 	_was_lifted = false
 	_tilt = player._stick()
 	_tilt_age = 0.0 if _tilt != Vector2.ZERO else 1.0
@@ -187,6 +198,7 @@ func _charge_step(delta: float) -> void:
 	if _catching > 0.0:
 		_catching -= delta
 		_take_hold()
+	_tire_of_holding(delta)
 	if not holding or charge >= charge_time or not has_energy:
 		_release()
 		return
@@ -221,9 +233,27 @@ func _aim() -> Vector2:
 
 func _take_hold() -> void:
 	for body in _in_front(reach):
-		if body.has_method(&"core_hold") and body not in lifted:
-			body.core_hold(player)
-			lifted.append(body)
+		if not body.has_method(&"core_hold") or body in lifted or _held_for.has(body):
+			continue
+		if body is Enemy:
+			_held_for[body] = 0.0
+			if body.too_strong():
+				body.core_resist()
+				continue
+		body.core_hold(player)
+		lifted.append(body)
+
+
+## Enemies struggle free in the end. Boxes and balls don't.
+func _tire_of_holding(delta: float) -> void:
+	for body in lifted.duplicate():
+		if body is Enemy:
+			_held_for[body] += delta
+			if _held_for[body] > hold_time + hold_time_per_level * (core_level - body.core_needs):
+				lifted.erase(body)
+				body.core_outline(0.0)
+				body.core_break_free()
+				_lost_grip = true
 
 
 func _tap() -> void:
@@ -247,6 +277,8 @@ func _release() -> void:
 		for thing in lifted:
 			thing.core_drop()
 		lifted.clear()
+		_begin(Act.DROP)
+	elif not _was_lifted and _lost_grip:
 		_begin(Act.DROP)
 	elif not _was_lifted and (direction == Vector2.ZERO or direction.y > 0.99):
 		energy.drain(slam_cost)
@@ -401,7 +433,8 @@ func _outline(bright: Array[Node2D], faint: Array[Node2D]) -> void:
 			body.core_outline(0.45)
 			_outlined.append(body)
 	for body in bright:
-		body.core_outline(1.0)
+		# Things too strong for him to lift only get a faint one.
+		body.core_outline(0.35 if body is Enemy and body.too_strong() else 1.0)
 
 
 ## Grit lifts off the floor around him.

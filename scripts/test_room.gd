@@ -40,8 +40,8 @@ func _physics_process(_delta: float) -> void:
 	var core_name: String = ["ready", "windup", "launch", "freefall"][player.core]
 	if player.core != player.Core.READY and player.core_pushed_off:
 		core_name += " (push-off)"
-	readout.text = "%s    core %s    dodge %s    hits %d    dodged %d    absorbed %d    energy %d" % [
-		player.sprite.animation, core_name, "ready" if player.dodge_ready else "used", emitter.hits, emitter.dodges, player.power.absorbed, player.energy.energy
+	readout.text = "%s    core %s    dodge %s    hits %d    dodged %d    absorbed %d    core level %d" % [
+		player.sprite.animation, core_name, "ready" if player.dodge_ready else "used", emitter.hits, emitter.dodges, player.power.absorbed, player.power.core_level
 	]
 
 
@@ -50,6 +50,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	var button := event as InputEventJoypadButton
 	if other_room and ((key and key.pressed and not key.echo and key.physical_keycode == KEY_T) or (button and button.pressed and button.button_index == JOY_BUTTON_START)):
 		get_tree().change_scene_to_file(other_room)
+	# L, or pressing the right stick, tries out the higher core levels that upgrades will give.
+	if (key and key.pressed and not key.echo and key.physical_keycode == KEY_L) or (button and button.pressed and button.button_index == JOY_BUTTON_RIGHT_STICK):
+		player.power.core_level = player.power.core_level % 3 + 1
 
 
 func respawn(spot: Vector2) -> void:

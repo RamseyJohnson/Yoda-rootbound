@@ -12,7 +12,7 @@
 [node name="MonsterRoom" type="Node2D"]
 script = ExtResource("r")
 camera_right = 1100
-other_room = "res://scenes/core_room.tscn"
+other_room = "res://scenes/droid_room.tscn"
 
 [node name="Backdrop" type="TextureRect" parent="."]
 z_index = -10

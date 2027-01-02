@@ -30,4 +30,7 @@
 - `scripts/health.gd` (`Health`) and `scripts/gimer.gd` (`Gimer`, the heal) are on the player. `scripts/gauge.gd` draws both bars. `heal.png` faces the screen and is never flipped.
 - The Burr is `scripts/burr.gd`, drawn by `tools/burr.py` into `assets/monsters/burr/` (48x32, facing right, feet on row 31). Try it in `scenes/monster_room.tscn`. After changing it, his health or the heal, run `godot --headless --path . --fixed-fps 60 -s tests/test_fight.gd`.
 - Enemies go on layer 2, call `add_collision_exception_with(player)`, and find him through the `player` group. When one dies it gives him gimer.
-- T or Menu goes round the test rooms: movement, monster, core.
+- Every enemy extends `scripts/enemy.gd` (`Enemy`), which holds health, senses, stuns, being moved by the core, dying and drawing. A new kind fills in the functions under "For each kind to fill in". After changing it, run both the fight and droid tests.
+- The Stoker is `scripts/stoker.gd`, drawn by `tools/stoker.py` into `assets/monsters/stoker/` (48x40, wheel on row 39, one row per spout angle). Its shots are `scripts/coal.gd`. Try it in `scenes/droid_room.tscn`. After changing it or core levels, run `godot --headless --path . --fixed-fps 60 -s tests/test_droid.gd`.
+- Core levels: `core_level` on `CorePower`, and `core_needs` on each enemy. L or the right stick changes the level in the test rooms.
+- T or Menu goes round the test rooms: movement, monster, droid, core.

@@ -49,7 +49,7 @@ Private fan project for friends and family. Not for publication.
   - Without lifting first, a direction still pushes, pulls or launches, but more weakly.
   - With nothing lifted and the stick centred or down, he slams the ground and blasts everything around him, even through a thin floor. Things only the slam would reach get a fainter outline.
   - If up was already held when B was pressed, that is a weak launch upwards and not a lift.
-  - Core strength, to come later: it will have levels, raised by power upgrades. Stronger enemies need a higher level to be held and lifted, and a higher level holds them for longer. A little like Star Wars Jedi: Survivor. For now he can lift the Burr from the start.
+  - Core strength has levels, which power upgrades will raise. Stronger enemies need a higher level to be held and lifted, and a higher level holds them for longer. A little like Star Wars Jedi: Survivor. The Burr needs level 1, the Stoker level 2. Numbers for now: an enemy struggles free after 1.6 s, plus 0.8 s for each level above what it needs. Below its level it strains on the spot, which spoils its attack, and pushes barely move it. The upgrades themselves don't exist yet; the test rooms have a button for it.
   - Heavier things rise less, move slower and hit harder. Thrown things hurt enemies.
   - The air warps faintly around things while the core is moving them, and never around him. Target outlines are thin and quiet. The rings from a push are pale grey-white. The exceptions are the heal, where it builds up around him, and the absorb, where it starts at his palm and only spreads outwards, never over him.
 - The air core push also uses a little core energy.
@@ -60,6 +60,7 @@ Private fan project for friends and family. Not for publication.
 - Gauges, top to bottom: health red, gimer green, core energy teal, core speed yellow.
 - Ways to refill them so far, on trial: absorbing shots and defeating enemies give gimer, and a clean dodge through an attack gives core energy.
 - The Burr (placeholder name): a small, aggressive four-legged monster with thorns down its back. It prowls, runs him down, crouches as a warning, then pounces, or bites if he is right next to it. Then it pants for a moment, which is the time to hit it. His weapon doesn't knock it back. Each hit stuns it on the spot for a moment, and after three quick hits it springs away. It has 14 points, and no bar. The core can push, lift and throw it, and hitting a wall hard hurts it.
+- The Stoker (placeholder name): a factory droid, a boiler balanced on one fat wheel. It keeps its distance, glows white as it takes aim, then fires a burst of three hot coals. He can absorb them, dodge through them, jump them or hide behind something. Then it is burnt out for about two seconds, and hitting it doesn't wake it: that is the opening. Close to it while it is hot, or hit it three times quickly, and it swells up and blasts steam, which can't be absorbed. It has 15 points. When it breaks its wheel comes off, and he can throw it.
 - The launch angles off surfaces may need more work.
 - Keep a sense of forward travel in the air. When he falls while moving, his front leg reaches ahead to meet the landing, his back leg trails for balance and his arms are up.
 - The camera stays level on small jumps and keeps up with big launches and falls.
@@ -109,5 +110,5 @@ Starting moves: run, floaty jump with strong air control, dodge roll, three-hit 
 ## Build order
 
 1. Test room, tuned until it feels good. Built: running, both jumps, the air dodge, the core push and wall moves. To come: dodge and Slingshot.
-2. Combat with one monster and one droid. Built: the Burr.
+2. Combat with one monster and one droid. Built: the Burr and the Stoker.
 3. First connected area of the map.
