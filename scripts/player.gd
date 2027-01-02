@@ -148,6 +148,11 @@ const STOW_GONE := 4
 const TRAVEL_SPEED := 60.0
 ## He counts as standing still below this speed.
 const STILL_SPEED := 20.0
+## How fast he falls with the drift power-up, and how much harder pushes throw him.
+const DRIFT_FALL := 58.0
+## Nothing else can hurt him for this long after his armour takes a hit.
+const BLOCK_SAFE := 0.45
+const DRIFT_PUSH := 1.22
 const LAND_FRAME_TIME := 0.06
 
 var facing := 1
@@ -219,6 +224,8 @@ var _land_time := 0.0
 @onready var health: Node = $Health
 @onready var gimer: Node = $Gimer
 @onready var legs: Sprite2D = $Legs
+@onready var travel: Travel = $Travel
+@onready var power_ups: PowerUps = $PowerUps
 @onready var _body_shape: CollisionShape2D = $Collision
 
 
@@ -260,6 +267,8 @@ func _physics_process(delta: float) -> void:
 	var free: bool = _knocked <= 0.0 and not melee.roots_him() and not power.busy() and _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH
 	gimer.tick(free and not melee.active and not skidding and not cramped and not wall.on_wall(), was_on_floor, delta)
 	free = free and not gimer.busy()
+	travel.tick(_knocked <= 0.0 and not gimer.busy() and not power.busy() and not skidding and not cramped and _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH and wall.mode != wall.Mode.LEDGE, delta)
+	free = free and travel.mode != Travel.Mode.CLIMB and travel.mode != Travel.Mode.SWING
 	if free and Input.is_action_pressed(&"absorb") and not skidding and not cramped and melee.can_cancel() and wall.mode != wall.Mode.LEDGE and power.start_absorb():
 		# It cuts short a flip, a wall slide or the end of a core push.
 		free = false
@@ -268,7 +277,8 @@ func _physics_process(delta: float) -> void:
 		_flip = 1.0
 		_push_hold = 0.0
 		_drop = 0.0
-	wall.tick(was_on_floor, free and not melee.active and not skidding and not crouching, delta)
+	wall.tick(was_on_floor, free and not travel.busy() and not melee.active and not skidding and not crouching, delta)
+	core_speed.costless = power_ups.on(Elements.FLASH)
 	core_speed.tick(free and direction != 0.0 and not skidding and (not is_on_wall() or wall.mode == wall.Mode.RUN) and wall.mode != wall.Mode.CLING, delta)
 
 	if _knocked > 0.0:
@@ -299,6 +309,14 @@ func _physics_process(delta: float) -> void:
 		_dodge_step(delta)
 	elif core == Core.WINDUP or core == Core.LAUNCH:
 		_core_step(delta)
+	elif travel.busy():
+		_somersault = 0.0
+		_flip = 1.0
+		_push_hold = 0.0
+		_drop = 0.0
+		travel.move(delta)
+		if travel.mode == Travel.Mode.SWIM and _core_buffer > 0.0 and not was_on_floor and core == Core.READY and energy.spend(power.air_push_cost):
+			_core_start()
 	else:
 		if wall.on_wall():
 			wall.move(delta)
@@ -367,8 +385,9 @@ func _physics_process(delta: float) -> void:
 	_animate(direction)
 	_leave_specks(delta)
 	_rest_weapon(delta)
+	sprite.modulate *= power_ups.tint()
+	weapon.burn(stored.in_weapon(), stored.weapon_left, delta)
 	weapon.follow(sprite, armed, _weapon_tint())
-	weapon.burn(stored.weapon_kind, stored.weapon_left, delta)
 
 
 func _move(direction: float, on_floor: bool, delta: float) -> void:
@@ -378,7 +397,7 @@ func _move(direction: float, on_floor: bool, delta: float) -> void:
 	if skidding:
 		var slowest := facing * low_gap_speed if cramped else 0.0
 		if not cramped or absf(velocity.x) > low_gap_speed:
-			velocity.x = move_toward(velocity.x, slowest, skid_friction * delta)
+			velocity.x = move_toward(velocity.x, slowest, skid_friction * (0.3 if power_ups.on(Elements.WATER) else 1.0) * delta)
 		else:
 			velocity.x = slowest
 		return
@@ -399,7 +418,7 @@ func _move(direction: float, on_floor: bool, delta: float) -> void:
 	var top_speed: float = run_speed * core_speed.multiplier()
 	if not on_floor and velocity.x * direction > top_speed:
 		if core == Core.FREEFALL or velocity.x * direction > run_speed + running_jump_boost:
-			velocity.x = move_toward(velocity.x, direction * top_speed, core_drag * delta)
+			velocity.x = move_toward(velocity.x, direction * top_speed, core_drag * (0.35 if power_ups.on(Elements.SPORES) else 1.0) * delta)
 		return
 	velocity.x = move_toward(velocity.x, direction * top_speed, rate * delta)
 
@@ -414,7 +433,15 @@ func _fall(delta: float) -> void:
 		multiplier = peak_multiplier
 	elif velocity.y > 0.0:
 		multiplier = fall_multiplier
-	velocity.y = minf(velocity.y + _gravity() * multiplier * delta, max_fall_speed)
+	var fastest := max_fall_speed
+	if travel.pool:
+		multiplier *= 0.25
+		fastest = 40.0
+	elif power_ups.on(Elements.SPORES) and velocity.y > 0.0:
+		# He drifts down.
+		multiplier *= 0.5
+		fastest = DRIFT_FALL
+	velocity.y = minf(velocity.y, fastest) if velocity.y > fastest and fastest < max_fall_speed else minf(velocity.y + _gravity() * multiplier * delta, fastest)
 
 
 func _jump_type(direction: float) -> StringName:
@@ -541,7 +568,7 @@ func put_weapon_away() -> void:
 ## Counts how long it is since he fought, and then puts his weapon away. Standing still, he does it with a
 ## short animation. Otherwise it fades out of his hand.
 func _rest_weapon(delta: float) -> void:
-	if melee.active or gimer.busy() or _safe > 0.0 or stored.weapon_left > 0.0 or (armed and _enemy_near()):
+	if melee.active or gimer.busy() or _safe > 0.0 or stored.in_weapon() != &"" or travel.mode == Travel.Mode.SWING or (armed and _enemy_near()):
 		peaceful = 0.0
 		_putting_away = 0.0
 		return
@@ -584,7 +611,7 @@ func _enemy_near() -> bool:
 
 
 func can_attack() -> bool:
-	return not skidding and _knocked <= 0.0 and not gimer.busy() and not power.busy() and wall.mode != wall.Mode.LEDGE and _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH
+	return travel.mode != Travel.Mode.CLIMB and travel.mode != Travel.Mode.SWING and not skidding and _knocked <= 0.0 and not gimer.busy() and not power.busy() and wall.mode != wall.Mode.LEDGE and _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH
 
 
 func wants_to_jump() -> bool:
@@ -629,7 +656,7 @@ func _skid(direction: float, on_floor: bool) -> void:
 		skidding = true
 		facing = int(direction)
 		velocity.x = direction * low_gap_speed
-	elif pressed and on_floor and absf(velocity.x) > run_speed * skid_speed_share and not melee.roots_him():
+	elif pressed and on_floor and absf(velocity.x) > run_speed * (0.7 if power_ups.on(Elements.WATER) else skid_speed_share) and not melee.roots_him():
 		skidding = true
 		facing = int(signf(velocity.x))
 		melee.cancel()
@@ -656,7 +683,7 @@ func _add_sprites() -> void:
 	for pose: String in ["wallpush", "cling", "wallclimb", "walljump", "ledge"]:
 		for side: String in ["near", "far"]:
 			sheets[StringName("%s_%s" % [pose, side])] = "wall/%s_%s" % [pose, side]
-	for pose: String in ["corecharge", "corelift", "corethrow", "corepull", "coreslam", "coretap", "coreabsorb", "coreabsorbair", "coreburst", "smashcharge", "imbue", "imbueair", "stow"]:
+	for pose: String in ["corecharge", "corelift", "corethrow", "corepull", "coreslam", "coretap", "coreabsorb", "coreabsorbair", "coreburst", "smashcharge", "imbue", "imbueair", "stow", "vineswing"]:
 		for side: String in ["near", "far"]:
 			sheets[StringName("%s_%s" % [pose, side])] = "core/%s_%s" % [pose, side]
 	var frames := sprite.sprite_frames
@@ -721,10 +748,16 @@ func body_area() -> Rect2:
 	return Rect2(global_position + Vector2(-5.0, -height), Vector2(10.0, height))
 
 
+## True while enemies can't see him.
+func unseen() -> bool:
+	return power_ups.on(Elements.SMOKE)
+
+
 ## Called by anything that hurts him. `from` is where it came from, so he is thrown the other way.
+## `by` is the enemy that did it, and `kind` is its kind of energy, if it has one.
 ## Returns false if he dodged it, or was still safe from the last one. Red attacks can't be dodged.
 ## Shots and electricity should ask power.draw_in() first.
-func take_hit(from := Vector2.INF, damage := 1.0, undodgeable := false) -> bool:
+func take_hit(from := Vector2.INF, damage := 1.0, undodgeable := false, by: Node2D = null, kind := &"") -> bool:
 	if dead or _safe > 0.0:
 		return false
 	if is_invulnerable() and not undodgeable:
@@ -734,6 +767,9 @@ func take_hit(from := Vector2.INF, damage := 1.0, undodgeable := false) -> bool:
 			for i in 10:
 				specks.add(global_position + BODY_CENTRE, Vector2.from_angle(randf() * TAU) * randf_range(20, 80), Color(0.6, 0.95, 0.9, 0.9), 0.4)
 		return false
+	if power_ups.blocks(by, kind):
+		_safe = BLOCK_SAFE
+		return true
 	_first_jump = false
 	_hurt = 0.28
 	_safe = safe_time
@@ -742,6 +778,7 @@ func take_hit(from := Vector2.INF, damage := 1.0, undodgeable := false) -> bool:
 	power.cancel()
 	gimer.cancel()
 	wall.let_go()
+	travel.let_go()
 	skidding = false
 	_dodge = 0.0
 	_drop = 0.0
@@ -826,14 +863,14 @@ func _dodge_velocity() -> void:
 	velocity = Vector2(dodge_direction * speed * lerpf(0.4, 1.6, _dodge / dodge_time), 0.0)
 
 
-func _leave_ghost() -> void:
+func _leave_ghost(colour := Color(0.55, 0.85, 1.0, dodge_trail)) -> void:
 	var ghost := Sprite2D.new()
 	ghost.texture = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
 	ghost.centered = false
 	ghost.offset = sprite.offset
 	ghost.flip_h = sprite.flip_h
 	ghost.position = position
-	ghost.modulate = Color(0.55, 0.85, 1.0, dodge_trail)
+	ghost.modulate = colour
 	ghost.z_index = -1
 	add_sibling(ghost)
 	var fade := ghost.create_tween()
@@ -872,7 +909,7 @@ func find_push_off(launch: Vector2) -> bool:
 func _core_start() -> void:
 	core_direction = _core_aim()
 	core_pushed_off = find_push_off(core_direction)
-	_core_speed = push_off_speed if core_pushed_off else air_recoil_speed
+	_core_speed = (push_off_speed if core_pushed_off else air_recoil_speed) * (DRIFT_PUSH if power_ups.on(Elements.SPORES) else 1.0)
 	melee.cancel()
 	core = Core.WINDUP
 	_first_jump = false
@@ -890,6 +927,7 @@ func _core_start() -> void:
 ## Shoves everything pushable in front of his hands. Anything with a core_pushed method can react.
 func _blast(push: Vector2) -> void:
 	var centre := global_position + BODY_CENTRE
+	get_tree().call_group(&"drifting", &"stir", centre, push, deg_to_rad(blast_spread), blast_reach, push, blast_speed)
 	var circle := CircleShape2D.new()
 	circle.radius = blast_reach
 	var query := PhysicsShapeQueryParameters2D.new()
@@ -949,7 +987,7 @@ func _animate(direction: float) -> void:
 	sprite.modulate = Color.WHITE
 	sprite.position = Vector2.ZERO
 	legs.visible = false
-	if _safe > 0.0 and _hurt <= 0.0 and int(_safe * 14.0) % 2 == 0:
+	if _safe > 0.0 and _safe <= safe_time and _hurt <= 0.0 and not power_ups.on(Elements.STORM) and int(_safe * 14.0) % 2 == 0:
 		sprite.modulate = Color(1.0, 1.0, 1.0, 0.45)
 	if _hurt > 0.0:
 		sprite.modulate = Color(1.0, 0.4, 0.4)
@@ -989,6 +1027,11 @@ func _animate(direction: float) -> void:
 		if stored.flash > 0.0 or (power.mode == power.Mode.SMASH and power.strength_share() >= 1.0 and beat % 2 == 0):
 			sprite.modulate = Color(2.2, 2.2, 2.2)
 		return
+	if travel.mode == Travel.Mode.CLIMB or travel.mode == Travel.Mode.SWING:
+		var pose := travel.pose()
+		sprite.flip_h = facing < 0
+		_show(StringName("%s_%s" % [pose[0], side]), pose[1])
+		return
 	if _animate_wall(side):
 		return
 	if skidding:
@@ -1004,6 +1047,10 @@ func _animate(direction: float) -> void:
 			var beat := Time.get_ticks_msec() / (45 if melee.charge_share() >= 1.0 else 90)
 			sprite.position.x = beat % 2
 			sprite.modulate = Color(1.3, 1.15, 0.75) if beat % 2 == 0 else Color.WHITE
+		return
+	if travel.mode == Travel.Mode.SWIM and core != Core.WINDUP and core != Core.LAUNCH:
+		sprite.flip_h = facing < 0
+		_show(&"corefly", travel.swim_frame())
 		return
 	if crouching:
 		sprite.flip_h = facing < 0

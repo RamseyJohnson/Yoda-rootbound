@@ -18,7 +18,7 @@
 script = ExtResource("r")
 camera_right = 1280
 camera_bottom = 200
-other_room = "res://scenes/test_room.tscn"
+other_room = "res://scenes/elements_room.tscn"
 
 [node name="Backdrop" type="TextureRect" parent="."]
 z_index = -10

@@ -94,7 +94,8 @@ func tick(free: bool, on_floor: bool, delta: float) -> void:
 			bitten = delta
 			player.armed = true
 			# He isn't going to bite it while it is on fire.
-			player.stored.clear_weapon()
+			if player.stored.in_weapon() != &"":
+				player.stored.clear_weapon()
 	_air.strength = lerpf(0.5, 2.2, bite_share())
 	_air.pull = 1.2 * bite_share()
 	_air.show_for(bitten > 0.0, delta)

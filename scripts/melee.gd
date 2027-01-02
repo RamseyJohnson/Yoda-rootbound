@@ -32,6 +32,7 @@ const AIR := {
 	Vector2i(-1, 0): &"air_b", Vector2i(-1, 1): &"air_db", Vector2i(0, 1): &"air_d", Vector2i(1, 1): &"air_df",
 }
 ## These use his feet, so what is in his weapon makes no difference.
+const PLASMA_REACH := 1.3
 const KICKS: Array[StringName] = [&"air_b", &"air_ub", &"air_db"]
 ## times: seconds per frame. windup: frames before the two that hit.
 ## area: what it covers facing right, measured from his feet. push: where it knocks things.
@@ -79,6 +80,8 @@ var _backhand := false
 var _combo_timer := 0.0
 var _struck: Array[Node2D] = []
 var _bounced := false
+## The vine only lashes out once for each swing.
+var _lashed := false
 var _flick := Vector2i.ZERO
 var _flick_timer := 0.0
 var _flick_from := Vector2.ZERO
@@ -98,7 +101,10 @@ func tick(direction: float, on_floor: bool, delta: float) -> void:
 	if active:
 		_step(direction, delta)
 	elif _press > 0.0 and player.can_attack():
-		_start_for_input(on_floor)
+		if player.travel.grab():
+			_press = 0.0
+		else:
+			_start_for_input(on_floor)
 
 
 func is_air() -> bool:
@@ -197,6 +203,7 @@ func _start(which: StringName) -> void:
 	_age = 0.0
 	_press = 0.0
 	_bounced = false
+	_lashed = false
 	_struck.clear()
 	player.attack_started(is_air())
 
@@ -286,13 +293,29 @@ func _finish() -> void:
 		_combo_timer = combo_window
 
 
-## Everything the swing covers that can be struck.
-func _targets(data: Dictionary) -> Array[Node2D]:
+## What the swing covers, measured from his feet. Plasma makes it longer.
+func _area(data: Dictionary) -> Rect2:
 	var area: Rect2 = data.area
 	if charge_share() > 0.0:
 		area = area.grow(6.0 * charge_share())
+	if player.power_ups.on(Elements.PLASMA) and attack not in KICKS:
+		area = Rect2(area.position * PLASMA_REACH, area.size * PLASMA_REACH)
 	if player.facing < 0:
 		area.position.x = -area.end.x
+	return area
+
+
+## Whether a swing with plasma in it is passing through this point.
+func cuts(point: Vector2) -> bool:
+	if not active or not player.power_ups.on(Elements.PLASMA) or attack in KICKS:
+		return false
+	var data: Dictionary = ATTACKS[attack]
+	return frame >= data.windup - 1 and frame <= data.windup + 2 and _area(data).grow(5.0).has_point(point - player.global_position)
+
+
+## Everything the swing covers that can be struck.
+func _targets(data: Dictionary) -> Array[Node2D]:
+	var area := _area(data)
 	var box := RectangleShape2D.new()
 	box.size = area.size
 	var query := PhysicsShapeQueryParameters2D.new()
@@ -318,7 +341,15 @@ func _in_reach(data: Dictionary) -> bool:
 
 ## Strikes anything with a struck(direction, power) method, once per attack.
 func _hit(data: Dictionary) -> void:
-	for body in _targets(data):
+	var targets := _targets(data)
+	if player.power_ups.on(Elements.GROWTH) and attack not in KICKS:
+		if not _lashed:
+			_lashed = true
+			var way: Vector2 = data.push
+			for body in player.power_ups.lash(Vector2(way.x * player.facing, way.y if is_air() or absf(way.y) > 0.9 else 0.0).normalized()):
+				if body not in targets:
+					targets.append(body)
+	for body in targets:
 		if body in _struck:
 			continue
 		if _struck.is_empty():
@@ -329,8 +360,10 @@ func _hit(data: Dictionary) -> void:
 		if attack == &"down":
 			# The sweep covers both sides, so it knocks things away from him.
 			push.x = absf(push.x) * signf(body.global_position.x - player.global_position.x)
-		var kind: StringName = player.stored.weapon_kind
-		if kind != &"" and attack not in KICKS:
+		var kind: StringName = player.stored.in_weapon()
+		if body is Enemy:
+			power *= player.power_ups.ambush()
+		if kind != &"" and kind != Elements.GROWTH and attack not in KICKS:
 			Elements.strike(body, push.normalized(), power, kind, false)
 			for i in 12:
 				player.specks.add(body.global_position + Vector2(0, -8), (push.normalized() + Vector2.from_angle(randf() * TAU) * 0.8) * randf_range(30, 130), Elements.BRIGHT[kind] if i % 3 == 0 else Elements.COLOURS[kind], 0.4, 0.0, 2.0)

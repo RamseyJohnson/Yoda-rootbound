@@ -33,7 +33,7 @@ var _pounces := 0
 
 func _setup() -> void:
 	folder = "burr"
-	weaknesses = {Elements.FIRE: 1.5, Elements.PLASMA: 1.5}
+	weaknesses = {Elements.FIRE: 1.5, Elements.PLASMA: 1.5, Elements.SMOKE: 1.5}
 	sheets = ["idle", "trot", "run", "alert", "windup", "leap", "bite", "recover", "hurt", "held", "death"]
 
 
@@ -78,7 +78,7 @@ func _think(delta: float) -> void:
 
 
 func _chase(delta: float) -> void:
-	if not is_instance_valid(_player) or _player.dead or global_position.distance_to(_player.global_position) > lose_sight:
+	if _lost_him():
 		_home = global_position
 		_go(State.PROWL)
 		return
@@ -178,6 +178,12 @@ func _pose(delta: float) -> Array:
 		State.STAGGER:
 			sheet = "hurt"
 			frame = 0
+		State.FROZEN:
+			sheet = "hurt"
+			frame = 0
+		State.ASLEEP:
+			sheet = "death"
+			frame = mini(int(_time / 0.25), 2)
 		State.HELD:
 			sheet = "held"
 			frame = int(_time * 9.0) % 2

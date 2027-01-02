@@ -50,27 +50,34 @@ Private fan project for friends and family. Not for publication.
   - Reaching the limit flashes him and the icon white. After that nothing more is absorbed, and shots get through.
   - A small icon under the gauges shows the kind of energy, how many shots are left, and the time left round its edge. The user doesn't want too much on the HUD, as it takes from the experience. Saved for later: hide the icon, and show what he holds with a coloured outline or tint on him instead.
   - How long he holds energy, and how long the smash charges, are fine for now and will be tuned later.
-- Energy in his weapon: left trigger and X puts all he has stored into his weapon, on the ground or in mid-air. He sweeps his palm along it and it burns, crackles or glows, as do its swings. It lasts 4 s for each one stored (a trial number). Hits with the weapon carry the energy, and kicks don't. Healing puts it out, as he can't bite a burning stick.
-- Strengths so far, to be worked out as a whole later:
-  - Fire does half as much damage again to living things and sets them alight for 3 more. It does nothing extra to droids.
-  - Electricity does half as much again to droids and stuns them for longer. It does nothing extra to living things.
-  - Plasma has both strengths.
-- Combining: absorbing a second kind while holding the first turns everything he holds into something new. He can do it even when full.
-  - Fire and electricity make plasma, the first one built. Its shot does 3, goes through enemies, and is the only thing that cuts open a sealed door. So does a hit from a weapon holding it.
-- Decided for the kinds of energy, not built yet. There are four, and two different ones combine. Two of the same don't. The colours are for the icon only, not for how the ability looks.
-  - Shot with left trigger and B:
-    - Fire (red icon): a flamethrower stream, not separate shots like the coals.
-    - Electricity (yellow icon): a stream of blue electricity, narrow enough to aim.
-    - Frost (blue icon): ice blocks that fall with gravity. They chill and slow enemies, and freeze things in place, which may suit puzzles.
-    - Spores (green icon): floating green specks that put living enemies to sleep or calm them. Ideally the core can push and pull them.
-  - Combined:
-    - Fire and electricity (orange icon): plasma, a thin, straight, quick red beam with a small explosion where it hits. It replaces the purple one built now.
-    - Fire and frost (purple icon): water.
-    - Fire and spores (brown icon): smoke, for stealth. How it works is for later.
-    - Electricity and frost (white icon): a storm that strikes every enemy from the sky at intervals while it lasts.
-    - Electricity and spores (lime icon): a flash that stuns enemies.
-    - Frost and spores (teal icon): growth, which makes climbable vines and bridges and roots enemies to the spot.
-  - Left trigger and X should be more of a temporary power-up than an attack, on his weapon or on him. What each one does is being worked out.
+- Energy. There are four kinds to absorb, and two different ones combine, even when he is already full. Two of the same don't. All of it is built, and every number is a first guess. The icon's colours are for the icon only.
+
+| Kind (icon) | Made from | Left trigger and B sends out | Left trigger and X is a power-up |
+| --- | --- | --- | --- |
+| Fire (red) | | A flamethrower stream. Living things burn. Clears thorns, lights braziers | Weapon: hits burn, and it lights dark places |
+| Electricity (yellow) | | A narrow blue stream. Droids take more and are stunned. Wakes machines | Weapon: hits shock, and wake machines |
+| Frost (blue) | | Ice blocks that fall. One slows, a second freezes. Holds boxes and lifts in place, freezes the top of water | Him: armour that takes one hit, then shatters and chills whatever is near. Water freezes under his feet |
+| Spores (green) | | Floating specks that put living things to sleep until they are hurt. Core pushes and pulls blow them about | Him: he falls slowly, and core pushes carry him further |
+| Plasma (orange) | Fire, electricity | A thin, quick red bolt with a small explosion. Goes through enemies, cuts sealed doors | Weapon: longer reach, cuts sealed doors, and swings knock shots back |
+| Water (purple) | Fire, frost | A jet that pushes things, puts out fires and furnaces, and fills basins | Him: swims fast and leaps out, skids far, and fire can't hurt him |
+| Smoke (brown) | Fire, spores | Napalm: a bomb that leaves the floor burning | Him: enemies lose sight of him. His first hit does triple damage and gives him away |
+| Storm (white) | Electricity, frost | Lightning strikes every enemy in view, again and again for 5 s | Him: armour that takes three hits, zaps whoever hit him, and lasts longer than the ice |
+| Flash (lime) | Electricity, spores | A flash that stuns every enemy it lights up | Him: core speed is free |
+| Growth (teal) | Frost, spores | Roots an enemy to the spot. On a floor or ceiling, a vine to climb. On a wall, a bridge | Weapon: a vine whip that reaches further, and grabs hooks to swing from |
+
+  - Streams use one stored unit a second. Everything else uses one each time.
+  - Fire does half as much again to living things, and electricity to droids. Plasma does to both.
+  - Healing puts out energy in his weapon, as he can't bite a burning stick.
+  - The vine whip uses the gimer stick. He still carries that once he has the laser sword, so the whip has to work then too.
+  - The plasma power-up is close to a laser sword. Perhaps only keep the door cutting, so the sword is still a surprise. To be decided.
+  - Smoke's stealth is only the start of it. The user may have more in mind.
+- Where he absorbs energy from, so far:
+  - Fire: coals, flamethrowers, live fires.
+  - Water: small waterfalls on walls or in the background, shallow water he can walk in, and the edge of deep water, aiming down at it. So he can get it without mixing.
+  - Spores: floating green specks in forest areas.
+  - Electricity: electric attacks, dead droids, which buzz now and then where they fell, and power sources such as boxes on walls. A wreck holds 3.
+  - Frost: not decided.
+- Swimming, built for the water power-up: without it he floats, paddles slowly and can dive. Nothing drowns him.
 - More of B on the ground:
   - Hold: he charges in a wide, low lunge: front knee over a flat foot, back leg planted well behind him, left hand open and reaching out, and his weapon arm raised behind him. Lifting uses the same stance, and absorbing is based on it. It goes off when B is released, or after 2 seconds. Less charge means less power. Jumping or being hurt cancels it.
   - Everything he can reach ahead of him gets a white outline. Upgrades will extend his reach. The core works through thin walls and floors.
@@ -134,9 +141,8 @@ Starting moves: run, floaty jump with strong air control, dodge roll, three-hit 
 The user's ideas for abilities that open up the map, being weighed up before the map is started. They should give different ways to set off triggers, climb, and break walls and barriers:
 
 - A large floor slam. Built, as the down smash.
-- Swimming.
-- Burn: absorb fire, then shoot it. Begun, with the Stoker's coals.
-- Electrify: absorb electricity, then shoot it.
+- Swimming. Built, see the energy table.
+- Burn and electrify. Built, see the energy table.
 - Perhaps a precise core move: something out of reach is lifted and placed exactly.
 
 - Flow: hits and clean dodges refill core energy. Standing still does not.

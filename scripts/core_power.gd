@@ -10,8 +10,8 @@ extends Node
 ## - Hold the left trigger: the absorb, in any of 16 directions, on the ground or in the air. Shots and electricity in a cone
 ##   that way are drawn in to his hand. They feed his gimer, and he can hold on to some of it (StoredEnergy).
 ##   It does nothing against teeth and claws.
-## - B while absorbing: he shoots back what he has stored.
-## - X while absorbing: he puts it into his weapon.
+## - B while absorbing: he sends out what he has stored. Each kind does something different (Elements).
+## - X while absorbing: he turns it into a power-up (PowerUps).
 
 @export_group("Reach")
 ## How far ahead he can take hold of things. Upgrades can raise this.
@@ -61,8 +61,12 @@ extends Node
 @export var smash_cost := 30.0
 @export_group("Shooting back")
 @export var shoot_gap := 0.2
+## Units a second for flame, electricity and water.
+@export var stream_rate := 1.0
 ## It bends towards an enemy within this many degrees of where he aims.
 @export var shoot_help := 14.0
+## The same for things he throws in an arc.
+@export var throw_help := 24.0
 
 @export_group("Energy")
 @export var tap_cost := 12.0
@@ -81,6 +85,11 @@ enum Mode { NONE, CHARGE, ABSORB, ACT, SMASH }
 enum Act { TAP, THROW, PULL, BURST, DROP, SMASH, IMBUE }
 
 const CENTRE := Vector2(0, -14)
+## A tap still gives this much of a stream.
+const STREAM_LEAST := 0.14
+## How hard each pushes him back in the air.
+const STREAM_KICK := {Elements.FIRE: 220.0, Elements.ELECTRIC: 60.0, Elements.WATER: 700.0}
+const DRINK_GAP := 0.5
 const STEP := PI / 8.0
 ## The stick still counts for this long after it springs back.
 const AIM_MEMORY := 0.12
@@ -125,6 +134,12 @@ var _incoming_units := 0.0
 var way := Vector2.RIGHT
 ## Counts down after he shoots.
 var _shot_wait := 0.0
+var _streaming := &""
+var _stream_least := 0.0
+var _stream: EnergyStream
+var _drink := 0.0
+## What he is absorbing from.
+var _source: Node
 ## He ran out of energy, so he has to let go of the trigger first.
 var _worn_out := false
 ## Where his palm is in each pose, from the drawings.
@@ -140,6 +155,9 @@ func _ready() -> void:
 	_air = CoreWarble.around(player, 76.0, self)
 	_air.keep_still(0.0)
 	_air.strength = 0.5
+	_stream = EnergyStream.new()
+	_stream.player = player
+	add_child(_stream)
 
 
 func absorbing() -> bool:
@@ -212,6 +230,7 @@ func cancel() -> void:
 
 func _end() -> void:
 	mode = Mode.NONE
+	_streaming = &""
 	lifted.clear()
 	_outline([], [])
 
@@ -221,7 +240,7 @@ func tick(on_floor: bool, delta: float) -> void:
 	_air.at = hand() - player.global_position
 	_air.only_way(way, deg_to_rad(absorb_angle * 0.5))
 	_air.pull = 1.6 + impact * 7.0
-	_air.show_for(mode == Mode.ABSORB and not stored.full(), delta)
+	_air.show_for(mode == Mode.ABSORB and not stored.full() and _streaming == &"", delta)
 	_shot_wait = maxf(_shot_wait - delta, 0.0)
 	if not Input.is_action_pressed(&"absorb"):
 		_worn_out = false
@@ -247,8 +266,12 @@ func tick(on_floor: bool, delta: float) -> void:
 					_shoot()
 				elif Input.is_action_just_pressed(&"attack") and stored.amount > 0.0:
 					_begin(Act.IMBUE)
-				if not stored.full():
+				if mode == Mode.ABSORB and _streaming != &"":
+					_keep_streaming(delta)
+				elif not stored.full():
 					_suck(delta)
+				if mode == Mode.ABSORB and _streaming == &"":
+					_drink_from_sources(delta)
 		Mode.SMASH:
 			_smash_step(delta)
 		Mode.ACT:
@@ -403,6 +426,7 @@ func _fire() -> void:
 		Act.TAP:
 			for body in _in_cone(direction, tap_reach, 42.0):
 				_shove(body, direction * tap_speed, 1.0)
+			_stir(direction, 42.0, tap_reach, direction, tap_speed)
 			_wave(direction)
 			open_return(direction)
 		Act.THROW, Act.PULL:
@@ -414,12 +438,14 @@ func _fire() -> void:
 			else:
 				for body in _in_front(reach):
 					_shove(body, direction * speed * unlifted_share, 1.0 + 2.0 * _strength)
+			_stir(Vector2(player.facing, 0), reach_angle, reach, direction, speed * 0.7)
 			if act == Act.THROW:
 				_wave(direction)
 				open_return(direction)
 		Act.BURST:
 			var wide := _slam_reach()
 			open_return(Vector2.ZERO)
+			_stir(Vector2.ZERO, 180.0, wide, Vector2.ZERO, slam_speed * _strength)
 			for body in _around(wide):
 				var away: Vector2 = body.global_position - player.global_position
 				var near := 1.0 - 0.5 * clampf(away.length() / wide, 0.0, 1.0)
@@ -441,6 +467,11 @@ func _fire() -> void:
 			_smash()
 		Act.IMBUE:
 			_imbue()
+
+
+## Blows about anything light that drifts, such as spores.
+func _stir(cone: Vector2, half_angle: float, distance: float, push: Vector2, speed: float) -> void:
+	player.get_tree().call_group(&"drifting", &"stir", player.global_position + CENTRE, cone, deg_to_rad(half_angle), distance, push, speed)
 
 
 ## Both fists into the floor. It throws weak things near him out to the sides and slightly up.
@@ -634,11 +665,24 @@ func _shoot() -> void:
 	if _shot_wait > 0.0:
 		return
 	var kind := stored.kind
+	if kind in Elements.STREAMS:
+		_streaming = kind
+		_stream_least = STREAM_LEAST
+		return
 	if not stored.use(1.0):
 		return
 	_shot_wait = shoot_gap
-	var aim := _helped(way)
-	player.add_sibling(EnergyShot.fire(hand(), aim, kind))
+	var aim := way
+	match kind:
+		Elements.PLASMA:
+			aim = _helped(way)
+			player.add_sibling(EnergyShot.fire(_muzzle(), aim))
+		Elements.SPORES:
+			SporeCloud.puff(player, _muzzle(), aim)
+		Elements.STORM:
+			Storm.call_up(player)
+		_:
+			player.add_sibling(ThrownShot.throw(_muzzle(), aim, kind, _mark(aim)))
 	impact = 0.1
 	player.get_node("Camera").shake(1.2)
 	if not player.is_on_floor():
@@ -648,12 +692,62 @@ func _shoot() -> void:
 		player.specks.add(hand(), (aim + Vector2.from_angle(randf() * TAU) * 0.5) * randf_range(30, 130), Elements.COLOURS[kind], 0.3, 0.0, 2.0)
 
 
-## Everything he is holding goes into his weapon, which comes out if it was away.
+## Flame, electricity and water come out for as long as he holds B, and at least for a moment.
+func _keep_streaming(delta: float) -> void:
+	_stream_least -= delta
+	var kind := _streaming
+	if stored.kind != kind or (_stream_least <= 0.0 and not Input.is_action_pressed(&"core")) or not stored.use(stream_rate * delta):
+		_streaming = &""
+		return
+	impact = 0.1
+	var aim := _helped(way) if kind == Elements.ELECTRIC else way
+	_stream.feed(_muzzle(), aim, kind, delta)
+	if not player.is_on_floor():
+		player.velocity -= aim * STREAM_KICK[kind] * delta
+
+
+## Draws energy from things in the world: fires, water, spores, wrecks and power boxes (SourceArea has the list of methods).
+## What he holds is never lost to something it can't mix with.
+func _drink_from_sources(delta: float) -> void:
+	_drink = maxf(_drink - delta, 0.0)
+	_source = null
+	for source in player.get_tree().get_nodes_in_group(&"sources"):
+		for i in 24:
+			var point := player.global_position + CENTRE + way.rotated([0.0, -0.3, 0.3][i % 3]) * (absorb_reach - 8.0 * (i / 3) - 2.0)
+			var kind: StringName = source.source_at(point)
+			if kind == &"" or walled_off(player.global_position + CENTRE, point):
+				continue
+			if stored.amount > 0.0 and kind != stored.kind and Elements.combine(stored.kind, kind) == &"":
+				continue
+			if not stored.takes(kind, _incoming_units):
+				continue
+			_source = source
+			if _drink == 0.0 and draw_in(point, 4.0, Elements.BRIGHT[kind], kind, 1.0):
+				_drink = DRINK_GAP
+				source.drunk(point)
+			return
+
+
+## True while he is absorbing from this.
+func drawing_from(source: Node) -> bool:
+	return mode == Mode.ABSORB and _source == source
+
+
+## Where things leave his hand. Aimed at a floor or wall close by, his hand can be inside it.
+func _muzzle() -> Vector2:
+	var from := player.global_position + CENTRE
+	var hit := player.get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(from, hand() + way * 3.0, 1, [player.get_rid()]))
+	return hit.position - way * 3.0 if hit else hand()
+
+
+## Everything he is holding becomes a power-up, in his weapon or in him.
 func _imbue() -> void:
 	if not stored.imbue():
 		return
-	player.armed = true
-	player.peaceful = 0.0
+	player.power_ups.begin()
+	if stored.in_weapon() != &"":
+		player.armed = true
+		player.peaceful = 0.0
 	player.get_node("Camera").shake(1.2)
 	for i in 22:
 		player.specks.add(player.global_position + Vector2(player.facing * randf_range(4, 16), randf_range(-26, -12)), Vector2.from_angle(randf() * TAU) * randf_range(20, 100), Elements.BRIGHT[stored.weapon_kind] if i % 3 == 0 else Elements.COLOURS[stored.weapon_kind], 0.45, 0.0, 2.0)
@@ -673,6 +767,21 @@ func _helped(aim: Vector2) -> Vector2:
 	return best
 
 
+## The enemy he is most nearly aiming at, for things he throws in an arc. INF if there is none.
+func _mark(aim: Vector2) -> Vector2:
+	var best := Vector2.INF
+	var least := deg_to_rad(throw_help)
+	for enemy: Enemy in player.get_tree().get_nodes_in_group(&"enemies"):
+		if enemy.state == Enemy.State.DEAD:
+			continue
+		var spot: Vector2 = enemy.global_position + Vector2(0, -enemy.body_size.y * 0.5)
+		var away := spot - hand()
+		if away.length() < 230.0 and absf(aim.angle_to(away)) < least and not walled_off(hand(), spot):
+			least = absf(aim.angle_to(away))
+			best = spot
+	return best
+
+
 ## Every push opens a moment when it can knock shots back. Zero means all round him.
 func open_return(way: Vector2) -> void:
 	_returning = return_window
@@ -682,6 +791,11 @@ func open_return(way: Vector2) -> void:
 ## Shots that can be knocked back call this as they travel. Zero means this one wasn't.
 ## Otherwise it is the way the push sends it.
 func knock_back(point: Vector2) -> Vector2:
+	if player.melee.cuts(point):
+		# A swing with plasma in it bats them back.
+		returned += 1
+		player.get_node("Camera").shake(1.5)
+		return Vector2(player.facing, 0)
 	if _returning <= 0.0:
 		return Vector2.ZERO
 	var centre := player.global_position + CENTRE

@@ -480,6 +480,11 @@ def core_moves(m):
         return planted(m,-.6,11,lean,yaw,chest,look,(-6.4,0,180,-1),(6.4,0,0,1),right,left,(None,vec(0,40)),1.15)
     for name,air in (('imbue',False),('imbueair',True)):
         moves[name]=[sweeping(p,r,l,air) for p,r,l in (((18,-20),.66,6),((6,2),.86,3),((2,22),1.0,-2))]
+    # Hanging by his right hand from the vine whip, in steps of 15 degrees from behind him to ahead. His legs trail.
+    def hanging(a):
+        l=math.radians(a); yaw,chest,look=(-16,-6,-24) if m else (16,22,26); up_=vec(0 if a>=0 else 180,90-abs(a))
+        return figure(m,(24-5*math.sin(l),G-13.4+abs(a)*.03),a*.8,yaw,chest,look,dict(w=('bend',-12+a*.35,34),o=('bend',34+a*.35,58)),(up_,.97),(vec(150,-46),.7),(1.35,1.1),0)[0]
+    moves['vineswing']=[hanging(15*(n-4)) for n in range(9)]
     # The outward burst: he gathers himself in, then shoves out to both sides at once, chest to the camera.
     t=-1 if m else 1; out,back_=(0,180) if m else (180,0)   # the sides his right and left hands go to
     moves['coreburst']=[planted(m,-.4,8.8,20,24*t,30*t,10*t,(-6.6,0,180,-1),(6.6,0,0,1),(vec(20*t,-4),.42),(vec(-20*t,8),.42),(vec(0,80),vec(0,80))),
@@ -498,7 +503,8 @@ def core_moves(m):
 def core_sticks():
     over=[(vec(14,36),15,6)]*3; flat=(vec(4,4),10.5,10.5); rest=(vec(200,38),10.5,10.5)
     sweep=[(vec(8,34),15,6),(vec(8,36),15,6),(vec(8,40),15,6)]
-    return dict(imbue=sweep,imbueair=sweep,corecharge=over,corelift=over[:2],coreabsorb=over*6,coreabsorbair=over*6,coreburst=[(vec(10,64),10.5,10.5),(vec(0,86),10.5,10.5),(vec(0,80),10.5,10.5),(vec(0,60),10.5,10.5)],smashcharge=[(vec(0,172),10.5,10.5)]*3,coretap=[rest]*6,
+    hang=[(vec(0 if n>=4 else 180,90-15*abs(n-4)),9,7) for n in range(9)]
+    return dict(vineswing=hang,imbue=sweep,imbueair=sweep,corecharge=over,corelift=over[:2],coreabsorb=over*6,coreabsorbair=over*6,coreburst=[(vec(10,64),10.5,10.5),(vec(0,86),10.5,10.5),(vec(0,80),10.5,10.5),(vec(0,60),10.5,10.5)],smashcharge=[(vec(0,172),10.5,10.5)]*3,coretap=[rest]*6,
         corethrow=[(vec(0,a+78),10.5,10.5) for a in (90-22.5*n for n in range(9))]+[(vec(170,52),10.5,10.5)],
         corepull=[(vec(0,78),10.5,10.5),(vec(160,30),10.5,10.5),(vec(170,70),10.5,10.5),(vec(180,20),10.5,10.5)],
         coreslam=[(vec(0,172),10.5,10.5),flat,flat],

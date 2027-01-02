@@ -1,0 +1,428 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/backdrops/stone.png" id="stone"]
+[ext_resource type="Script" path="res://scripts/block.gd" id="block"]
+[ext_resource type="Script" path="res://scripts/thorns.gd" id="thorns"]
+[ext_resource type="Script" path="res://scripts/sealed_door.gd" id="sealed_door"]
+[ext_resource type="Script" path="res://scripts/spark_emitter.gd" id="spark_emitter"]
+[ext_resource type="Script" path="res://scripts/brazier.gd" id="brazier"]
+[ext_resource type="Script" path="res://scripts/dark_area.gd" id="dark_area"]
+[ext_resource type="Script" path="res://scripts/pool.gd" id="pool"]
+[ext_resource type="Script" path="res://scripts/moving_platform.gd" id="moving_platform"]
+[ext_resource type="Script" path="res://scripts/dynamo.gd" id="dynamo"]
+[ext_resource type="Script" path="res://scripts/vine_hook.gd" id="vine_hook"]
+[ext_resource type="Script" path="res://scripts/burr.gd" id="burr"]
+[ext_resource type="Script" path="res://scripts/stoker.gd" id="stoker"]
+[ext_resource type="Script" path="res://scripts/core_object.gd" id="core_object"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="player"]
+[ext_resource type="Script" path="res://scripts/shot_emitter.gd" id="shot_emitter"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="hud"]
+[ext_resource type="Script" path="res://scripts/source_area.gd" id="source_area"]
+[ext_resource type="Script" path="res://scripts/flame_vent.gd" id="flame_vent"]
+[ext_resource type="Script" path="res://scripts/wreck.gd" id="wreck"]
+[ext_resource type="Script" path="res://scripts/test_room.gd" id="room"]
+
+[node name="ElementsRoom" type="Node2D"]
+script = ExtResource("room")
+camera_left = -740
+camera_right = 2740
+camera_bottom = 200
+back_to_last_floor = true
+other_room = "res://scenes/test_room.tscn"
+
+[node name="Backdrop" type="TextureRect" parent="."]
+z_index = -10
+texture_repeat = 2
+offset_left = -808.0
+offset_top = -512.0
+offset_right = 2740.0
+offset_bottom = 256.0
+mouse_filter = 2
+texture = ExtResource("stone")
+stretch_mode = 1
+
+[node name="Blocks" type="Node2D" parent="."]
+
+[node name="Labels" type="Node2D" parent="."]
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="Pushables" type="Node2D" parent="."]
+
+[node name="Block1" type="StaticBody2D" parent="Blocks"]
+position = Vector2(-740, -500)
+script = ExtResource("block")
+size = Vector2(40, 760)
+
+[node name="Block2" type="StaticBody2D" parent="Blocks"]
+position = Vector2(2700, -500)
+script = ExtResource("block")
+size = Vector2(40, 760)
+
+[node name="Ceiling" type="StaticBody2D" parent="Blocks"]
+position = Vector2(-700, -260)
+script = ExtResource("block")
+size = Vector2(3400, 24)
+
+[node name="Floor1" type="StaticBody2D" parent="Blocks"]
+position = Vector2(-700, 0)
+script = ExtResource("block")
+size = Vector2(1970, 200)
+
+[node name="Block5" type="StaticBody2D" parent="Blocks"]
+position = Vector2(860, -236)
+script = ExtResource("block")
+size = Vector2(20, 176)
+
+[node name="TunnelTop" type="StaticBody2D" parent="Blocks"]
+position = Vector2(880, -236)
+script = ExtResource("block")
+size = Vector2(300, 166)
+
+[node name="Thorns" type="StaticBody2D" parent="Blocks"]
+position = Vector2(862, -60)
+script = ExtResource("thorns")
+size = Vector2(16, 60)
+
+[node name="Block8" type="StaticBody2D" parent="Blocks"]
+position = Vector2(1270, 86)
+script = ExtResource("block")
+size = Vector2(180, 114)
+
+[node name="Block9" type="StaticBody2D" parent="Blocks"]
+position = Vector2(1450, 0)
+script = ExtResource("block")
+size = Vector2(60, 200)
+
+[node name="Block10" type="StaticBody2D" parent="Blocks"]
+position = Vector2(1510, 64)
+script = ExtResource("block")
+size = Vector2(80, 136)
+
+[node name="Block11" type="StaticBody2D" parent="Blocks"]
+position = Vector2(1590, 0)
+script = ExtResource("block")
+size = Vector2(530, 200)
+
+[node name="HighLedge" type="StaticBody2D" parent="Blocks"]
+position = Vector2(1760, -112)
+script = ExtResource("block")
+size = Vector2(110, 14)
+
+[node name="VineLedge" type="StaticBody2D" parent="Blocks"]
+position = Vector2(1950, -130)
+script = ExtResource("block")
+size = Vector2(90, 14)
+
+[node name="Block14" type="StaticBody2D" parent="Blocks"]
+position = Vector2(2120, 70)
+script = ExtResource("block")
+size = Vector2(350, 130)
+
+[node name="Block15" type="StaticBody2D" parent="Blocks"]
+position = Vector2(2470, 0)
+script = ExtResource("block")
+size = Vector2(230, 200)
+
+[node name="DoorTop" type="StaticBody2D" parent="Blocks"]
+position = Vector2(2572, -236)
+script = ExtResource("block")
+size = Vector2(60, 176)
+
+[node name="Sealed" type="StaticBody2D" parent="Blocks"]
+position = Vector2(2596, -60)
+script = ExtResource("sealed_door")
+size = Vector2(12, 60)
+
+[node name="EmitterFire" type="Node2D" parent="Props"]
+position = Vector2(90, -118)
+script = ExtResource("spark_emitter")
+kind = &"fire"
+interval = 1.7
+
+[node name="EmitterElectric" type="Node2D" parent="Props"]
+position = Vector2(170, -118)
+script = ExtResource("spark_emitter")
+kind = &"electric"
+interval = 1.7
+
+[node name="EmitterFrost" type="Node2D" parent="Props"]
+position = Vector2(250, -118)
+script = ExtResource("spark_emitter")
+kind = &"frost"
+interval = 1.7
+
+[node name="EmitterSpores" type="Node2D" parent="Props"]
+position = Vector2(330, -118)
+script = ExtResource("spark_emitter")
+kind = &"spores"
+interval = 1.7
+
+[node name="Brazier1" type="StaticBody2D" parent="Props"]
+position = Vector2(960, 0)
+script = ExtResource("brazier")
+
+[node name="Brazier2" type="StaticBody2D" parent="Props"]
+position = Vector2(1110, 0)
+script = ExtResource("brazier")
+
+[node name="Dark" type="ColorRect" parent="Props"]
+offset_left = 880.0
+offset_top = -70.0
+offset_right = 1180.0
+offset_bottom = 0.0
+script = ExtResource("dark_area")
+
+[node name="Pool1" type="Node2D" parent="Props"]
+position = Vector2(1270, 6)
+script = ExtResource("pool")
+size = Vector2(180, 80)
+
+[node name="Pool2" type="Node2D" parent="Props"]
+position = Vector2(1510, 6)
+script = ExtResource("pool")
+size = Vector2(80, 58)
+level = 0.0
+
+[node name="Lift" type="AnimatableBody2D" parent="Props"]
+position = Vector2(1690, -8)
+script = ExtResource("moving_platform")
+size = Vector2(56, 8)
+travel = Vector2(0, -104)
+
+[node name="Dynamo" type="StaticBody2D" parent="Props" node_paths=PackedStringArray("runs")]
+position = Vector2(1650, 0)
+script = ExtResource("dynamo")
+runs = NodePath("../Lift")
+
+[node name="Hook1" type="Node2D" parent="Props"]
+position = Vector2(2170, -92)
+script = ExtResource("vine_hook")
+
+[node name="Hook2" type="Node2D" parent="Props"]
+position = Vector2(2285, -92)
+script = ExtResource("vine_hook")
+
+[node name="Hook3" type="Node2D" parent="Props"]
+position = Vector2(2400, -92)
+script = ExtResource("vine_hook")
+
+[node name="Burr1" type="CharacterBody2D" parent="Pushables"]
+position = Vector2(560, 0)
+script = ExtResource("burr")
+comes_back = 5.0
+
+[node name="Burr2" type="CharacterBody2D" parent="Pushables"]
+position = Vector2(700, 0)
+script = ExtResource("burr")
+comes_back = 5.0
+
+[node name="Stoker1" type="CharacterBody2D" parent="Pushables"]
+position = Vector2(790, 0)
+script = ExtResource("stoker")
+comes_back = 5.0
+
+[node name="Crate1" type="RigidBody2D" parent="Pushables"]
+position = Vector2(420, -7)
+script = ExtResource("core_object")
+kind = 0
+size = 14.0
+weight = 1.0
+
+[node name="Crate2" type="RigidBody2D" parent="Pushables"]
+position = Vector2(450, -7)
+script = ExtResource("core_object")
+kind = 0
+size = 14.0
+weight = 1.0
+
+[node name="Label18" type="Label" parent="Labels"]
+offset_left = 40.0
+offset_top = -166.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Absorb one of these (hold L or V, aim up), then another to mix them.\nOr take any kind straight away: shoulder buttons, Q and E, or 1 to 0"
+
+[node name="Label19" type="Label" parent="Labels"]
+offset_left = 40.0
+offset_top = -60.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "While absorbing:  B sends it out  -  X turns it into a power-up"
+
+[node name="Label20" type="Label" parent="Labels"]
+offset_left = 470.0
+offset_top = -110.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Two Burrs and a Stoker to try it all on"
+
+[node name="Label21" type="Label" parent="Labels"]
+offset_left = 770.0
+offset_top = -90.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Thorns: burn them"
+
+[node name="Label22" type="Label" parent="Labels"]
+offset_left = 930.0
+offset_top = -96.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Dark: fire gives light"
+
+[node name="Label23" type="Label" parent="Labels"]
+offset_left = 1230.0
+offset_top = -66.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Water: swim, absorb from it, freeze it.\nWater power-up: swim fast. Frost: walk on it"
+
+[node name="Label24" type="Label" parent="Labels"]
+offset_left = 1490.0
+offset_top = -38.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Dry: fill it with\na jet of water"
+
+[node name="Label25" type="Label" parent="Labels"]
+offset_left = 1610.0
+offset_top = -50.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Electricity wakes this.\nFrost stops the lift"
+
+[node name="Label26" type="Label" parent="Labels"]
+offset_left = 1925.0
+offset_top = -30.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Growth (B) at the floor\ngrows a vine. Hold up to climb"
+
+[node name="Label27" type="Label" parent="Labels"]
+offset_left = 2130.0
+offset_top = -128.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Growth (X), then hold X near a hook to swing.\nLean to pump, up and down to reel, let go to fly"
+
+[node name="Label28" type="Label" parent="Labels"]
+offset_left = 2500.0
+offset_top = -90.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Sealed: only plasma"
+
+[node name="LiveFire" type="StaticBody2D" parent="Props"]
+position = Vector2(-600, 0)
+script = ExtResource("brazier")
+burning = true
+
+[node name="Vent" type="Node2D" parent="Props"]
+position = Vector2(-440, -15)
+script = ExtResource("flame_vent")
+
+[node name="Waterfall" type="Node2D" parent="Props"]
+position = Vector2(-385, -92)
+script = ExtResource("source_area")
+look = 0
+size = Vector2(26, 92)
+
+[node name="Shallows" type="Node2D" parent="Props"]
+position = Vector2(-335, -5)
+script = ExtResource("source_area")
+look = 1
+size = Vector2(70, 5)
+
+[node name="SporePatch" type="Node2D" parent="Props"]
+position = Vector2(-235, -62)
+script = ExtResource("source_area")
+look = 2
+size = Vector2(90, 54)
+
+[node name="PowerBox" type="Node2D" parent="Props"]
+position = Vector2(-108, -38)
+script = ExtResource("source_area")
+look = 3
+size = Vector2(14, 20)
+
+[node name="OldWreck" type="Node2D" parent="Props"]
+position = Vector2(-50, 0)
+script = ExtResource("wreck")
+lasts = 0.0
+
+[node name="Label901" type="Label" parent="Labels"]
+offset_left = -640.0
+offset_top = -70.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Hold L or V to absorb from\nany of these. A live fire"
+
+[node name="Label902" type="Label" parent="Labels"]
+offset_left = -520.0
+offset_top = -60.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Flame vent: face it"
+
+[node name="Label903" type="Label" parent="Labels"]
+offset_left = -400.0
+offset_top = -116.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Waterfall"
+
+[node name="Label904" type="Label" parent="Labels"]
+offset_left = -335.0
+offset_top = -40.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Shallow water:\naim down"
+
+[node name="Label905" type="Label" parent="Labels"]
+offset_left = -225.0
+offset_top = -84.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Spores in the air"
+
+[node name="Label906" type="Label" parent="Labels"]
+offset_left = -125.0
+offset_top = -58.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Power box"
+
+[node name="Label907" type="Label" parent="Labels"]
+offset_left = -78.0
+offset_top = -46.0
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.84, 0.8, 1)
+text = "Droid wreck"
+
+[node name="Player" parent="." instance=ExtResource("player")]
+position = Vector2(-660, 0)
+
+[node name="ShotEmitter" type="Node2D" parent="." node_paths=PackedStringArray("player")]
+visible = false
+process_mode = 4
+position = Vector2(-300, 0)
+script = ExtResource("shot_emitter")
+player = NodePath("../Player")
+
+[node name="GameHUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("hud")]
+player = NodePath("../Player")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Help" type="Label" parent="HUD"]
+offset_left = 8.0
+offset_top = 222.0
+theme_override_font_sizes/font_size = 8
+text = "Menu or T: next room    Restart: R or View    Energy to try: shoulder buttons, Q/E, or 1 to 0
+L or V: absorb. While absorbing, B: send it out, X: power-up"
+
+[node name="Readout" type="Label" parent="HUD"]
+offset_left = 8.0
+offset_top = 256.0
+theme_override_font_sizes/font_size = 8

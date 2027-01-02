@@ -1,6 +1,6 @@
 extends Control
 ## Shows the energy he is holding: what kind, how many shots are left, and round the edge, how long he has to use them.
-## It is small on purpose, and only there while he holds something. Once it is in his weapon, the weapon shows it.
+## It is small on purpose, and only there while he holds something. Once it is a power-up, he or his weapon shows it.
 
 const MIDDLE := Vector2(8, 8)
 const RADIUS := 7.0
@@ -10,7 +10,14 @@ const FRAME := Color(0.3, 0.38, 0.38)
 const PICTURES := {
 	&"fire": ["..#..", ".##..", ".###.", "#####", "#####", ".###."],
 	&"electric": ["...#.", "..#..", ".###.", "..#..", ".#..."],
-	&"plasma": ["..#..", "..#..", "#####", "..#..", "..#.."],
+	&"frost": ["#.#.#", ".###.", "##.##", ".###.", "#.#.#"],
+	&"spores": [".#...", "....#", "..#..", "#....", "...#."],
+	&"plasma": ["....#", "...#.", "..#..", ".#...", "#...."],
+	&"water": ["..#..", "..#..", ".###.", "#####", "#####", ".###."],
+	&"smoke": [".##..", "####.", ".####", "..##.", ".#..."],
+	&"storm": [".###.", "#####", "..#..", ".#...", "..#.."],
+	&"flash": ["#.#.#", ".....", "#.#.#", ".....", "#.#.#"],
+	&"growth": ["##...", "###.#", "..###", "..#..", "..#.."],
 }
 
 var stored: StoredEnergy
@@ -30,7 +37,7 @@ func _draw() -> void:
 	if stored.amount <= 0.0:
 		return
 	var white := stored.flash > 0.0
-	var colour: Color = Elements.COLOURS[stored.kind]
+	var colour: Color = Elements.ICONS[stored.kind]
 	# It blinks when it is about to go.
 	if stored.time_left < 1.3 and int(stored.time_left * 9.0) % 2 == 0:
 		colour = colour.darkened(0.45)

@@ -1,7 +1,7 @@
 shader_type canvas_item;
 // Energy burning along his weapon. It works on any weapon sheet, and colours the smears of his swings too.
 
-// 0 fire, 1 electricity, 2 plasma.
+// 0 fire, 1 electricity, 2 plasma, 3 growth.
 uniform int style = 0;
 uniform vec4 colour : source_color = vec4(1.0, 0.5, 0.14, 1.0);
 uniform vec4 bright : source_color = vec4(1.0, 0.86, 0.42, 1.0);
@@ -34,6 +34,14 @@ void fragment() {
 				if (noise(vec2(pixel.x, beat)) * strength > float(i) * 0.17) {
 					result = vec4(i <= 2 ? bright.rgb : colour.rgb, i <= 3 ? 1.0 : 0.75);
 				}
+				break;
+			}
+		}
+	} else if (style == 3) {
+		// Leaves sprout along it.
+		for (int i = 1; i <= 2; i++) {
+			if ((SOLID(vec2(0.0, float(i))) || SOLID(vec2(0.0, -float(i)))) && noise(vec2(floor(pixel.x / 2.0), 7.0)) > 0.66 + float(i) * 0.1) {
+				result = vec4(noise(pixel) > 0.5 ? bright.rgb : colour.rgb, strength);
 				break;
 			}
 		}
