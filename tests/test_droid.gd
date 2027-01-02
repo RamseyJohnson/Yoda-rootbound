@@ -53,6 +53,7 @@ func place(x: float, droid_x: float, y := 0.0) -> void:
 	droid.reset()
 	for node in droid.get_parent().get_children():
 		if node is Coal:
+			node.set_physics_process(false)
 			node.queue_free()
 	droid.global_position = Vector2(droid_x, 0)
 	droid.facing = 1 if x > droid_x else -1
@@ -74,6 +75,19 @@ func lift() -> void:
 	Input.action_press("aim_up")
 	await steps(4)
 	Input.action_release("aim_up")
+
+
+## Taps the core when the nearest coal is this far off.
+func tap_at_coal(distance: float) -> bool:
+	for i in 200:
+		for node in droid.get_parent().get_children():
+			if node is Coal and not node.his and absf(node.global_position.x - player.position.x) < distance:
+				var before: int = player.power.returned
+				await tap("core", 2)
+				await steps(8)
+				return player.power.returned > before
+		await physics_frame
+	return false
 
 
 func _run() -> void:
@@ -152,6 +166,30 @@ func _run() -> void:
 				let_go()
 				player._safe = 3.0
 	check("he can dodge through a coal", health.health == 5.0)
+
+	# Knocking coals back.
+	await place(300, 440)
+	player.energy.refill()
+	await wait_for(Stoker.State.FIRE)
+	var sent := await tap_at_coal(40.0)
+	check("a well-timed push knocks a coal back", sent and power.returned == 1 and health.health == 5.0)
+	check("  for no energy", player.energy.energy > 97.0, "%.0f" % player.energy.energy)
+	await wait_for(Stoker.State.STAGGER, 90)
+	check("  and it hits the droid for 3", droid.health == droid.max_health - 3.0, "%.0f left" % droid.health)
+	check("  which puts its furnace out", await wait_for(Stoker.State.TIRED, 60))
+	await place(300, 440)
+	await wait_for(Stoker.State.FIRE)
+	var before_early: int = power.returned
+	await tap_at_coal(80.0)
+	await steps(50)
+	check("too early does nothing", power.returned == before_early and health.health == 4.0, "%.0f health" % health.health)
+	await place(300, 440)
+	await wait_for(Stoker.State.FIRE)
+	before_early = power.returned
+	player.facing = -1
+	await tap_at_coal(40.0)
+	await steps(30)
+	check("nor does pushing the wrong way", power.returned == before_early and health.health == 4.0)
 
 	# Steam.
 	await place(400, 420)

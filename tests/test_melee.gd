@@ -376,6 +376,32 @@ func _run() -> void:
 	await steps(60)
 	check("taking a hit interrupts an attack", await _interrupts())
 
+	# Putting the weapon away by himself.
+	Input.action_press("attack")
+	await physics_frame
+	Input.action_release("attack")
+	for i in 200:
+		await physics_frame
+	check("he keeps his weapon out for a while after fighting", player.armed)
+	for i in 120:
+		await physics_frame
+	check("  then puts it away by himself", not player.armed and not shown(player.weapon.in_front))
+	var foe := Burr.new()
+	foe.position = player.position + Vector2(60, 0)
+	player.add_sibling(foe)
+	foe.set_physics_process(false)
+	foe.state = Burr.State.CHASE
+	player.armed = true
+	player.peaceful = 0.0
+	for i in 320:
+		await physics_frame
+	check("  but not while an enemy is after him", player.armed)
+	foe.state = Burr.State.PROWL
+	for i in 320:
+		await physics_frame
+	check("  only once it has lost him", not player.armed)
+	foe.queue_free()
+
 	print("%d failed" % failures)
 	quit(1 if failures else 0)
 

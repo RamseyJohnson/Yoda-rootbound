@@ -92,6 +92,10 @@ extends CharacterBody2D
 ## Share of normal gravity while he rolls, so he finishes before he lands on the next floor down.
 @export_range(0.0, 1.0) var drop_gravity := 0.5
 
+@export_group("Weapon")
+## He puts it away by himself after this long without fighting. 0 means never.
+@export var put_away_after := 4.0
+
 @export_group("Being hurt")
 ## How hard a hit throws him back and up.
 @export var knock_back := Vector2(190, -170)
@@ -130,6 +134,8 @@ const TWIST_FRAMES := 6
 const GHOST_INTERVAL := 0.09
 const SOMERSAULT_FRAMES := 6
 const DROP_FRAMES := 8
+## How long the weapon takes to fade when he puts it away by himself.
+const PUT_AWAY_TIME := 0.2
 ## Sideways speed above which he falls and lands as if travelling.
 const TRAVEL_SPEED := 60.0
 ## He counts as standing still below this speed.
@@ -157,6 +163,8 @@ var _passing: Array[PhysicsBody2D] = []
 var core_pushed_off := false
 ## Whether his weapon is out.
 var armed := false
+## Seconds since he last fought.
+var peaceful := 0.0
 ## Holding down while standing still.
 var crouching := false
 ## Sliding to a halt after pressing down at core speed. Moves that start from a skid can check this.
@@ -333,6 +341,7 @@ func _physics_process(delta: float) -> void:
 	_push_hold = maxf(_push_hold - delta, 0.0)
 	_animate(direction)
 	_leave_specks(delta)
+	_rest_weapon(delta)
 	weapon.follow(sprite, armed, _weapon_tint())
 
 
@@ -502,6 +511,22 @@ func put_weapon_away() -> void:
 	armed = false
 
 
+## Counts how long it is since he fought, and then puts his weapon away.
+func _rest_weapon(delta: float) -> void:
+	peaceful += delta
+	if not armed or melee.active or gimer.busy() or _safe > 0.0 or _enemy_near():
+		peaceful = 0.0
+	elif put_away_after > 0.0 and peaceful >= put_away_after + PUT_AWAY_TIME:
+		put_weapon_away()
+
+
+func _enemy_near() -> bool:
+	for enemy: Enemy in get_tree().get_nodes_in_group(&"enemies"):
+		if enemy.fighting() and enemy.global_position.distance_to(global_position) < 260.0:
+			return true
+	return false
+
+
 func can_attack() -> bool:
 	return not skidding and _knocked <= 0.0 and not gimer.busy() and not power.busy() and wall.mode != wall.Mode.LEDGE and _dodge <= 0.0 and core != Core.WINDUP and core != Core.LAUNCH
 
@@ -624,7 +649,10 @@ func _leave_specks(delta: float) -> void:
 func _weapon_tint() -> Color:
 	if melee.active and not melee.charging and melee.charge_share() > 0.0:
 		return Color.WHITE.lerp(Color(1.0, 0.74, 0.28), melee.charge_share())
-	return sprite.modulate
+	var tint := sprite.modulate
+	if put_away_after > 0.0:
+		tint.a *= clampf(1.0 - (peaceful - put_away_after) / PUT_AWAY_TIME, 0.0, 1.0)
+	return tint
 
 
 func is_invulnerable() -> bool:
@@ -842,6 +870,7 @@ func _core_step(delta: float) -> void:
 		burst.against_surface = core_pushed_off
 		add_sibling(burst)
 		_blast(-core_direction)
+		power.open_return(-core_direction)
 	elif _core_timer <= 0.0 or is_on_ceiling() or is_on_wall():
 		core = Core.FREEFALL
 		_somersault = 0.0
