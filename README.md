@@ -21,6 +21,7 @@
 | Lift or catch things | Flick up while charging | Same |
 | Throw or pull them | Aim, then let go of B | Aim, then let go of C or J |
 | Ground slam | Charge, and let go with nothing aimed | Same |
+| Knock a shot back | Tap B as it reaches him | Tap C as it reaches him |
 | Next test room | Menu | T |
 | Core level 1, 2 or 3 (testing only) | Press the right stick | L |
 | Core speed | Hold right trigger | Hold Shift |

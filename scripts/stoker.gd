@@ -58,6 +58,12 @@ func _setup() -> void:
 	spray_color = Color(1.0, 0.68, 0.34, 0.95)
 
 
+## Its own coal, knocked back, puts its furnace out.
+func choke() -> void:
+	if state != State.DEAD and not _steadfast():
+		_burnt = tired_time
+
+
 func _steadfast() -> bool:
 	return state == State.WINDUP or state == State.STEAM
 
@@ -168,7 +174,7 @@ func _keep_distance(delta: float) -> void:
 func _shoot() -> void:
 	_fired += 1
 	var way := Vector2(cos(_angle) * facing, sin(_angle))
-	add_sibling(Coal.fire(_muzzle(), way * coal_speed, damage))
+	add_sibling(Coal.fire(_muzzle(), way * coal_speed, damage, self))
 	velocity.x = -facing * 45.0
 	for i in 7:
 		_specks.add(_muzzle(), (way + Vector2.from_angle(randf() * TAU) * 0.6) * randf_range(30, 90), spray_color, 0.3, 0.0, 2.0)

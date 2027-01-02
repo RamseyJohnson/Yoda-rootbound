@@ -21,6 +21,11 @@ extends Node
 ## The core works through this much solid wall or floor, in pixels.
 @export var thin_wall := 24.0
 
+@export_group("Knocking shots back")
+## How close a shot must be when a push goes off.
+@export var return_reach := 36.0
+## How long each push can still catch one.
+@export var return_window := 0.1
 @export_group("Strength")
 ## Power upgrades raise this. Each enemy has a level it takes to lift it (core_needs).
 @export var core_level := 1
@@ -75,6 +80,10 @@ var _held_for := {}
 ## True if something got away from him during this charge.
 var _lost_grip := false
 var absorbed := 0
+## Shots knocked back.
+var returned := 0
+var _returning := 0.0
+var _return_way := Vector2.ZERO
 var impact := 0.0
 var direction := Vector2.ZERO
 var _strength := 0.0
@@ -161,6 +170,7 @@ func tick(on_floor: bool, delta: float) -> void:
 	_air.only_side(player.facing)
 	_air.pull = 1.6 + impact * 7.0
 	_air.show_for(mode == Mode.ABSORB, delta)
+	_returning = maxf(_returning - delta, 0.0)
 	if mode == Mode.NONE:
 		return
 	impact = maxf(impact - delta, 0.0)
@@ -306,6 +316,7 @@ func _fire() -> void:
 			for body in _in_cone(direction, tap_reach, 42.0):
 				_shove(body, direction * tap_speed, 1.0)
 			_wave(direction)
+			open_return(direction)
 		Act.THROW, Act.PULL:
 			var speed := throw_speed * _strength
 			if _was_lifted:
@@ -317,8 +328,10 @@ func _fire() -> void:
 					_shove(body, direction * speed * unlifted_share, 1.0 + 2.0 * _strength)
 			if act == Act.THROW:
 				_wave(direction)
+				open_return(direction)
 		Act.SLAM:
 			var wide := _slam_reach()
+			open_return(Vector2.ZERO)
 			for body in _around(wide):
 				var away: Vector2 = body.global_position - player.global_position
 				var near := 1.0 - 0.5 * clampf(away.length() / wide, 0.0, 1.0)
@@ -456,6 +469,31 @@ func draw_in(from: Vector2, size: float, colour: Color) -> bool:
 	_incoming += 1
 	player.add_sibling(DrawnShot.catch_at(from, size, colour, self))
 	return true
+
+
+## Every push opens a moment when it can knock shots back. Zero means all round him.
+func open_return(way: Vector2) -> void:
+	_returning = return_window
+	_return_way = way
+
+
+## Shots that can be knocked back call this as they travel. Zero means this one wasn't.
+## Otherwise it is the way the push sends it.
+func knock_back(point: Vector2) -> Vector2:
+	if _returning <= 0.0:
+		return Vector2.ZERO
+	var centre := player.global_position + CENTRE
+	var away := point - centre
+	if away.length() > return_reach or _wall_between(centre, point) > thin_wall:
+		return Vector2.ZERO
+	# Very close ones only need to be on the side he pushes.
+	if _return_way != Vector2.ZERO and absf(_return_way.angle_to(away)) > deg_to_rad(55.0 if away.length() > 12.0 else 90.0):
+		return Vector2.ZERO
+	returned += 1
+	# Good timing costs him nothing.
+	energy.gain(tap_cost)
+	player.get_node("Camera").shake(1.5)
+	return _return_way if _return_way != Vector2.ZERO else away.normalized()
 
 
 ## Called as each one reaches his hand.

@@ -99,7 +99,13 @@ func _pose(_delta: float) -> Array:
 
 # --- Shared
 
+## True while it has noticed him, so he keeps his weapon out.
+func fighting() -> bool:
+	return state != State.PROWL and state != State.DEAD
+
+
 func _ready() -> void:
+	add_to_group(&"enemies")
 	_setup()
 	_home = global_position
 	health = max_health

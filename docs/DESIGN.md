@@ -39,6 +39,7 @@ Private fan project for friends and family. Not for publication.
   - He can cling, slide and kick off the same wall as often as he likes, but never climb it that way. Until he lands or kicks off a different wall, later kicks can't carry him above the top of his first one, they don't give back his air moves, and he can't run up that wall again.
   - He can climb between two facing walls for as long as he likes.
 - Aiming where he pushes is on trial. `aim_where_he_pushes` on the player switches it back to aiming where he wants to go.
+- Knocking shots back: any core push, on the ground or in the air, sends back a shot that is close in front of him as it goes off. A slam does it all round him. A tap is the quick way. It bends towards whatever fired it, flies nearly twice as fast, does 3 damage, and choking on its own coal puts the Stoker's furnace out, which opens it up. Good timing gives back the energy a tap costs. Absorbing is the safe choice, and this is the bold one.
 - Core on the ground (B). He puts his weapon away for all of these, because it will become a laser sword, which is too noisy and dangerous to have out all the time, and every one uses core energy, which has its own bar. Costs and recharge speed are first guesses.
   - Tap: a quick one-handed push the way he faces, or up or diagonally up if the stick is held that way.
   - Crouch, then hold: the core absorb. He stands braced with one hand out and can't move. Shots and electricity from in front bend in to his hand and shrink as they come. Each costs core energy and feeds his gimer. It does nothing against teeth, claws or other close attacks, and doesn't cover his back.
@@ -66,6 +67,7 @@ Private fan project for friends and family. Not for publication.
 - Keep a sense of forward travel in the air. When he falls while moving, his front leg reaches ahead to meet the landing, his back leg trails for balance and his arms are up.
 - The camera stays level on small jumps and keeps up with big launches and falls.
 - Air dodge: pressing jump again in the air makes him twist and dart a short way, always level and straight left or right. With no sideways input he only drifts slightly the way he is facing. His trail is faint, so it reads as a dodge and not a dash. He can't be hurt for most of it. One per airtime, separate from the core push. Inspired by the air dodge in Super Smash Bros.
+- He puts his weapon away by himself after 4 seconds without fighting, but never while an enemy nearby has noticed him.
 - Weapon: a stick early on, a laser sword later. It is drawn on its own layer so it can be swapped.
 - Melee (X) mixes Hollow Knight's feel with Super Smash Bros' inputs. Each swing has one smear line.
   - Ground: tapping loops a three-hit combo, and the third hit is slower and stronger. Holding X charges any of them.
@@ -90,7 +92,7 @@ Starting moves: run, floaty jump with strong air control, dodge roll, three-hit 
 | --- | --- | --- |
 | 1 | Core push | Decided and built, see above |
 | 2 | Pull | Levers, ledges and small enemies |
-| 3 | Push | Break barriers, shove enemies, return droid shots |
+| 3 | Push | Break barriers, shove enemies |
 | 4 | Slingshot | Grab an enemy or projectile in mid-air and launch off it |
 | 5 | Spin Dash | Spinning air attack that chains between targets |
 | 6 | Stillness | Slow time to pass fast machinery |
