@@ -3,6 +3,10 @@ extends CharacterBody2D
 ## In the air, `jump` dodges and `core` pushes. Attacks are in melee.gd.
 ## Tune the values in the Inspector.
 
+## Sent as he starts to put his weapon away after a fight. `animated` is true when he is standing still and plays the
+## animation, and false when it just fades. The sound effect goes here.
+signal weapon_going_away(animated: bool)
+
 @export_group("Run")
 @export var run_speed := 150.0
 ## How quickly he reaches full speed, in pixels per second squared.
@@ -134,8 +138,12 @@ const TWIST_FRAMES := 6
 const GHOST_INTERVAL := 0.09
 const SOMERSAULT_FRAMES := 6
 const DROP_FRAMES := 8
-## How long the weapon takes to fade when he puts it away by himself.
+## How long the weapon takes to fade when he is busy moving.
 const PUT_AWAY_TIME := 0.2
+## The animation for putting it away. His hand is empty from frame STOW_GONE.
+const STOW_TIME := 0.5
+const STOW_FRAMES := 6
+const STOW_GONE := 4
 ## Sideways speed above which he falls and lands as if travelling.
 const TRAVEL_SPEED := 60.0
 ## He counts as standing still below this speed.
@@ -165,6 +173,8 @@ var core_pushed_off := false
 var armed := false
 ## Seconds since he last fought.
 var peaceful := 0.0
+var _putting_away := 0.0
+var _stowing := false
 ## Holding down while standing still.
 var crouching := false
 ## Sliding to a halt after pressing down at core speed. Moves that start from a skid can check this.
@@ -506,18 +516,48 @@ func _stick() -> Vector2:
 	return Vector2.ZERO if stick.length() < AIM_DEADZONE else stick.normalized()
 
 
-## Called when he uses the core, and by anything else that needs his hands free, such as talking.
+## Called by anything that needs his hands free at once, such as talking.
 func put_weapon_away() -> void:
 	armed = false
+	_putting_away = 0.0
 
 
-## Counts how long it is since he fought, and then puts his weapon away.
+## Counts how long it is since he fought, and then puts his weapon away. Standing still, he does it with a
+## short animation. Otherwise it fades out of his hand.
 func _rest_weapon(delta: float) -> void:
-	peaceful += delta
-	if not armed or melee.active or gimer.busy() or _safe > 0.0 or _enemy_near():
+	if melee.active or gimer.busy() or _safe > 0.0 or (armed and _enemy_near()):
 		peaceful = 0.0
-	elif put_away_after > 0.0 and peaceful >= put_away_after + PUT_AWAY_TIME:
+		_putting_away = 0.0
+		return
+	if _putting_away > 0.0 and _stowing:
+		if _standing_idle():
+			_putting_away += delta
+			if _putting_away >= STOW_TIME * STOW_GONE / STOW_FRAMES:
+				armed = false
+			if _putting_away >= STOW_TIME:
+				_putting_away = 0.0
+			return
+		# He moved. If it was still in his hand, it fades from there.
+		_stowing = false
+		_putting_away = 0.001 if armed else 0.0
+	if not armed:
+		peaceful = 0.0
+		_putting_away = 0.0
+		return
+	peaceful += delta
+	if put_away_after <= 0.0 or peaceful < put_away_after or power.busy() or core == Core.WINDUP or core == Core.LAUNCH:
+		_putting_away = 0.0
+		return
+	if _putting_away == 0.0:
+		_stowing = _standing_idle()
+		weapon_going_away.emit(_stowing)
+	_putting_away += delta
+	if not _stowing and _putting_away >= PUT_AWAY_TIME:
 		put_weapon_away()
+
+
+func _standing_idle() -> bool:
+	return is_on_floor() and absf(velocity.x) < STILL_SPEED and Input.get_axis(&"move_left", &"move_right") == 0.0 and _land_time <= 0.0 and not crouching and not skidding and not power.busy() and not wall.on_wall() and _knocked <= 0.0
 
 
 func _enemy_near() -> bool:
@@ -600,7 +640,7 @@ func _add_sprites() -> void:
 	for pose: String in ["wallpush", "cling", "wallclimb", "walljump", "ledge"]:
 		for side: String in ["near", "far"]:
 			sheets[StringName("%s_%s" % [pose, side])] = "wall/%s_%s" % [pose, side]
-	for pose: String in ["corecharge", "corelift", "corethrow", "corepull", "coreslam", "coretap", "coreabsorb"]:
+	for pose: String in ["corecharge", "corelift", "corethrow", "corepull", "coreslam", "coretap", "coreabsorb", "stow"]:
 		for side: String in ["near", "far"]:
 			sheets[StringName("%s_%s" % [pose, side])] = "core/%s_%s" % [pose, side]
 	var frames := sprite.sprite_frames
@@ -650,8 +690,8 @@ func _weapon_tint() -> Color:
 	if melee.active and not melee.charging and melee.charge_share() > 0.0:
 		return Color.WHITE.lerp(Color(1.0, 0.74, 0.28), melee.charge_share())
 	var tint := sprite.modulate
-	if put_away_after > 0.0:
-		tint.a *= clampf(1.0 - (peaceful - put_away_after) / PUT_AWAY_TIME, 0.0, 1.0)
+	if _putting_away > 0.0 and not _stowing:
+		tint.a *= clampf(1.0 - _putting_away / PUT_AWAY_TIME, 0.0, 1.0)
 	return tint
 
 
@@ -815,7 +855,6 @@ func _core_start() -> void:
 	core_direction = _core_aim()
 	core_pushed_off = find_push_off(core_direction)
 	_core_speed = push_off_speed if core_pushed_off else air_recoil_speed
-	put_weapon_away()
 	melee.cancel()
 	core = Core.WINDUP
 	_first_jump = false
@@ -977,6 +1016,8 @@ func _animate(direction: float) -> void:
 		elif sprite.animation == &"idle":
 			_stride = 0.0
 		_show(&"dash" if core_speed.active and absf(velocity.x) > run_speed * 1.05 else &"run", int(_stride))
+	elif _stowing and _putting_away > 0.0:
+		_show(StringName("stow_%s" % side), mini(int(_putting_away / STOW_TIME * STOW_FRAMES), STOW_FRAMES - 1))
 	else:
 		sprite.speed_scale = 1.0
 		if sprite.animation != &"idle" or not sprite.is_playing():

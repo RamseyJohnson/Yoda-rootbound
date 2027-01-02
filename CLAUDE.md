@@ -28,7 +28,7 @@
 - Physics layers: 1 is solid ground and Shades, 2 is enemies and targets he can walk past, 3 is loose objects.
 - Shots and electricity should call `player.power.draw_in(point, size, colour)` as they travel, and remove themselves if it returns true. Anything that hurts him calls `player.take_hit(from, damage)`, which returns false if he dodged it or is still safe from the last hit. `player.body_area()` is the space he takes up.
 - Shots that can be knocked back also call `player.power.knock_back(point)` each frame, before `draw_in`. It returns the way to send them, or zero. Every push calls `open_return()`, which opens that moment.
-- `_rest_weapon()` in `scripts/player.gd` puts his weapon away in peace. Enemies say whether they are after him with `fighting()`.
+- `_rest_weapon()` in `scripts/player.gd` puts his weapon away in peace, and sends the `weapon_going_away` signal as it starts. Its sound effect should hang on that. Core poses have weapon sheets too, set by `core_sticks()` in `tools/hero_template.py`, and new ones need an entry there. Enemies say whether they are after him with `fighting()`.
 - `scripts/core_warble.gd` and `shaders/core_warble.gdshader` bend the picture behind them, faintly, around things the core is moving. `tools/backdrop.py` draws the core room's wall.
 - `scripts/health.gd` (`Health`) and `scripts/gimer.gd` (`Gimer`, the heal) are on the player. `scripts/gauge.gd` draws both bars. `heal.png` faces the screen and is never flipped.
 - The Burr is `scripts/burr.gd`, drawn by `tools/burr.py` into `assets/monsters/burr/` (48x32, facing right, feet on row 31). Try it in `scenes/monster_room.tscn`. After changing it, his health or the heal, run `godot --headless --path . --fixed-fps 60 -s tests/test_fight.gd`.

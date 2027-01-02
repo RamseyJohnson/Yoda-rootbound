@@ -40,7 +40,7 @@ Private fan project for friends and family. Not for publication.
   - He can climb between two facing walls for as long as he likes.
 - Aiming where he pushes is on trial. `aim_where_he_pushes` on the player switches it back to aiming where he wants to go.
 - Knocking shots back: any core push, on the ground or in the air, sends back a shot that is close in front of him as it goes off. A slam does it all round him. A tap is the quick way. It bends towards whatever fired it, flies nearly twice as fast, does 3 damage, and choking on its own coal puts the Stoker's furnace out, which opens it up. Good timing gives back the energy a tap costs. Absorbing is the safe choice, and this is the bold one.
-- Core on the ground (B). He puts his weapon away for all of these, because it will become a laser sword, which is too noisy and dangerous to have out all the time, and every one uses core energy, which has its own bar. Costs and recharge speed are first guesses.
+- Core on the ground (B). If his weapon is out from a fight, it stays in his right hand through all of these, and the core alone never gets it out. Every one uses core energy, which has its own bar. Costs and recharge speed are first guesses.
   - Tap: a quick one-handed push the way he faces, or up or diagonally up if the stick is held that way.
   - Crouch, then hold: the core absorb. He stands braced with one hand out and can't move. Shots and electricity from in front bend in to his hand and shrink as they come. Each costs core energy and feeds his gimer. It does nothing against teeth, claws or other close attacks, and doesn't cover his back.
   - Hold: he charges in a wide, low lunge: front knee over a flat foot, back leg planted well behind him, left hand open and reaching out, and his weapon arm raised behind him. Lifting and absorbing use the same stance. It goes off when B is released, or after 2 seconds. Less charge means less power. Jumping or being hurt cancels it.
@@ -67,7 +67,7 @@ Private fan project for friends and family. Not for publication.
 - Keep a sense of forward travel in the air. When he falls while moving, his front leg reaches ahead to meet the landing, his back leg trails for balance and his arms are up.
 - The camera stays level on small jumps and keeps up with big launches and falls.
 - Air dodge: pressing jump again in the air makes him twist and dart a short way, always level and straight left or right. With no sideways input he only drifts slightly the way he is facing. His trail is faint, so it reads as a dodge and not a dash. He can't be hurt for most of it. One per airtime, separate from the core push. Inspired by the air dodge in Super Smash Bros.
-- He puts his weapon away by himself after 4 seconds without fighting, but never while an enemy nearby has noticed him.
+- He puts his weapon away 4 seconds after a fight, because it will become a laser sword, which is too noisy and dangerous to have out all the time. He never does while an enemy nearby has noticed him. Standing still, he swings it over his shoulder and behind his back. On the move it just fades. It needs a small sound effect later.
 - Weapon: a stick early on, a laser sword later. It is drawn on its own layer so it can be swapped.
 - Melee (X) mixes Hollow Knight's feel with Super Smash Bros' inputs. Each swing has one smear line.
   - Ground: tapping loops a three-hit combo, and the third hit is slower and stronger. Holding X charges any of them.
@@ -80,7 +80,7 @@ Private fan project for friends and family. Not for publication.
   - He keeps his facing in the air, so "behind" always means something.
   - One air attack per airtime, given back when it hits something. Each one makes him float briefly.
   - Pogo: a downward air attack that connects bounces him up and gives back his air dodge and core push too.
-- The weapon appears when he attacks and stays in his hand until he uses the core or talks to someone. He holds it halfway along in one hand, always his right, so left-facing and right-facing sprites differ.
+- The weapon appears when he attacks and stays in his hand until the fight is over, or he talks to someone. He holds it halfway along in one hand, always his right, so left-facing and right-facing sprites differ.
 - Controls: X attacks. A jumps, and dodges in the air. B uses the core. Right trigger is core speed. Keyboard: Space, C and Shift.
 - The hero is a grey placeholder called Shades for now. His final name and look are undecided.
 
